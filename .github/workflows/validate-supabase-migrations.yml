@@ -6,6 +6,7 @@ on:
       - "codex/giao-viec-technical-fixes"
     paths:
       - "supabase/migrations/**"
+      - ".github/testdata/**"
       - ".github/workflows/validate-supabase-migrations.yml"
   workflow_dispatch:
 
@@ -36,11 +37,56 @@ jobs:
             supabase init
           fi
 
-      - name: Start local Postgres only and apply migrations
-        run: supabase start -x gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - name: Start isolated local Postgres without applying migrations
+        run: supabase db start
 
-      - name: Verify local migration history
-        run: supabase migration list --local
+      - name: Bootstrap test-only core schema and disable cron workers
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
+          test -n "$DB_CONTAINER"
+          docker exec "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -c "ALTER SYSTEM SET cron.launch_active_jobs = off"
+          docker exec "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -c "SELECT pg_reload_conf()"
+          CRON_SETTING="$(docker exec "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -Atc "SHOW cron.launch_active_jobs")"
+          test "$CRON_SETTING" = "off"
+          docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < .github/testdata/core-schema-bootstrap.sql
+
+      - name: Apply the 11 tracked migrations to local test database
+        run: supabase migration up --local
+
+      - name: Disable the test copy of the Production cleanup cron job
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
+          docker exec "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -c "UPDATE cron.job SET active = false WHERE jobname = 'vehicle-intakes-retention'"
+          ACTIVE_CLEANUP_JOBS="$(docker exec "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -Atc "SELECT count(*) FROM cron.job WHERE jobname = 'vehicle-intakes-retention' AND active")"
+          test "$ACTIVE_CLEANUP_JOBS" = "0"
+
+      - name: Verify local migration history has exactly the 11 tracked versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase migration list --local | tee /tmp/supabase-migration-list.txt
+          EXPECTED_VERSIONS=(
+            20261103065414
+            20261103065555
+            20261103071430
+            20261103071458
+            20261205065924
+            20261205070132
+            20261205070457
+            20261205071122
+            20261205072207
+            20261205072945
+            20261205074117
+          )
+          for version in "${EXPECTED_VERSIONS[@]}"; do
+            grep -q "$version" /tmp/supabase-migration-list.txt
+          done
+          ACTUAL_COUNT="$(grep -Eo '[0-9]{14}' /tmp/supabase-migration-list.txt | sort -u | wc -l)"
+          test "$ACTUAL_COUNT" -eq "${#EXPECTED_VERSIONS[@]}"
 
       - name: Stop local Supabase database
         if: always()
