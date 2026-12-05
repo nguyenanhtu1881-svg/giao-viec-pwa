@@ -99,7 +99,7 @@ jobs:
         run: |
           set -euo pipefail
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
-          docker exec "$DB_CONTAINER" psql -X -A -t -v ON_ERROR_STOP=1 -U postgres -d postgres -c "SELECT table_name || E'\\t' || string_agg(column_name || ':' || data_type || ':' || is_nullable || ':' || coalesce(column_default,''), ',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema='public' GROUP BY table_name ORDER BY table_name" > /tmp/local-public-schema-signature.txt
+          docker exec "$DB_CONTAINER" psql -X -A -t -v ON_ERROR_STOP=1 -U postgres -d postgres -c "SELECT table_name || E'\t' || string_agg(column_name || ':' || data_type || ':' || is_nullable || ':' || coalesce(column_default,''), ',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema='public' GROUP BY table_name ORDER BY table_name" > /tmp/local-public-schema-signature.txt
           diff -u .github/testdata/production-public-schema-signature.txt /tmp/local-public-schema-signature.txt
 
       - name: Verify local migration history has exactly the 11 tracked versions
