@@ -32,16 +32,16 @@ jobs:
       - name: Initialize local Supabase configuration if absent
         shell: bash
         run: |
-          if [ ! -f supabase/config.toml ]; then
+          if [ ! -f supabase/config.toml ] && [ ! -f supabase/config.json ] && [ ! -f supabase/config.jsonc ]; then
             supabase init
           fi
 
-      - name: Start isolated local Supabase stack
-        run: supabase start
+      - name: Start isolated local Postgres and apply migrations
+        run: supabase db start
 
-      - name: Rebuild local database from repository migrations
-        run: supabase db reset
+      - name: Verify local migration history
+        run: supabase migration list --local
 
-      - name: Stop local Supabase stack
+      - name: Stop local Supabase database
         if: always()
         run: supabase stop --no-backup
