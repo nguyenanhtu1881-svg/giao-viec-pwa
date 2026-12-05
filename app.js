@@ -93,10 +93,10 @@ async function enterApp(user){
   await loadTasks();
 }
 async function loadEmployees(){
-  const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email").eq("active",true).order("full_name");
+  const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email").eq("active",true).eq("role","employee").order("full_name");
   if(error){msg("taskMessage","Không tải được danh sách nhân viên: "+error.message);return}
   employees=data||[];
-  $("assignee").innerHTML='<option value="">Chọn nhân viên</option>'+employees.filter(x=>x.id!==currentUser.id || true).map(x=>`<option value="${x.id}">${esc(x.full_name||x.email||"Nhân viên")}</option>`).join("");
+  $("assignee").innerHTML='<option value="">Chọn nhân viên</option>'+employees.map(x=>`<option value="${x.id}">${esc(x.full_name||x.email||"Nhân viên")}</option>`).join("");
 }
 async function loadTasks(){
   $("taskList").innerHTML='<div class="empty">Đang tải công việc...</div>';
