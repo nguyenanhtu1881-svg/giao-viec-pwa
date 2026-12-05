@@ -40,6 +40,10 @@ jobs:
       - name: Defer migration execution until after the test bootstrap
         shell: bash
         run: |
+          set -euo pipefail
+          if [ -f supabase/config.jsonc ] || [ -f supabase/config.json ]; then
+            supabase config convert --to toml --reason "CI test bootstrap"
+          fi
           python3 - <<'PY'
           from pathlib import Path
 
@@ -60,6 +64,7 @@ jobs:
               lines[start + 1:end] = section
           path.write_text("\n".join(lines) + "\n")
           PY
+          rm -f supabase/config.jsonc.bak supabase/config.json.bak
 
       - name: Start isolated local Postgres without applying migrations
         run: supabase db start
