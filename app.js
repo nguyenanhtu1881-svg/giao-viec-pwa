@@ -23,7 +23,6 @@ async function init(){
   if(session) await enterApp(session.user);
   supabaseClient.auth.onAuthStateChange(async (_event,session)=>{if(session && !currentUser) await enterApp(session.user); else if(!session){currentUser=null;profile=null;show("appView",false);show("authView",true);show("logoutBtn",false)}});
 }
-$("loginForm").addEventListener("submit",async e=>{
 $("signupForm").addEventListener("submit", async e => {
   e.preventDefault();
   if (!supabaseClient) return;
@@ -63,6 +62,8 @@ $("signupForm").addEventListener("submit", async e => {
     false
   );
 });
+$("loginForm").addEventListener("submit",async e=>{
+
 
   e.preventDefault(); if(!supabaseClient)return;
   msg("authMessage","Đang đăng nhập...",false);
