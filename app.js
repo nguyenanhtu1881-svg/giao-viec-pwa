@@ -71,12 +71,11 @@ $("loginForm").addEventListener("submit",async e=>{
 $("logoutBtn").addEventListener("click",async()=>{await supabaseClient.auth.signOut();currentUser=null;profile=null;show("appView",false);show("authView",true);show("logoutBtn",false)});
 async function enterApp(user){
   currentUser=user;
-  setupTaskAlerts(user.id);
   const {data,error}=await supabaseClient.from("profiles").select("id,full_name,role,active,work_role").eq("id",user.id).maybeSingle();
   if(error){await supabaseClient.auth.signOut();msg("authMessage","Không kiểm tra được hồ sơ: "+error.message);return}
   if(!data){await supabaseClient.auth.signOut();msg("authMessage","Chưa có hồ sơ nhân viên cho tài khoản này. Vui lòng liên hệ quản lý.");return}
   if(!data.active){await supabaseClient.auth.signOut();msg("authMessage","Tài khoản chưa được kích hoạt. Vui lòng liên hệ quản lý.");return}
-  profile=data; show("authView",false);show("appView",true);show("logoutBtn",true);
+  profile=data; setupTaskAlerts(user.id); show("authView",false);show("appView",true);show("logoutBtn",true);
   $("welcomeTitle").textContent="Xin chào, "+(profile.full_name||user.email.split("@")[0]);
   $("roleLabel").textContent=profile.work_role==="intake"?"CỐ VẤN DỊCH VỤ":profile.role==="admin"?"QUẢN LÝ":profile.work_role==="technician"?"KỸ THUẬT VIÊN":"NHÂN VIÊN";
   show("createSection",profile.role==="admin");
