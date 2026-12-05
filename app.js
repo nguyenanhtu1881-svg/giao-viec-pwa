@@ -80,12 +80,13 @@ async function enterApp(user){
   $("welcomeTitle").textContent="Xin chào, "+(profile.full_name||user.email.split("@")[0]);
   $("roleLabel").textContent=profile.work_role==="intake"?"CỐ VẤN DỊCH VỤ":profile.role==="admin"?"QUẢN LÝ":profile.work_role==="technician"?"KỸ THUẬT VIÊN":"NHÂN VIÊN";
   show("createSection",profile.role==="admin");
+  show("positionsSection",profile.role==="admin");
   show("staffSection",profile.role==="admin");
   show("technicianSection",profile.work_role==="technician");
   show("advisorSetupSection",profile.role==="admin");
   show("intakeHistorySection",profile.role==="admin");
   show("advisorSection",profile.work_role==="intake");
-  if(profile.role==="admin"){await loadStaff();await loadAdvisorSetup();}
+  if(profile.role==="admin"){await loadPositionSlots();await loadStaff();await loadAdvisorSetup();}
   if(profile.work_role==="technician") await loadTechVehicles();
   if(profile.work_role==="intake"){const {data:station}=await supabaseClient.from("intake_station_users").select("station_no").eq("profile_id",user.id).maybeSingle();stationNo=station?.station_no||null; $("stationBadge").textContent=stationNo?`VỊ TRÍ ${stationNo}`:"Chưa được gán vị trí"; $("intakeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);}
   if(profile.role==="admin"||profile.work_role==="intake") await loadIntakes();
@@ -171,6 +172,30 @@ async function setupTaskAlerts(userId){
   if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);
   taskAssignmentChannel=supabaseClient.channel("task-assignees-"+userId).on("postgres_changes",{event:"INSERT",schema:"public",table:"task_assignees",filter:"employee_id=eq."+userId},async()=>{await loadTasks();toast("Bạn vừa được giao công việc mới.")}).subscribe();
 }
+async function loadPositionSlots(){
+  const host=$("positionSlots");if(!host)return;host.innerHTML='<div class="empty">Đang tải...</div>';
+  const [{data:slots,error},{data:profiles, error:profileError}]=await Promise.all([
+    supabaseClient.from("staff_position_slots").select("slot_key,slot_label,account_role,work_role,profile_id,sort_order").order("sort_order"),
+    supabaseClient.from("profiles").select("id,full_name,email,role,work_role").eq("active",true)
+  ]);
+  if(error||profileError){host.innerHTML='<div class="empty">Không tải được vị trí mẫu hoặc hồ sơ nhân viên.</div>';return}
+  const used=new Set((slots||[]).map(s=>s.profile_id).filter(Boolean));
+  host.innerHTML=(slots||[]).map(slot=>{
+    const candidates=(profiles||[]).filter(p=>p.role===slot.account_role&&(!used.has(p.id)||p.id===slot.profile_id));
+    const opts='<option value="">Chưa liên kết tài khoản</option>'+candidates.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===slot.profile_id?"selected":"")+'>'+esc(p.full_name||p.email||"Nhân viên")+' · '+esc(p.work_role||"unassigned")+'</option>').join("");
+    const linked=(profiles||[]).find(p=>p.id===slot.profile_id);
+    return '<article class="task-card"><div class="task-top"><div><div class="task-title">'+esc(slot.slot_label)+'</div><div class="task-meta">'+esc(slot.account_role==="admin"?"Admin":"Nhân viên")+' · '+esc(slot.work_role)+'</div></div><span class="pill '+(linked?"done":"todo")+'">'+(linked?"Đã liên kết":"Còn trống")+'</span></div><div class="two-col"><label>Tài khoản<select data-position-profile="'+esc(slot.slot_key)+'">'+opts+'</select></label><button class="btn btn-light" type="button" data-save-position="'+esc(slot.slot_key)+'">Lưu vị trí</button></div></article>';
+  }).join("")||'<div class="empty">Chưa có vị trí mẫu.</div>';
+  host.querySelectorAll("[data-save-position]").forEach(button=>button.addEventListener("click",async()=>{
+    const key=button.dataset.savePosition,profileId=host.querySelector('[data-position-profile="'+key+'"]').value||null;
+    button.disabled=true;button.textContent="Đang lưu...";
+    const {error}=await supabaseClient.from("staff_position_slots").update({profile_id:profileId}).eq("slot_key",key);
+    if(error){msg("positionMessage","Không lưu được. Mỗi tài khoản chỉ liên kết với một vị trí.");button.disabled=false;button.textContent="Lưu vị trí";return}
+    msg("positionMessage","Đã lưu vị trí mẫu.",false);await loadPositionSlots();
+  }));
+}
+$("refreshPositionsBtn")?.addEventListener("click",loadPositionSlots);
+
 async function loadStaff(){
   const host=$("staffList");if(!host)return;host.innerHTML='<div class="empty">Đang tải...</div>';
   const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email,role,active,work_role").order("created_at",{ascending:false});
