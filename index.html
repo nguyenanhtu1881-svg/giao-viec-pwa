@@ -78,7 +78,7 @@
         <div class="section-heading"><div><div class="eyebrow">QUẢN LÝ</div><h2>Giao việc mới</h2></div></div>
         <form id="taskForm" class="task-form">
           <label>Tên công việc *<input id="taskTitle" maxlength="140" placeholder="VD: Kiểm tra xe trước khi giao" required></label>
-          <label>Người thực hiện *<select id="assignee" required><option value="">Đang tải nhân viên...</option></select></label>
+          <label>Người thực hiện *<select id="assignee" multiple required size="4" aria-describedby="assigneeHelp"><option value="">Đang tải nhân viên...</option></select><small id="assigneeHelp" class="muted small">Giữ Ctrl (máy tính) hoặc chạm để chọn nhiều nhân viên.</small></label>
           <div class="two-col">
             <label>Hạn hoàn thành *<input id="dueAt" type="datetime-local" required></label>
             <label>Ưu tiên<select id="priority"><option value="normal">Bình thường</option><option value="high">Cao</option></select></label>
