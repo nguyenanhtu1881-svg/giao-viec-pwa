@@ -21,7 +21,7 @@ async function init(){
   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
   const {data:{session}}=await supabaseClient.auth.getSession();
   if(session) await enterApp(session.user);
-  supabaseClient.auth.onAuthStateChange(async (_event,session)=>{if(session && !currentUser) await enterApp(session.user); else if(!session){currentUser=null;profile=null;show("appView",false);show("authView",true);show("logoutBtn",false)}});
+  supabaseClient.auth.onAuthStateChange(async (_event,session)=>{if(session && !currentUser) await enterApp(session.user); else if(!session){currentUser=null;profile=null;if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);taskAssignmentChannel=null;show("appView",false);show("authView",true);show("logoutBtn",false)}});
 }
 $("signupForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -79,10 +79,13 @@ async function enterApp(user){
   $("welcomeTitle").textContent="Xin chào, "+(profile.full_name||user.email.split("@")[0]);
   $("roleLabel").textContent=profile.work_role==="intake"?"CỐ VẤN DỊCH VỤ":profile.role==="admin"?"QUẢN LÝ":profile.work_role==="technician"?"KỸ THUẬT VIÊN":"NHÂN VIÊN";
   show("createSection",profile.role==="admin");
+  show("staffSection",profile.role==="admin");
+  show("technicianSection",profile.work_role==="technician");
   show("advisorSetupSection",profile.role==="admin");
   show("intakeHistorySection",profile.role==="admin");
   show("advisorSection",profile.work_role==="intake");
-  if(profile.role==="admin") await loadAdvisorSetup();
+  if(profile.role==="admin"){await loadStaff();await loadAdvisorSetup();}
+  if(profile.work_role==="technician") await loadTechVehicles();
   if(profile.work_role==="intake"){const {data:station}=await supabaseClient.from("intake_station_users").select("station_no").eq("profile_id",user.id).maybeSingle();stationNo=station?.station_no||null; $("stationBadge").textContent=stationNo?`VỊ TRÍ ${stationNo}`:"Chưa được gán vị trí"; $("intakeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);}
   if(profile.role==="admin"||profile.work_role==="intake") await loadIntakes();
   $("listHeading").textContent=profile.role==="admin"?"Tất cả công việc":"Công việc của tôi";
@@ -90,10 +93,10 @@ async function enterApp(user){
   await loadTasks();
 }
 async function loadEmployees(){
-  const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email").eq("active",true).order("full_name");
+  const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email").eq("active",true).eq("role","employee").order("full_name");
   if(error){msg("taskMessage","Không tải được danh sách nhân viên: "+error.message);return}
   employees=data||[];
-  $("assignee").innerHTML='<option value="">Chọn nhân viên</option>'+employees.filter(x=>x.id!==currentUser.id || true).map(x=>`<option value="${x.id}">${esc(x.full_name||x.email||"Nhân viên")}</option>`).join("");
+  $("assignee").innerHTML='<option value="">Chọn nhân viên</option>'+employees.map(x=>`<option value="${x.id}">${esc(x.full_name||x.email||"Nhân viên")}</option>`).join("");
 }
 async function loadTasks(){
   $("taskList").innerHTML='<div class="empty">Đang tải công việc...</div>';
@@ -146,6 +149,33 @@ async function setupTaskAlerts(userId){
   if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);
   taskAssignmentChannel=supabaseClient.channel("task-assignees-"+userId).on("postgres_changes",{event:"INSERT",schema:"public",table:"task_assignees",filter:"employee_id=eq."+userId},async()=>{await loadTasks();toast("Bạn vừa được giao công việc mới.");if("Notification" in window&&Notification.permission==="granted")new Notification("Giao Việc",{body:"Bạn vừa được giao công việc mới."})}).subscribe();
 }
+async function loadStaff(){
+  const host=$("staffList");if(!host)return;host.innerHTML='<div class="empty">Đang tải...</div>';
+  const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email,role,active,work_role").order("created_at",{ascending:false});
+  if(error){host.innerHTML='<div class="empty">Không tải được tài khoản. Chỉ quản lý chính được xem và cập nhật hồ sơ.</div>';return}
+  if(!data?.length){host.innerHTML='<div class="empty">Chưa có tài khoản đăng ký.</div>';return}
+  const option=(value,current,label)=>'<option value="'+value+'" '+(current===value?'selected':'')+'>'+label+'</option>';
+  host.innerHTML=data.map(p=>'<article class="task-card staff-card"><div class="task-top"><div><div class="task-title">'+esc(p.full_name||"Chưa có tên")+'</div><div class="task-meta">'+esc(p.email||"")+'</div></div><span class="pill '+(p.active?"done":"todo")+'">'+(p.active?"Đang hoạt động":"Chờ kích hoạt")+'</span></div><div class="two-col"><label>Trạng thái<select data-active="'+esc(p.id)+'">'+option("true",String(p.active),"Đang hoạt động")+option("false",String(p.active),"Chờ kích hoạt")+'</select></label><label>Quyền<select data-role="'+esc(p.id)+'">'+option("employee",p.role,"Nhân viên")+option("admin",p.role,"Admin")+'</select></label><label>Vị trí công việc<select data-work-role="'+esc(p.id)+'">'+option("unassigned",p.work_role,"Chưa phân loại")+option("intake",p.work_role,"Cố vấn dịch vụ")+option("technician",p.work_role,"Kỹ thuật viên")+option("manager",p.work_role,"Quản lý")+'</select></label><button class="btn btn-light" type="button" data-save-staff="'+esc(p.id)+'">Lưu thay đổi</button></div></article>').join("");
+  host.querySelectorAll("[data-save-staff]").forEach(button=>button.addEventListener("click",async()=>{
+    const id=button.dataset.saveStaff;
+    const changes={active:host.querySelector('[data-active="'+id+'"]').value==="true",role:host.querySelector('[data-role="'+id+'"]').value,work_role:host.querySelector('[data-work-role="'+id+'"]').value};
+    button.disabled=true;button.textContent="Đang lưu...";
+    const {error}=await supabaseClient.from("profiles").update(changes).eq("id",id);
+    if(error){msg("staffMessage","Không lưu được. Tài khoản này có thể cần quyền quản lý chính hoặc bị khóa bởi quy tắc bảo vệ Admin.");button.disabled=false;button.textContent="Lưu thay đổi";return}
+    toast("Đã cập nhật hồ sơ.");await loadStaff();await loadAdvisorSetup();await loadEmployees();
+  }));
+}
+async function loadTechVehicles(){
+  const host=$("technicianVehicles");if(!host)return;host.innerHTML='<div class="empty">Đang tải xe...</div>';
+  const {data,error}=await supabaseClient.from("vehicle_intakes").select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,assignments:vehicle_intake_technicians!inner(technician_id)").eq("assignments.technician_id",currentUser.id).order("received_at",{ascending:false}).limit(100);
+  if(error){host.innerHTML='<div class="empty">Không tải được danh sách xe được giao.</div>';return}
+  if(!data?.length){host.innerHTML='<div class="empty">Chưa có xe nào được phân công.</div>';return}
+  const signed=await Promise.all(data.map(row=>supabaseClient.storage.from("vehicle-intakes").createSignedUrl(row.image_path,600)));
+  host.innerHTML=data.map((r,i)=>'<article class="task-card"><div class="task-top"><div class="task-title">'+esc(r.plate_number||"Chưa có biển số")+'</div><span class="pill '+esc(r.status)+'">'+esc(r.status==="assigned"?"Đã phân công":r.status==="closed"?"Đã đóng":"Mới tiếp nhận")+'</span></div><div class="task-meta"><span>Vị trí '+r.station_no+'</span><span>'+esc(fmtDate(r.received_at))+'</span><span>'+esc(r.document_type==="quotation"?"Báo giá":"Phiếu kiểm tra")+'</span></div><div class="task-meta"><span>'+esc(r.customer_name||"")+'</span><span>'+esc(r.vehicle_model||"")+'</span></div>'+(signed[i].data?.signedUrl?'<a href="'+esc(signed[i].data.signedUrl)+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':"")+'</article>').join("");
+}
+$("refreshStaffBtn")?.addEventListener("click",loadStaff);
+$("refreshTechVehiclesBtn")?.addEventListener("click",loadTechVehicles);
+
 async function loadAdvisorSetup(){
   const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email,work_role").eq("active",true).eq("role","employee").order("full_name");
   if(error){msg("stationMessage","Không tải được danh sách nhân viên.");return}

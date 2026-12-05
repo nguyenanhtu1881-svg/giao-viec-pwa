@@ -4,3 +4,5 @@
 .intake-preview{max-width:100%;border-radius:12px}.task-actions select[multiple]{min-width:180px;width:100%;min-height:72px}@media(max-width:560px){.task-actions{align-items:stretch}.task-actions select[multiple]{width:100%}}
 
 .task-form select[multiple]{min-height:100px}@media(max-width:560px){.task-form select[multiple]{min-height:120px}}
+
+.staff-card select{min-width:0}.staff-card .two-col{align-items:end}.staff-card .task-title{margin-bottom:5px}@media(max-width:560px){.staff-card .two-col{grid-template-columns:1fr}}

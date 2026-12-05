@@ -123,6 +123,18 @@
         </form>
       </section>
 
+      <section id="staffSection" class="panel hidden">
+        <div class="section-heading"><div><div class="eyebrow">NHÂN SỰ</div><h2>Tài khoản và vai trò</h2></div><button id="refreshStaffBtn" class="btn btn-light" type="button">↻ Làm mới</button></div>
+        <p class="muted small">Tài khoản mới đăng ký sẽ chờ quản lý kích hoạt. Tại đây có thể bật tài khoản, gán Admin, cố vấn dịch vụ hoặc kỹ thuật viên.</p>
+        <div id="staffList" class="task-list"><div class="empty">Đang tải nhân sự...</div></div>
+        <p class="message" id="staffMessage" aria-live="polite"></p>
+      </section>
+
+      <section id="technicianSection" class="panel hidden">
+        <div class="section-heading"><div><div class="eyebrow">KỸ THUẬT VIÊN</div><h2>Xe được phân công</h2></div><button id="refreshTechVehiclesBtn" class="btn btn-light" type="button">↻ Làm mới</button></div>
+        <div id="technicianVehicles" class="task-list"><div class="empty">Đang tải xe...</div></div>
+      </section>
+
       <section id="advisorSetupSection" class="panel hidden">
         <div class="section-heading"><div><div class="eyebrow">CẤU HÌNH XƯỞNG</div><h2>Phân vị trí và vai trò</h2></div></div>
         <p class="muted small">Mỗi vị trí tiếp nhận có một cố vấn phụ trách. Chọn nhân viên rồi gán vị trí để họ nhìn thấy màn hình tiếp nhận trên lần đăng nhập kế tiếp.</p>
