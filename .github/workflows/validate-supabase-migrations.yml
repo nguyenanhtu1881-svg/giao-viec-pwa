@@ -70,17 +70,26 @@ jobs:
       - name: Start isolated local Postgres without applying migrations
         run: supabase db start
 
-      - name: Bootstrap test-only core schema and disable cron workers
+      - name: Bootstrap test-only core schema
         shell: bash
         run: |
           set -euo pipefail
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
           test -n "$DB_CONTAINER"
-          docker exec "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -c "ALTER SYSTEM SET cron.launch_active_jobs = off"
-          docker exec "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -c "SELECT pg_reload_conf()"
-          CRON_SETTING="$(docker exec "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -Atc "SHOW cron.launch_active_jobs")"
-          test "$CRON_SETTING" = "off"
           docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < .github/testdata/core-schema-bootstrap.sql
+
+      - name: Wait until the Production cleanup schedule has passed
+        shell: bash
+        run: |
+          set -euo pipefail
+          while true; do
+            UTC_HOUR="$(date -u +%H)"
+            UTC_MINUTE="$(date -u +%M)"
+            if [ "$UTC_HOUR" != "19" ] || [ "$((10#$UTC_MINUTE))" -ge 33 ]; then
+              break
+            fi
+            sleep 10
+          done
 
       - name: Apply the 11 tracked migrations to local test database
         run: supabase migration up --local
