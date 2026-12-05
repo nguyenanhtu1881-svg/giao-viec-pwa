@@ -97,8 +97,8 @@ async function loadEmployees(){
 }
 async function loadTasks(){
   $("taskList").innerHTML='<div class="empty">Đang tải công việc...</div>';
-  let q=supabaseClient.from("tasks").select("id,title,notes,status,due_at,priority,created_at,assignee_id,created_by,assignee:profiles!tasks_assignee_id_fkey(full_name,email),creator:profiles!tasks_created_by_fkey(full_name)").order("due_at",{ascending:true});
-  if(profile.role!=="admin")q=q.eq("assignee_id",currentUser.id);
+  let q=supabaseClient.from("tasks").select("id,title,notes,status,pause_reason,due_at,priority,created_at,assignee_id,created_by,assignee:profiles!tasks_assignee_id_fkey(full_name,email),assignments:task_assignees!inner(employee_id,profile:profiles!task_assignees_employee_id_fkey(full_name,email)),creator:profiles!tasks_created_by_fkey(full_name)").order("due_at",{ascending:true});
+  if(profile.role!=="admin")q=q.eq("assignments.employee_id",currentUser.id);
   const {data,error}=await q;
   if(error){$("taskList").innerHTML='<div class="empty">Không tải được dữ liệu. Kiểm tra cấu hình cơ sở dữ liệu.</div>';console.error(error);return}
   tasks=data||[];renderTasks();
@@ -119,7 +119,8 @@ function renderTasks(){
   document.querySelectorAll("[data-status-id]").forEach(el=>el.addEventListener("change",()=>updateStatus(el.dataset.statusId,el.value)));
 }
 async function updateStatus(id,status){
-  const {error}=await supabaseClient.rpc("update_task_status",{p_task_id:id,p_status:status});
+  let pauseReason=null;if(status==="paused"){pauseReason=window.prompt("Nhập lý do tạm dừng:");if(!pauseReason?.trim()){toast("Cần ghi lý do để tạm dừng.");await loadTasks();return}}
+  const {error}=await supabaseClient.rpc("update_task_status",{p_task_id:id,p_status:status,p_pause_reason:pauseReason});
   if(error){toast("Chưa cập nhật được trạng thái.");console.error(error);await loadTasks();return}
   toast("Đã cập nhật trạng thái.");await loadTasks();
 }
@@ -127,11 +128,13 @@ document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{
 $("refreshBtn").addEventListener("click",loadTasks);
 $("taskForm").addEventListener("submit",async e=>{
   e.preventDefault();if(profile?.role!=="admin")return;
-  const title=$("taskTitle").value.trim(),assignee_id=$("assignee").value,due=$("dueAt").value;
-  if(!title||!assignee_id||!due){msg("taskMessage","Vui lòng nhập đủ tên việc, người thực hiện và hạn hoàn thành.");return}
-  const {error}=await supabaseClient.from("tasks").insert({title,assignee_id,due_at:new Date(due).toISOString(),priority:$("priority").value,notes:$("taskNotes").value.trim()||null,created_by:currentUser.id});
+  const title=$("taskTitle").value.trim(),assigneeIds=[...$("assignee").selectedOptions].map(x=>x.value).filter(Boolean),due=$("dueAt").value;
+  if(!title||!assigneeIds.length||!due){msg("taskMessage","Vui lòng nhập đủ tên việc, người thực hiện và hạn hoàn thành.");return}
+  const {data:created,error}=await supabaseClient.from("tasks").insert({title,assignee_id:assigneeIds[0],due_at:new Date(due).toISOString(),priority:$("priority").value,notes:$("taskNotes").value.trim()||null,created_by:currentUser.id}).select("id").single();
   if(error){msg("taskMessage","Giao việc chưa thành công. Kiểm tra dữ liệu và quyền truy cập.");console.error(error);return}
-  $("taskForm").reset();msg("taskMessage","Đã giao việc thành công.",false);toast("Đã giao việc.");await loadTasks();
+  const {error:assignError}=await supabaseClient.from("task_assignees").insert(assigneeIds.map(employee_id=>({task_id:created.id,employee_id})));
+  if(assignError){msg("taskMessage","Đã tạo việc nhưng chưa lưu đủ người nhận: "+assignError.message);return}
+  $("taskForm").reset();msg("taskMessage","Đã giao việc cho "+assigneeIds.length+" nhân viên.",false);toast("Đã giao việc.");await loadTasks();
 });
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;show("installBtn")});
 $("installBtn").addEventListener("click",async()=>{if(!installPrompt){toast("Trên iPhone: mở nút Chia sẻ rồi chọn Thêm vào MH chính.");return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;show("installBtn",false)});
