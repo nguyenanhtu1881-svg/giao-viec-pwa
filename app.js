@@ -5,7 +5,7 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("DAN_") && !SUPABASE_ANON_KEY.includes("DAN_");
 const $ = (id) => document.getElementById(id);
-let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], activeFilter = "all", installPrompt = null, stationNo = null;
+let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "";
 
 const statusText = {todo:"Chưa làm", doing:"Đang làm", done:"Hoàn thành"};
 function isLate(t){return t.status!=="done" && new Date(t.due_at).getTime()<Date.now()}
@@ -141,11 +141,14 @@ async function loadAdvisorSetup(){
   if(error){msg("stationMessage","Không tải được danh sách nhân viên.");return}
   employees=data||[];
   $("stationEmployee").innerHTML='<option value="">Chọn nhân viên</option>'+employees.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.full_name||p.email||"Nhân viên")+' · '+esc(p.work_role||"unassigned")+'</option>').join("");
+  $("technicianEmployee").innerHTML='<option value="">Chọn kỹ thuật viên</option>'+employees.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.full_name||p.email||"Nhân viên")+' · '+esc(p.work_role||"unassigned")+'</option>').join("");
 }
 $("stationForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const employeeId=$("stationEmployee").value, station=Number($("stationNumber").value);
   msg("stationMessage","Đang lưu phân công...",false);
+  const old=await supabaseClient.from("intake_station_users").delete().eq("profile_id",employeeId);
+  if(old.error){msg("stationMessage","Không cập nhật được vị trí cũ. Cần tài khoản quản lý chính.");return}
   const {error}=await supabaseClient.from("intake_station_users").upsert({profile_id:employeeId,station_no:station},{onConflict:"station_no"});
   if(error){msg("stationMessage","Không lưu được. Cần tài khoản quản lý chính và vị trí có thể đang được sử dụng.");return}
   const {error:roleError}=await supabaseClient.from("profiles").update({work_role:"intake"}).eq("id",employeeId);
@@ -177,13 +180,21 @@ $("intakeForm").addEventListener("submit",async e=>{
   const path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
   const {error:uploadError}=await supabaseClient.storage.from("vehicle-intakes").upload(path,file,{contentType:file.type,upsert:false});
   if(uploadError){msg("intakeMessage","Tải ảnh thất bại: "+uploadError.message);return}
-  const record={plate_number:plate,customer_name:$("intakeCustomer").value.trim()||null,vehicle_model:$("intakeModel").value.trim()||null,chassis_number:$("intakeChassis").value.trim()||null,document_type:$("intakeDocumentType").value,image_path:path,station_no:stationNo,received_by:currentUser.id,ocr_text:null,admin_notes:$("intakeNotes").value.trim()||null};
+  const record={plate_number:plate,customer_name:$("intakeCustomer").value.trim()||null,vehicle_model:$("intakeModel").value.trim()||null,chassis_number:$("intakeChassis").value.trim()||null,document_type:$("intakeDocumentType").value,image_path:path,station_no:stationNo,received_by:currentUser.id,ocr_text:lastOcrText.trim()||null,admin_notes:$("intakeNotes").value.trim()||null};
   const {data,error}=await supabaseClient.from("vehicle_intakes").insert(record).select("id").single();
   if(error){await supabaseClient.storage.from("vehicle-intakes").remove([path]);msg("intakeMessage","Không lưu được hồ sơ: "+error.message);return}
   const techs=[...document.querySelectorAll("[data-tech-choice]:checked")].map(x=>x.value);
   if(techs.length){const {error:assignError}=await supabaseClient.from("vehicle_intake_technicians").insert(techs.map(technician_id=>({vehicle_intake_id:data.id,technician_id,assigned_by:currentUser.id})));if(assignError)toast("Đã nhận xe nhưng chưa lưu được phân công kỹ thuật viên.");}
-  $("intakeForm").reset();toast("Đã lưu tiếp nhận xe.");msg("intakeMessage","Đã lưu hồ sơ.",false);await loadIntakes();
+  $("intakeForm").reset();lastOcrText="";toast("Đã lưu tiếp nhận xe.");msg("intakeMessage","Đã lưu hồ sơ.",false);await loadIntakes();
 });
+$("technicianForm").addEventListener("submit",async e=>{
+  e.preventDefault();const id=$("technicianEmployee").value;
+  msg("technicianMessage","Đang cập nhật vai trò...",false);
+  const {error}=await supabaseClient.from("profiles").update({work_role:"technician"}).eq("id",id);
+  if(error){msg("technicianMessage","Không cập nhật được. Cần tài khoản quản lý chính.");return}
+  msg("technicianMessage","Đã gán vai trò kỹ thuật viên.",false);await loadAdvisorSetup();await loadIntakes();
+});
+
 async function loadIntakes(){
   const host=$("intakeHistory");if(!host)return;host.innerHTML='<div class="empty">Đang tải lịch sử...</div>';
   let q=supabaseClient.from("vehicle_intakes").select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by").order("received_at",{ascending:false}).limit(100);
