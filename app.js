@@ -5,7 +5,7 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("DAN_") && !SUPABASE_ANON_KEY.includes("DAN_");
 const $ = (id) => document.getElementById(id);
-let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "";
+let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", taskAssignmentChannel = null;
 
 const statusText = {todo:"Chưa làm", doing:"Đang làm", paused:"Tạm dừng", done:"Hoàn thành"};
 function isLate(t){return t.status!=="done" && new Date(t.due_at).getTime()<Date.now()}
@@ -71,6 +71,7 @@ $("loginForm").addEventListener("submit",async e=>{
 $("logoutBtn").addEventListener("click",async()=>{await supabaseClient.auth.signOut();currentUser=null;profile=null;show("appView",false);show("authView",true);show("logoutBtn",false)});
 async function enterApp(user){
   currentUser=user;
+  setupTaskAlerts(user.id);
   const {data,error}=await supabaseClient.from("profiles").select("id,full_name,role,active,work_role").eq("id",user.id).maybeSingle();
   if(error){await supabaseClient.auth.signOut();msg("authMessage","Không kiểm tra được hồ sơ: "+error.message);return}
   if(!data){await supabaseClient.auth.signOut();msg("authMessage","Chưa có hồ sơ nhân viên cho tài khoản này. Vui lòng liên hệ quản lý.");return}
@@ -139,6 +140,13 @@ $("taskForm").addEventListener("submit",async e=>{
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;show("installBtn")});
 $("installBtn").addEventListener("click",async()=>{if(!installPrompt){toast("Trên iPhone: mở nút Chia sẻ rồi chọn Thêm vào MH chính.");return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;show("installBtn",false)});
 
+async function setupTaskAlerts(userId){
+  const button=$("notificationsBtn");
+  if("Notification" in window){show("notificationsBtn",Notification.permission!=="granted");button.onclick=async()=>{const permission=await Notification.requestPermission();show("notificationsBtn",permission!=="granted");if(permission==="granted")toast("Đã bật thông báo trên thiết bị này.")}}
+  if(profile?.role==="admin")return;
+  if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);
+  taskAssignmentChannel=supabaseClient.channel("task-assignees-"+userId).on("postgres_changes",{event:"INSERT",schema:"public",table:"task_assignees",filter:"employee_id=eq."+userId},async()=>{await loadTasks();toast("Bạn vừa được giao công việc mới.");if("Notification" in window&&Notification.permission==="granted")new Notification("Giao Việc",{body:"Bạn vừa được giao công việc mới."})}).subscribe();
+}
 async function loadAdvisorSetup(){
   const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email,work_role").eq("active",true).eq("role","employee").order("full_name");
   if(error){msg("stationMessage","Không tải được danh sách nhân viên.");return}
