@@ -1,0 +1,9 @@
+intake_station_users	profile_id:uuid:NO:,station_no:smallint:NO:,created_at:timestamp with time zone:NO:now()
+profiles	id:uuid:NO:,full_name:text:NO:''::text,email:text:YES:,role:text:NO:'employee'::text,active:boolean:NO:false,created_at:timestamp with time zone:NO:now(),work_role:text:NO:'unassigned'::text
+push_subscriptions	endpoint:text:NO:,profile_id:uuid:NO:,subscription:jsonb:NO:,created_at:timestamp with time zone:NO:now(),updated_at:timestamp with time zone:NO:now()
+staff_position_slots	slot_key:text:NO:,slot_label:text:NO:,account_role:text:NO:,work_role:text:NO:,sort_order:smallint:NO:,profile_id:uuid:YES:,created_at:timestamp with time zone:NO:now()
+task_assignees	task_id:uuid:NO:,employee_id:uuid:NO:,assigned_at:timestamp with time zone:NO:now()
+task_status_history	id:bigint:NO:,task_id:uuid:NO:,changed_by:uuid:NO:,old_status:text:YES:,new_status:text:NO:,reason:text:YES:,changed_at:timestamp with time zone:NO:now()
+tasks	id:uuid:NO:gen_random_uuid(),title:text:NO:,notes:text:YES:,status:text:NO:'todo'::text,priority:text:NO:'normal'::text,due_at:timestamp with time zone:NO:,assignee_id:uuid:NO:,created_by:uuid:NO:,created_at:timestamp with time zone:NO:now(),updated_at:timestamp with time zone:NO:now(),pause_reason:text:YES:
+vehicle_intake_technicians	vehicle_intake_id:uuid:NO:,technician_id:uuid:NO:,assigned_by:uuid:NO:,created_at:timestamp with time zone:NO:now()
+vehicle_intakes	id:uuid:NO:gen_random_uuid(),plate_number:text:YES:,customer_name:text:YES:,vehicle_model:text:YES:,chassis_number:text:YES:,document_type:text:NO:'unknown'::text,image_path:text:NO:,ocr_text:text:YES:,station_no:smallint:NO:,received_by:uuid:NO:,received_at:timestamp with time zone:NO:now(),status:text:NO:'new'::text,admin_notes:text:YES:,created_at:timestamp with time zone:NO:now()
