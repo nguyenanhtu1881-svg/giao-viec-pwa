@@ -169,7 +169,7 @@ async function setupTaskAlerts(userId){
   }else show("notificationsBtn",false);
   if(profile?.role==="admin")return;
   if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);
-  taskAssignmentChannel=supabaseClient.channel("task-assignees-"+userId).on("postgres_changes",{event:"INSERT",schema:"public",table:"task_assignees",filter:"employee_id=eq."+userId},async()=>{await loadTasks();toast("Bạn vừa được giao công việc mới.");if("Notification" in window&&Notification.permission==="granted")new Notification("Giao Việc",{body:"Bạn vừa được giao công việc mới."})}).subscribe();
+  taskAssignmentChannel=supabaseClient.channel("task-assignees-"+userId).on("postgres_changes",{event:"INSERT",schema:"public",table:"task_assignees",filter:"employee_id=eq."+userId},async()=>{await loadTasks();toast("Bạn vừa được giao công việc mới.")}).subscribe();
 }
 async function loadStaff(){
   const host=$("staffList");if(!host)return;host.innerHTML='<div class="empty">Đang tải...</div>';
