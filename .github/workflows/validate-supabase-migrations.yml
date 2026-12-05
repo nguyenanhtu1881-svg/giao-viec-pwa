@@ -37,6 +37,31 @@ jobs:
             supabase init
           fi
 
+      - name: Defer migration execution until after the test bootstrap
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          path = Path("supabase/config.toml")
+          config = path.read_text()
+          match = re.search(r"(?m)^\\[db\\.migrations\\]\\s*$", config)
+          if match:
+              next_section = re.search(r"(?m)^\\[", config[match.end():])
+              end = match.end() + next_section.start() if next_section else len(config)
+              section = config[match.end():end]
+              enabled = re.search(r"(?m)^enabled\\s*=.*$", section)
+              if enabled:
+                  section = section[:enabled.start()] + "enabled = false" + section[enabled.end():]
+              else:
+                  section = "\\nenabled = false\\n" + section
+              config = config[:match.end()] + section + config[end:]
+          else:
+              config += "\\n[db.migrations]\\nenabled = false\\n"
+          path.write_text(config)
+          PY
+
       - name: Start isolated local Postgres without applying migrations
         run: supabase db start
 
