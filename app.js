@@ -5,6 +5,7 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("DAN_") && !SUPABASE_ANON_KEY.includes("DAN_");
 const $ = (id) => document.getElementById(id);
+function base64UrlToUint8Array(value){const pad="=".repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...raw].map(x=>x.charCodeAt(0)))}
 let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", taskAssignmentChannel = null;
 
 const statusText = {todo:"Chưa làm", doing:"Đang làm", paused:"Tạm dừng", done:"Hoàn thành"};
@@ -137,6 +138,7 @@ $("taskForm").addEventListener("submit",async e=>{
   if(error){msg("taskMessage","Giao việc chưa thành công. Kiểm tra dữ liệu và quyền truy cập.");console.error(error);return}
   const {error:assignError}=await supabaseClient.from("task_assignees").insert(assigneeIds.map(employee_id=>({task_id:created.id,employee_id})));
   if(assignError){msg("taskMessage","Đã tạo việc nhưng chưa lưu đủ người nhận: "+assignError.message);return}
+  await supabaseClient.functions.invoke("push-notifications",{body:{action:"task-assigned",task_id:created.id}}).catch(error=>console.warn("Push notification failed",error));
   $("taskForm").reset();msg("taskMessage","Đã giao việc cho "+assigneeIds.length+" nhân viên.",false);toast("Đã giao việc.");await loadTasks();
 });
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;show("installBtn")});
@@ -144,10 +146,30 @@ $("installBtn").addEventListener("click",async()=>{if(!installPrompt){toast("Tr�
 
 async function setupTaskAlerts(userId){
   const button=$("notificationsBtn");
-  if("Notification" in window){show("notificationsBtn",Notification.permission!=="granted");button.onclick=async()=>{const permission=await Notification.requestPermission();show("notificationsBtn",permission!=="granted");if(permission==="granted")toast("Đã bật thông báo trên thiết bị này.")}}
+  const pushSupported="Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
+  if(pushSupported){
+    try{
+      const registration=await navigator.serviceWorker.ready;
+      const existing=await registration.pushManager.getSubscription();
+      show("notificationsBtn",!existing);
+      button.onclick=async()=>{
+        try{
+          const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+          if(permission!=="granted"){toast("Cho phép thông báo trên trình duyệt để bật thông báo nền.");return}
+          const {data,error}=await supabaseClient.functions.invoke("push-notifications",{body:{action:"public-key"}});
+          if(error||!data?.publicKey)throw error||new Error("Không lấy được khóa thông báo.");
+          const subscription=existing||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToUint8Array(data.publicKey)});
+          const json=subscription.toJSON();
+          const {error:saveError}=await supabaseClient.from("push_subscriptions").upsert({endpoint:json.endpoint,profile_id:userId,subscription:json},{onConflict:"endpoint"});
+          if(saveError)throw saveError;
+          show("notificationsBtn",false);toast("Đã bật thông báo nền trên thiết bị này.");
+        }catch(error){console.error(error);toast("Chưa bật được thông báo nền. Kiểm tra quyền trình duyệt rồi thử lại.")}
+      };
+    }catch(error){console.error(error);show("notificationsBtn",false)}
+  }else show("notificationsBtn",false);
   if(profile?.role==="admin")return;
   if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);
-  taskAssignmentChannel=supabaseClient.channel("task-assignees-"+userId).on("postgres_changes",{event:"INSERT",schema:"public",table:"task_assignees",filter:"employee_id=eq."+userId},async()=>{await loadTasks();toast("Bạn vừa được giao công việc mới.");if("Notification" in window&&Notification.permission==="granted")new Notification("Giao Việc",{body:"Bạn vừa được giao công việc mới."})}).subscribe();
+  taskAssignmentChannel=supabaseClient.channel("task-assignees-"+userId).on("postgres_changes",{event:"INSERT",schema:"public",table:"task_assignees",filter:"employee_id=eq."+userId},async()=>{await loadTasks();toast("Bạn vừa được giao công việc mới.")}).subscribe();
 }
 async function loadStaff(){
   const host=$("staffList");if(!host)return;host.innerHTML='<div class="empty">Đang tải...</div>';
@@ -252,6 +274,7 @@ async function loadIntakes(){
     const del=await supabaseClient.from("vehicle_intake_technicians").delete().eq("vehicle_intake_id",id);
     if(del.error){toast("Không cập nhật được phân công kỹ thuật viên.");return}
     if(selected.length){const ins=await supabaseClient.from("vehicle_intake_technicians").insert(selected.map(technician_id=>({vehicle_intake_id:id,technician_id,assigned_by:currentUser.id})));if(ins.error){toast("Không lưu được phân công.");return}}
+    if(selected.length)await supabaseClient.functions.invoke("push-notifications",{body:{action:"vehicle-assigned",vehicle_intake_id:id}}).catch(error=>console.warn("Push notification failed",error));
     toast("Đã cập nhật kỹ thuật viên.");await loadIntakes();
   }));
 }
