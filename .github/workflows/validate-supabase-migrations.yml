@@ -94,15 +94,6 @@ jobs:
       - name: Apply the 11 tracked migrations to local test database
         run: supabase migration up --local
 
-      - name: Disable the test copy of the Production cleanup cron job
-        shell: bash
-        run: |
-          set -euo pipefail
-          DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
-          docker exec "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -c "UPDATE cron.job SET active = false WHERE jobname = 'vehicle-intakes-retention'"
-          ACTIVE_CLEANUP_JOBS="$(docker exec "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -Atc "SELECT count(*) FROM cron.job WHERE jobname = 'vehicle-intakes-retention' AND active")"
-          test "$ACTIVE_CLEANUP_JOBS" = "0"
-
       - name: Verify local migration history has exactly the 11 tracked versions
         shell: bash
         run: |
