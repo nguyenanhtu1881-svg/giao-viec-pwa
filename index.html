@@ -65,7 +65,7 @@
     <section id="appView" class="hidden">
       <div class="welcome-row">
         <div><div class="eyebrow" id="roleLabel">BẢNG CÔNG VIỆC</div><h1 id="welcomeTitle">Xin chào</h1></div>
-        <button id="installBtn" class="btn btn-light hidden">Cài app</button>
+        <button id="notificationsBtn" class="btn btn-light hidden" type="button">Bật thông báo</button><button id="installBtn" class="btn btn-light hidden">Cài app</button>
       </div>
 
       <div id="summary" class="summary-grid">
@@ -78,7 +78,7 @@
         <div class="section-heading"><div><div class="eyebrow">QUẢN LÝ</div><h2>Giao việc mới</h2></div></div>
         <form id="taskForm" class="task-form">
           <label>Tên công việc *<input id="taskTitle" maxlength="140" placeholder="VD: Kiểm tra xe trước khi giao" required></label>
-          <label>Người thực hiện *<select id="assignee" required><option value="">Đang tải nhân viên...</option></select></label>
+          <label>Người thực hiện *<select id="assignee" multiple required size="4" aria-describedby="assigneeHelp"><option value="">Đang tải nhân viên...</option></select><small id="assigneeHelp" class="muted small">Giữ Ctrl (máy tính) hoặc chạm để chọn nhiều nhân viên.</small></label>
           <div class="two-col">
             <label>Hạn hoàn thành *<input id="dueAt" type="datetime-local" required></label>
             <label>Ưu tiên<select id="priority"><option value="normal">Bình thường</option><option value="high">Cao</option></select></label>
@@ -102,12 +102,51 @@
         </div>
         <div id="taskList" class="task-list"><div class="empty">Đang tải công việc...</div></div>
       </section>
+      <section id="advisorSection" class="panel hidden">
+        <div class="section-heading"><div><div class="eyebrow">CỐ VẤN DỊCH VỤ</div><h2>Tiếp nhận xe</h2></div><span id="stationBadge" class="pill doing"></span></div>
+        <p class="muted small">Chụp hoặc chọn một trong hai loại ảnh hồ sơ. OCR sẽ gợi ý biển số để bạn kiểm tra trước khi lưu.</p>
+        <form id="intakeForm" class="task-form">
+          <label>Loại ảnh hồ sơ *<select id="intakeDocumentType" required><option value="quotation">Báo giá</option><option value="inspection">Phiếu kiểm tra</option></select></label>
+          <label>Ảnh hồ sơ *<input id="intakeImage" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required><small class="muted">JPG, PNG hoặc WebP · tối đa 8 MB</small></label>
+          <div class="two-col">
+            <label>Biển số xe *<input id="intakePlate" maxlength="12" placeholder="VD: 50H-00123" required></label>
+            <label>Khách hàng<input id="intakeCustomer" maxlength="120" placeholder="Tên khách hàng"></label>
+          </div>
+          <div class="two-col">
+            <label>Dòng xe<input id="intakeModel" maxlength="120" placeholder="Hãng và dòng xe"></label>
+            <label>Số khung<input id="intakeChassis" maxlength="80" placeholder="Không bắt buộc"></label>
+          </div>
+          <label>Ghi chú<textarea id="intakeNotes" rows="2" maxlength="1000"></textarea></label>
+          <button id="ocrButton" class="btn btn-light" type="button">Đọc biển số từ ảnh</button>
+          <button class="btn btn-primary" type="submit">Lưu tiếp nhận xe</button>
+          <p id="intakeMessage" class="message" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section id="advisorSetupSection" class="panel hidden">
+        <div class="section-heading"><div><div class="eyebrow">CẤU HÌNH XƯỞNG</div><h2>Phân vị trí và vai trò</h2></div></div>
+        <p class="muted small">Mỗi vị trí tiếp nhận có một cố vấn phụ trách. Chọn nhân viên rồi gán vị trí để họ nhìn thấy màn hình tiếp nhận trên lần đăng nhập kế tiếp.</p>
+        <form id="stationForm" class="two-col task-form">
+          <label>Nhân viên<select id="stationEmployee" required></select></label>
+          <label>Vị trí tiếp nhận<select id="stationNumber" required><option value="1">Vị trí 1</option><option value="2">Vị trí 2</option><option value="3">Vị trí 3</option><option value="4">Vị trí 4</option></select></label>
+          <button class="btn btn-primary" type="submit">Gán vị trí</button><p id="stationMessage" class="message"></p>
+        </form>
+        <p class="muted small">Tài khoản quản lý chính mới có quyền thay đổi phân công theo chính sách bảo mật hiện tại.</p>
+        <form id="technicianForm" class="two-col task-form"><label>Kỹ thuật viên<select id="technicianEmployee" required></select></label><button class="btn btn-light" type="submit">Gán vai trò kỹ thuật viên</button><p id="technicianMessage" class="message"></p></form>
+      </section>
+
+      <section id="intakeHistorySection" class="panel hidden">
+        <div class="section-heading"><div><div class="eyebrow">LỊCH SỬ XƯỞNG</div><h2>Xe đã tiếp nhận</h2></div><button id="refreshIntakesBtn" class="btn btn-light" type="button">↻ Làm mới</button></div>
+        <div id="intakeHistory" class="task-list"><div class="empty">Đang tải...</div></div>
+      </section>
+
       <p class="footer-note">Mẹo: thêm trang này vào màn hình chính để mở nhanh như một ứng dụng.</p>
     </section>
   </main>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
