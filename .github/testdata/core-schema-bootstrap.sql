@@ -1,8 +1,10 @@
 -- TEST-ONLY FIXTURE.
 -- This is not a historical migration and must never be applied to Production.
 -- It provides the core objects that existed before the tracked migration history.
--- Table columns, constraints, and is_admin() were inspected from Production catalogs;
--- work_role and the pending-activation behavior are intentionally left to the tracked migration.
+-- Table columns, constraints, and is_admin() were inspected from Production catalogs.
+-- work_role and the pending-activation behavior are intentionally left to tracked migrations.
+-- The pre-history default for profiles.active is unknown, so this fixture leaves it unset;
+-- migration 20261103071430 sets the final default to false.
 -- No Production data, secrets, or account rows are included.
 
 create table public.profiles (
@@ -11,7 +13,7 @@ create table public.profiles (
   email text,
   role text not null default 'employee'
     check (role in ('admin', 'employee')),
-  active boolean not null default true,
+  active boolean not null,
   created_at timestamptz not null default now()
 );
 
