@@ -36,8 +36,8 @@ jobs:
             supabase init
           fi
 
-      - name: Start isolated local Postgres and apply migrations
-        run: supabase db start
+      - name: Start local Postgres only and apply migrations
+        run: supabase start -x gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - name: Verify local migration history
         run: supabase migration list --local
