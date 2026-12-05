@@ -63,8 +63,6 @@ $("signupForm").addEventListener("submit", async e => {
   );
 });
 $("loginForm").addEventListener("submit",async e=>{
-
-
   e.preventDefault(); if(!supabaseClient)return;
   msg("authMessage","Đang đăng nhập...",false);
   const {error}=await supabaseClient.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
