@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -f supabase/config.jsonc ] || [ -f supabase/config.json ]; then
-            supabase config convert --to toml --reason "CI test bootstrap"
+            supabase config convert --to toml --reason ci-or-deploy
           fi
           python3 - <<'PY'
           from pathlib import Path
