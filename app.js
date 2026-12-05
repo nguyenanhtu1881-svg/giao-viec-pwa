@@ -23,7 +23,6 @@ async function init(){
   if(session) await enterApp(session.user);
   supabaseClient.auth.onAuthStateChange(async (_event,session)=>{if(session && !currentUser) await enterApp(session.user); else if(!session){currentUser=null;profile=null;show("appView",false);show("authView",true);show("logoutBtn",false)}});
 }
-$("loginForm").addEventListener("submit",async e=>{
 $("signupForm").addEventListener("submit", async e => {
   e.preventDefault();
   if (!supabaseClient) return;
@@ -63,17 +62,19 @@ $("signupForm").addEventListener("submit", async e => {
     false
   );
 });
-
+$("loginForm").addEventListener("submit",async e=>{
   e.preventDefault(); if(!supabaseClient)return;
   msg("authMessage","Đang đăng nhập...",false);
   const {error}=await supabaseClient.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
-  if(error)msg("authMessage","Không đăng nhập được. Vui lòng kiểm tra email, mật khẩu hoặc liên hệ quản lý.");
+  if(error)msg("authMessage","Không đăng nhập được: "+error.message);
 });
 $("logoutBtn").addEventListener("click",async()=>{await supabaseClient.auth.signOut();currentUser=null;profile=null;show("appView",false);show("authView",true);show("logoutBtn",false)});
 async function enterApp(user){
   currentUser=user;
-  const {data,error}=await supabaseClient.from("profiles").select("id,full_name,role,active").eq("id",user.id).single();
-  if(error||!data||!data.active){await supabaseClient.auth.signOut();msg("authMessage","Tài khoản chưa được kích hoạt. Vui lòng liên hệ quản lý.");return}
+  const {data,error}=await supabaseClient.from("profiles").select("id,full_name,role,active").eq("id",user.id).maybeSingle();
+  if(error){await supabaseClient.auth.signOut();msg("authMessage","Không kiểm tra được hồ sơ: "+error.message);return}
+  if(!data){await supabaseClient.auth.signOut();msg("authMessage","Chưa có hồ sơ nhân viên cho tài khoản này. Vui lòng liên hệ quản lý.");return}
+  if(!data.active){await supabaseClient.auth.signOut();msg("authMessage","Tài khoản chưa được kích hoạt. Vui lòng liên hệ quản lý.");return}
   profile=data; show("authView",false);show("appView",true);show("logoutBtn",true);
   $("welcomeTitle").textContent="Xin chào, "+(profile.full_name||user.email.split("@")[0]);
   $("roleLabel").textContent=profile.role==="admin"?"QUẢN LÝ":"NHÂN VIÊN";
