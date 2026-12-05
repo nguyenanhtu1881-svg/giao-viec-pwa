@@ -41,25 +41,24 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import re
           from pathlib import Path
 
           path = Path("supabase/config.toml")
-          config = path.read_text()
-          match = re.search(r"(?m)^\\[db\\.migrations\\]\\s*$", config)
-          if match:
-              next_section = re.search(r"(?m)^\\[", config[match.end():])
-              end = match.end() + next_section.start() if next_section else len(config)
-              section = config[match.end():end]
-              enabled = re.search(r"(?m)^enabled\\s*=.*$", section)
-              if enabled:
-                  section = section[:enabled.start()] + "enabled = false" + section[enabled.end():]
-              else:
-                  section = "\\nenabled = false\\n" + section
-              config = config[:match.end()] + section + config[end:]
+          lines = path.read_text().splitlines()
+          try:
+              start = lines.index("[db.migrations]")
+          except ValueError:
+              lines.extend(["", "[db.migrations]", "enabled = false"])
           else:
-              config += "\\n[db.migrations]\\nenabled = false\\n"
-          path.write_text(config)
+              end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("[")), len(lines))
+              section = lines[start + 1:end]
+              enabled = next((i for i, line in enumerate(section) if line.strip().startswith("enabled =")), None)
+              if enabled is None:
+                  section.insert(0, "enabled = false")
+              else:
+                  section[enabled] = "enabled = false"
+              lines[start + 1:end] = section
+          path.write_text("\n".join(lines) + "\n")
           PY
 
       - name: Start isolated local Postgres without applying migrations
