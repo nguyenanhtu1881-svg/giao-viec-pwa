@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "codex/giao-viec-technical-fixes"
+      - "codex/task-assignee-independent-progress"
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/**"
