@@ -1,4 +1,5 @@
 -- Isolated local-Postgres regression tests; the transaction is rolled back.
+-- Covers the additive UTC-stamped Phase 1 migration.
 begin;
 
 insert into auth.users (
