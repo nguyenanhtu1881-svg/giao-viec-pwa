@@ -676,6 +676,11 @@ begin
         i.cleanup_claimed_at is null
         or i.cleanup_claimed_at < now() - interval '30 minutes'
       )
+      and exists (
+        select 1 from public.vehicle_intake_technicians a
+        where a.vehicle_intake_id = i.id
+          and a.unassigned_at is null
+      )
       and not exists (
         select 1 from public.vehicle_intake_technicians a
         where a.vehicle_intake_id = i.id
