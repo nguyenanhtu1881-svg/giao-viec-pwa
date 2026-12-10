@@ -379,9 +379,12 @@ begin
       and i.closed_at is not null
       and i.closed_at<=p_cutoff
       and (i.cleanup_claimed_at is null or i.cleanup_claimed_at < now()-interval '30 minutes')
-      and not exists (
-        select 1 from public.vehicle_intake_technicians a
-        where a.vehicle_intake_id=i.id and a.unassigned_at is null and a.status<>'completed'
+      and (
+        i.admin_closed_at is not null
+        or not exists (
+          select 1 from public.vehicle_intake_technicians a
+          where a.vehicle_intake_id=i.id and a.unassigned_at is null and a.status<>'completed'
+        )
       )
     order by i.closed_at asc
     for update skip locked
@@ -435,9 +438,12 @@ begin
     and closed_at<=now()-interval '45 days'
     and cleanup_claim_token=p_claim_token
     and storage_removed_at is not null
-    and not exists (
-      select 1 from public.vehicle_intake_technicians a
-      where a.vehicle_intake_id=p_vehicle_intake_id and a.unassigned_at is null and a.status<>'completed'
+    and (
+      vehicle_intakes.admin_closed_at is not null
+      or not exists (
+        select 1 from public.vehicle_intake_technicians a
+        where a.vehicle_intake_id=p_vehicle_intake_id and a.unassigned_at is null and a.status<>'completed'
+      )
     );
   if not found then raise exception 'Record is not eligible for final cleanup.'; end if;
 end;
