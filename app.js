@@ -203,10 +203,35 @@ async function setupTaskAlerts(userId){
       };
     }catch(error){console.error(error);show("notificationsBtn",false)}
   }else show("notificationsBtn",false);
-  if(profile?.role==="admin")return;
+  // Keep the task board synchronized for both managers and employees.
   if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);
-  taskAssignmentChannel=supabaseClient.channel("task-assignees-"+userId).on("postgres_changes",{event:"INSERT",schema:"public",table:"task_assignees",filter:"employee_id=eq."+userId},async()=>{await loadTasks();toast("Bạn vừa được giao công việc mới.")}).subscribe();
+  let assignmentChanges={
+    event:"*",
+    schema:"public",
+    table:"task_assignees"
+  };
+  if(profile?.role!=="admin")assignmentChanges.filter="employee_id=eq."+userId;
+  taskAssignmentChannel=supabaseClient.channel("task-assignees-"+userId)
+    .on("postgres_changes",assignmentChanges,async payload=>{
+      await loadTasks();
+      if(profile?.role!=="admin"&&payload.eventType==="INSERT"){
+        toast("Bạn vừa được giao công việc mới.");
+      }
+    })
+    .subscribe();
 }
+
+// Revalidate the board after returning to the app or reconnecting.
+// This also covers task status changes while the app was in the background.
+window.addEventListener("focus",()=>{
+  if(currentUser&&profile)loadTasks();
+});
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"&&currentUser&&profile)loadTasks();
+});
+window.addEventListener("online",()=>{
+  if(currentUser&&profile)loadTasks();
+});
 
 async function setupVehicleIntakeRealtime(userId){
   if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
