@@ -64,7 +64,14 @@ begin
     raise exception 'Vui lòng nhập lý do tạm dừng, tối đa 500 ký tự.';
   end if;
 
-  if not exists (select 1 from public.tasks t where t.id = p_task_id) then
+  -- Serialize status changes for this task so concurrent assignees cannot
+  -- overwrite the task-level summary using stale snapshots.
+  perform 1
+  from public.tasks t
+  where t.id = p_task_id
+  for update;
+
+  if not found then
     raise exception 'Không tìm thấy công việc.';
   end if;
 
