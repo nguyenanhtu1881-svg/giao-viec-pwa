@@ -43,6 +43,8 @@ jobs:
           deno-version: v2.x
       - name: Check cleanup Edge Function
         run: deno check supabase/functions/cleanup-vehicle-intakes/index.ts
+      - name: Check web push Edge Function
+        run: deno check supabase/functions/push-notifications/index.ts
 
   clean-database-rebuild:
     runs-on: ubuntu-latest
