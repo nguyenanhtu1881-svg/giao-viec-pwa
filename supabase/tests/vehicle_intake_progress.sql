@@ -94,6 +94,7 @@ declare
   v_assignments integer;
   v_own_vehicles integer;
   v_visible_technicians integer;
+  v_unrelated_technicians integer;
 begin
   select count(*) into v_assignments
   from public.vehicle_intake_technicians
@@ -108,7 +109,12 @@ begin
   where id = '00000000-0000-0000-0000-000000000002'
     and full_name = 'Phase 1 Tech 1';
 
-  if v_assignments <> 1 or v_own_vehicles <> 1 or v_visible_technicians <> 1 then
+  select count(*) into v_unrelated_technicians
+  from public.profiles
+  where id = '00000000-0000-0000-0000-000000000003';
+
+  if v_assignments <> 1 or v_own_vehicles <> 1
+     or v_visible_technicians <> 1 or v_unrelated_technicians <> 0 then
     raise exception 'Intake advisor cannot see own vehicle assignment progress and assigned technician identity.';
   end if;
 end
@@ -425,8 +431,14 @@ begin
   if has_function_privilege('anon','public.create_task_with_assignees(text,text,timestamptz,text,uuid[])','EXECUTE') then
     raise exception 'Anonymous users can execute the task creation RPC.';
   end if;
-  if has_function_privilege('anon','public.is_admin()','EXECUTE') then
-    raise exception 'Anonymous users can execute the SECURITY DEFINER RLS helper.';
+  if has_function_privilege('anon','public.is_admin()','EXECUTE')
+     or has_function_privilege('anon','public.is_intake_owner_of_vehicle(uuid)','EXECUTE')
+     or has_function_privilege('anon','public.is_technician_on_intake_owned_vehicle(uuid)','EXECUTE') then
+    raise exception 'Anonymous users can execute a SECURITY DEFINER RLS helper.';
+  end if;
+  if not has_function_privilege('authenticated','public.is_intake_owner_of_vehicle(uuid)','EXECUTE')
+     or not has_function_privilege('authenticated','public.is_technician_on_intake_owned_vehicle(uuid)','EXECUTE') then
+    raise exception 'Authenticated RLS policies lost access to intake visibility helpers.';
   end if;
   if not has_function_privilege('authenticated','public.is_admin()','EXECUTE') then
     raise exception 'Authenticated RLS policies lost access to the admin helper.';
