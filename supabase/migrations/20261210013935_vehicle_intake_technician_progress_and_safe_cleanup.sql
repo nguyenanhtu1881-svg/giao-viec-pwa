@@ -182,6 +182,40 @@ $function$;
 revoke all on function public.is_intake_owner_of_vehicle(uuid) from public, anon;
 grant execute on function public.is_intake_owner_of_vehicle(uuid) to authenticated;
 
+-- Let intake advisors see the names of technicians assigned to their own
+-- vehicles, without exposing the wider employee directory.
+create or replace function public.is_technician_on_intake_owned_vehicle(p_technician_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select exists (
+    select 1
+    from public.vehicle_intakes i
+    join public.vehicle_intake_technicians a on a.vehicle_intake_id = i.id
+    join public.profiles advisor on advisor.id = auth.uid()
+    join public.profiles technician on technician.id = a.technician_id
+    where i.received_by = auth.uid()
+      and a.technician_id = p_technician_id
+      and a.unassigned_at is null
+      and advisor.active = true
+      and advisor.role = 'employee'
+      and advisor.work_role = 'intake'
+      and technician.work_role = 'technician'
+  );
+$function$;
+
+revoke all on function public.is_technician_on_intake_owned_vehicle(uuid) from public, anon;
+grant execute on function public.is_technician_on_intake_owned_vehicle(uuid) to authenticated;
+
+drop policy if exists "intake advisors read assigned technician profiles" on public.profiles;
+create policy "intake advisors read assigned technician profiles"
+  on public.profiles
+  for select to authenticated
+  using (public.is_technician_on_intake_owned_vehicle(id));
+
 drop policy if exists "intake advisors read assignments for own vehicles" on public.vehicle_intake_technicians;
 create policy "intake advisors read assignments for own vehicles"
   on public.vehicle_intake_technicians
