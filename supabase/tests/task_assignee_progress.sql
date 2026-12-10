@@ -44,22 +44,33 @@ select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000002'
 select public.update_task_status('20000000-0000-0000-0000-000000000010','doing',null);
 select public.update_task_status('20000000-0000-0000-0000-000000000010','done',null);
 
-do $$
-declare v_one text; v_two text; v_summary text;
+do $
+declare v_one text; v_summary text;
 begin
   select status into v_one from public.task_assignees
    where task_id='20000000-0000-0000-0000-000000000010'
      and employee_id='20000000-0000-0000-0000-000000000002';
-  select status into v_two from public.task_assignees
-   where task_id='20000000-0000-0000-0000-000000000010'
-     and employee_id='20000000-0000-0000-0000-000000000003';
   select status into v_summary from public.tasks
    where id='20000000-0000-0000-0000-000000000010';
-  if v_one <> 'done' or v_two <> 'todo' or v_summary <> 'todo' then
-    raise exception 'One assignee progress incorrectly changed another assignee or task summary.';
+  if v_one <> 'done' or v_summary <> 'todo' then
+    raise exception 'One assignee progress did not remain independent in the task summary.';
   end if;
 end
-$$;
+$;
+
+-- Verify the other assignee was not changed, using the authorized Admin role.
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
+do $
+declare v_other text;
+begin
+  select status into v_other from public.task_assignees
+   where task_id='20000000-0000-0000-0000-000000000010'
+     and employee_id='20000000-0000-0000-0000-000000000003';
+  if v_other <> 'todo' then
+    raise exception 'Updating one assignee changed another assignee progress.';
+  end if;
+end
+$;
 
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000003',true);
 select public.update_task_status('20000000-0000-0000-0000-000000000010','doing',null);
