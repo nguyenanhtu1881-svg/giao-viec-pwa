@@ -118,7 +118,12 @@ function renderTasks(){
   $("taskList").innerHTML=filtered.map(t=>{
     const own=(t.assignments||[]).find(a=>a.employee_id===currentUser.id);
     const status=statusOf(t),lateNow=isLate(t);
-    const who=(t.assignments||[]).map(a=>(a.profile?.full_name||a.profile?.email||"Nhân viên")+" · "+(statusText[a.status]||a.status)).join(", ")||t.assignee?.full_name||t.assignee?.email||"Nhân viên";
+    const who=(t.assignments||[]).map(a=>{
+      const name=a.profile?.full_name||a.profile?.email||"Nhân viên";
+      const state=statusText[a.status]||a.status;
+      const reason=a.status==="paused"&&a.pause_reason?" · Lý do tạm dừng: "+a.pause_reason:"";
+      return name+" · "+state+reason;
+    }).join(" | ")||t.assignee?.full_name||t.assignee?.email||"Nhân viên";
     const pauseReason=profile.role==="admin"?t.pause_reason:own?.pause_reason;
     const allowedEmployeeStatuses={todo:["todo","doing","done"],doing:["doing","paused","done"],paused:["paused","doing","done"],done:["done"]};
     const statusOptions=profile.role==="admin"?Object.entries(statusText):(allowedEmployeeStatuses[status]||[status]).map(k=>[k,statusText[k]]);
