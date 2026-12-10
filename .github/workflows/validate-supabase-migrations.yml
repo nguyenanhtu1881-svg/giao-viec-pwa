@@ -44,6 +44,8 @@ jobs:
           deno-version: v2.x
       - name: Check cleanup Edge Function
         run: deno check supabase/functions/cleanup-vehicle-intakes/index.ts
+      - name: Check push notification Edge Function
+        run: deno check supabase/functions/push-notifications/index.ts
 
   clean-database-rebuild:
     runs-on: ubuntu-latest
@@ -168,6 +170,7 @@ jobs:
             20261205074117
             20261210013935
             20261210090000
+            20261210110000
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
