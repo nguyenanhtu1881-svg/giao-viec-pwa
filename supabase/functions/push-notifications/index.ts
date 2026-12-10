@@ -70,10 +70,10 @@ Deno.serve(async (request) => {
   } else if (body.action === "vehicle-assigned" && typeof body.vehicle_intake_id === "string") {
     const [{ data: vehicle }, { data: assignees }] = await Promise.all([
       admin.from("vehicle_intakes").select("plate_number").eq("id", body.vehicle_intake_id).maybeSingle(),
-      admin.from("vehicle_intake_technicians").select("technician_id").eq("vehicle_intake_id", body.vehicle_intake_id),
+      admin.from("vehicle_intake_technicians").select("technician_id").eq("vehicle_intake_id", body.vehicle_intake_id).is("unassigned_at", null),
     ]);
     if (!vehicle || !assignees?.length) return json({ error: "Vehicle or recipients not found" }, 404);
-    recipientIds = assignees.map((x) => x.technician_id);
+    recipientIds = [...new Set(assignees.map((x) => x.technician_id))];
     title = "Xe mới được phân công";
     message = vehicle.plate_number ?? "Mở app để xem chi tiết";
   } else {
