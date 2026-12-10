@@ -158,6 +158,23 @@ create policy "technicians read own vehicle assignments"
     and unassigned_at is null
   );
 
+drop policy if exists "intake advisors read assignments for own vehicles" on public.vehicle_intake_technicians;
+create policy "intake advisors read assignments for own vehicles"
+  on public.vehicle_intake_technicians
+  for select to authenticated
+  using (
+    exists (
+      select 1
+      from public.vehicle_intakes i
+      join public.profiles p on p.id = (select auth.uid())
+      where i.id = vehicle_intake_technicians.vehicle_intake_id
+        and i.received_by = (select auth.uid())
+        and p.active = true
+        and p.role = 'employee'
+        and p.work_role = 'intake'
+    )
+  );
+
 drop policy if exists "admins read vehicle intake technician events" on public.vehicle_intake_technician_events;
 create policy "admins read vehicle intake technician events"
   on public.vehicle_intake_technician_events
