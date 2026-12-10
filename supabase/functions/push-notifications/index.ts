@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import webpush from "npm:web-push@3.6.7";
 
 const url = Deno.env.get("SUPABASE_URL")!;
@@ -9,7 +10,7 @@ const serviceKey = secretKeys.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY
 const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
-  headers: { "Content-Type": "application/json" },
+  headers: { ...corsHeaders, "Content-Type": "application/json" },
 });
 
 async function vapidConfig() {
@@ -26,6 +27,7 @@ async function vapidConfig() {
 }
 
 Deno.serve(async (request) => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const authorization = request.headers.get("Authorization");
   if (!authorization) return json({ error: "Unauthorized" }, 401);
