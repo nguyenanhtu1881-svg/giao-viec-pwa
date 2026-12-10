@@ -106,12 +106,11 @@ begin
   select a.status into v_old_status
   from public.task_assignees a
   where a.task_id=p_task_id and a.employee_id=v_actor
-  order by (a.employee_id=v_actor) desc
   limit 1
   for update;
   if not found then
     -- Legacy single-assignee rows are kept operable until their assignments are normalized.
-    if not v_is_admin and exists(select 1 from public.tasks t where t.id=p_task_id and t.assignee_id=v_actor)
+    if exists(select 1 from public.tasks t where t.id=p_task_id and t.assignee_id=v_actor)
        and not exists(select 1 from public.task_assignees a where a.task_id=p_task_id and a.employee_id=v_actor) then
       insert into public.task_assignees(task_id,employee_id,status)
       values(p_task_id,v_actor,'todo') on conflict do nothing;
