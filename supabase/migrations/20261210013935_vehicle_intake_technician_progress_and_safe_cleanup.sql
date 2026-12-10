@@ -124,7 +124,8 @@ create index if not exists vehicle_intake_technicians_active_status_idx
 create index if not exists vehicle_intake_technician_events_intake_created_idx
   on public.vehicle_intake_technician_events (vehicle_intake_id, created_at desc);
 
-create index if not exists vehicle_intakes_cleanup_candidates_idx
+drop index if exists public.vehicle_intakes_cleanup_candidates_idx;
+create index vehicle_intakes_cleanup_candidates_idx
   on public.vehicle_intakes (closed_at)
   where status = 'closed' and closed_at is not null;
 
