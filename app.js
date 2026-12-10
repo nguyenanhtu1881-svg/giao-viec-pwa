@@ -149,22 +149,48 @@ async function setupTaskAlerts(userId){
   const button=$("notificationsBtn");
   const pushSupported="Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
   if(pushSupported){
+    const saveSubscription=async subscription=>{
+      const json=subscription.toJSON();
+      const {error}=await supabaseClient.from("push_subscriptions").upsert(
+        {endpoint:json.endpoint,profile_id:userId,subscription:json},
+        {onConflict:"endpoint"}
+      );
+      if(error)throw error;
+    };
     try{
       const registration=await navigator.serviceWorker.ready;
       const existing=await registration.pushManager.getSubscription();
-      show("notificationsBtn",!existing);
+      if(existing){
+        try{
+          await saveSubscription(existing);
+          show("notificationsBtn",false);
+        }catch(error){
+          console.warn("Could not sync existing push subscription",error);
+          button.textContent="Đồng bộ thông báo";
+          show("notificationsBtn",true);
+        }
+      }else{
+        button.textContent="Bật thông báo nền";
+        show("notificationsBtn",true);
+      }
       button.onclick=async()=>{
+        button.disabled=true;
         try{
           const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
           if(permission!=="granted"){toast("Cho phép thông báo trên trình duyệt để bật thông báo nền.");return}
           const {data,error}=await supabaseClient.functions.invoke("push-notifications",{body:{action:"public-key"}});
           if(error||!data?.publicKey)throw error||new Error("Không lấy được khóa thông báo.");
-          const subscription=existing||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToUint8Array(data.publicKey)});
-          const json=subscription.toJSON();
-          const {error:saveError}=await supabaseClient.from("push_subscriptions").upsert({endpoint:json.endpoint,profile_id:userId,subscription:json},{onConflict:"endpoint"});
-          if(saveError)throw saveError;
-          show("notificationsBtn",false);toast("Đã bật thông báo nền trên thiết bị này.");
-        }catch(error){console.error(error);toast("Chưa bật được thông báo nền. Kiểm tra quyền trình duyệt rồi thử lại.")}
+          const current=await registration.pushManager.getSubscription();
+          const subscription=current||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToUint8Array(data.publicKey)});
+          await saveSubscription(subscription);
+          show("notificationsBtn",false);
+          toast("Đã bật và đồng bộ thông báo nền trên thiết bị này.");
+        }catch(error){
+          console.error(error);
+          button.textContent="Thử đồng bộ lại";
+          show("notificationsBtn",true);
+          toast("Chưa đồng bộ được thông báo nền. Kiểm tra kết nối và thử lại.");
+        }finally{button.disabled=false}
       };
     }catch(error){console.error(error);show("notificationsBtn",false)}
   }else show("notificationsBtn",false);
