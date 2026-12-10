@@ -121,13 +121,31 @@ function renderTasks(){
       ${profile.role==="admin"?`<div class="task-meta">Người giao: ${esc(t.creator?.full_name||"Quản lý")}</div>`:""}
       <div class="task-actions"><label style="display:flex;align-items:center;gap:8px">Cập nhật:<select data-status-id="${t.id}" ${t.status==="done"&&profile.role!=="admin"?"":" "}>${Object.entries(statusText).map(([k,v])=>`<option value="${k}" ${t.status===k?"selected":""}>${v}</option>`).join("")}</select></label></div></article>`
   }).join("");
-  document.querySelectorAll("[data-status-id]").forEach(el=>el.addEventListener("change",()=>updateStatus(el.dataset.statusId,el.value)));
+  document.querySelectorAll("[data-status-id]").forEach(el=>el.addEventListener("change",()=>updateStatus(el.dataset.statusId,el.value,el)));
 }
-async function updateStatus(id,status){
-  let pauseReason=null;if(status==="paused"){pauseReason=window.prompt("Nhập lý do tạm dừng:");if(!pauseReason?.trim()){toast("Cần ghi lý do để tạm dừng.");await loadTasks();return}}
-  const {error}=await supabaseClient.rpc("update_task_status",{p_task_id:id,p_status:status,p_pause_reason:pauseReason});
-  if(error){toast("Chưa cập nhật được trạng thái.");console.error(error);await loadTasks();return}
-  toast("Đã cập nhật trạng thái.");await loadTasks();
+async function updateStatus(id,status,control=null){
+  let pauseReason=null;
+  if(status==="paused"){
+    pauseReason=window.prompt("Nhập lý do tạm dừng:");
+    if(!pauseReason?.trim()){toast("Cần ghi lý do để tạm dừng.");await loadTasks();return}
+  }
+  if(control)control.disabled=true;
+  try{
+    const {error}=await supabaseClient.rpc("update_task_status",{
+      p_task_id:id,p_status:status,p_pause_reason:pauseReason
+    });
+    if(error){
+      toast("Chưa cập nhật được trạng thái: "+error.message);
+      console.error(error);
+      return;
+    }
+    toast("Đã cập nhật trạng thái.");
+  }catch(error){
+    console.error(error);
+    toast("Mất kết nối khi cập nhật trạng thái. Vui lòng tải lại.");
+  }finally{
+    await loadTasks();
+  }
 }
 document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{activeFilter=b.dataset.filter;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderTasks()}));
 $("refreshBtn").addEventListener("click",loadTasks);
