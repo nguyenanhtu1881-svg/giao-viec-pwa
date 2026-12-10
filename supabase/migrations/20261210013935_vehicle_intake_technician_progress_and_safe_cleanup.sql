@@ -833,3 +833,9 @@ begin
   );
 end
 $schedule$;
+
+
+-- Match the retention lookup order to the actual closure timestamp.
+create index if not exists vehicle_intakes_cleanup_closed_at_idx
+  on public.vehicle_intakes (closed_at)
+  where status = 'closed' and closed_at is not null;
