@@ -15,7 +15,7 @@ values
   ('00000000-0000-0000-0000-000000000001','Phase 1 Admin','phase1-admin@example.invalid','admin',true,'manager'),
   ('00000000-0000-0000-0000-000000000002','Phase 1 Tech 1','phase1-tech1@example.invalid','employee',true,'technician'),
   ('00000000-0000-0000-0000-000000000003','Phase 1 Tech 2','phase1-tech2@example.invalid','employee',true,'technician'),
-  ('00000000-0000-0000-000000000004','Phase 1 Outsider','phase1-outsider@example.invalid','employee',true,'technician')
+  ('00000000-0000-0000-0000-000000000004','Phase 1 Outsider','phase1-outsider@example.invalid','employee',true,'technician')
 on conflict (id) do update
 set full_name = excluded.full_name,
     email = excluded.email,
