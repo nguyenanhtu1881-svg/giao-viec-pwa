@@ -177,4 +177,5 @@ jobs:
 
       - name: Stop local Supabase database
         if: always() && steps.setup_cli.outcome == 'success'
-        run: supabase stop --no-backup
+        timeout-minutes: 2
+        run: timeout 90s supabase stop --no-backup || true
