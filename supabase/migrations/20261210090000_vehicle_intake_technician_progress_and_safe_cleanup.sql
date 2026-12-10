@@ -1,5 +1,7 @@
 begin;
 
+-- Additive Phase 1 schema: no historical Production migration is rewritten.
+
 alter table public.vehicle_intake_technicians
   add column if not exists status text not null default 'assigned',
   add column if not exists pause_reason text,
