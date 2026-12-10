@@ -118,7 +118,7 @@ begin
     raise exception 'Intake advisor cannot see own vehicle assignment progress and assigned technician identity.';
   end if;
 end
-$;
+$$;
 
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
 
