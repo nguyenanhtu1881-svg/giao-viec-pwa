@@ -158,22 +158,35 @@ create policy "technicians read own vehicle assignments"
     and unassigned_at is null
   );
 
+-- SECURITY DEFINER helper avoids an RLS cycle:
+-- vehicle_intake_technicians policy -> vehicle_intakes policy -> assignments.
+create or replace function public.is_intake_owner_of_vehicle(p_vehicle_intake_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select exists (
+    select 1
+    from public.vehicle_intakes i
+    join public.profiles p on p.id = auth.uid()
+    where i.id = p_vehicle_intake_id
+      and i.received_by = auth.uid()
+      and p.active = true
+      and p.role = 'employee'
+      and p.work_role = 'intake'
+  );
+$function$;
+
+revoke all on function public.is_intake_owner_of_vehicle(uuid) from public, anon;
+grant execute on function public.is_intake_owner_of_vehicle(uuid) to authenticated;
+
 drop policy if exists "intake advisors read assignments for own vehicles" on public.vehicle_intake_technicians;
 create policy "intake advisors read assignments for own vehicles"
   on public.vehicle_intake_technicians
   for select to authenticated
-  using (
-    exists (
-      select 1
-      from public.vehicle_intakes i
-      join public.profiles p on p.id = (select auth.uid())
-      where i.id = vehicle_intake_technicians.vehicle_intake_id
-        and i.received_by = (select auth.uid())
-        and p.active = true
-        and p.role = 'employee'
-        and p.work_role = 'intake'
-    )
-  );
+  using (public.is_intake_owner_of_vehicle(vehicle_intake_id));
 
 drop policy if exists "admins read vehicle intake technician events" on public.vehicle_intake_technician_events;
 create policy "admins read vehicle intake technician events"
