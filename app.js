@@ -249,7 +249,9 @@ $("ocrButton").addEventListener("click",async()=>{
   $("ocrButton").disabled=true;$("ocrButton").textContent="Đang nhận dạng...";
   try{
     const {data}=await window.Tesseract.recognize(file,"eng");
-    const text=(data.text||"").toUpperCase().replace(/\s+/g," ");
+    // Keep the original OCR output separate from the plate the advisor may edit.
+    lastOcrText=data.text||"";
+    const text=lastOcrText.toUpperCase().replace(/\s+/g," ");
     const match=text.match(/\b\d{2}\s*[A-Z]{1,2}\s*[-.]?\s*\d{4,5}\b/);
     if(match){$("intakePlate").value=match[0].replace(/\s+/g,"").replace(/(\d{2}[A-Z]{1,2})(\d{4,5})/,"$1-$2");msg("intakeMessage","OCR đã gợi ý biển số. Vui lòng kiểm tra lại trước khi lưu.",false)}
     else msg("intakeMessage","Chưa đọc được biển số rõ ràng. Vui lòng nhập thủ công.");
