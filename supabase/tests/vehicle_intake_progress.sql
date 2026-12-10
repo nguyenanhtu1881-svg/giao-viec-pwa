@@ -161,7 +161,7 @@ select public.update_vehicle_intake_technician_status(
 -- Admin can audit the complete event history across both assigned technicians.
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
 
-do $
+do $$
 declare
   v_status text;
   v_event_count integer;
