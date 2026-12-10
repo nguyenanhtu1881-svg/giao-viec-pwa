@@ -104,19 +104,6 @@ jobs:
           test -n "$DB_CONTAINER"
           docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < .github/testdata/core-schema-bootstrap.sql
 
-      - name: Wait until the Production cleanup schedule has passed
-        shell: bash
-        run: |
-          set -euo pipefail
-          while true; do
-            UTC_HOUR="$(date -u +%H)"
-            UTC_MINUTE="$(date -u +%M)"
-            if [ "$UTC_HOUR" != "19" ] || [ "$((10#$UTC_MINUTE))" -ge 33 ]; then
-              break
-            fi
-            sleep 10
-          done
-
       - name: Apply the original 11 migrations and compare the Production baseline
         shell: bash
         run: |
@@ -132,6 +119,9 @@ jobs:
           trap restore_migration EXIT
           supabase migration up --local
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
+          # Migration 11 installs a Production-targeted Cron job. Disable only
+          # the isolated local-test copy immediately after it is created.
+          docker exec "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -c "SELECT cron.alter_job(jobid, active := false) FROM cron.job WHERE jobname = 'vehicle-intakes-retention';"
           docker exec "$DB_CONTAINER" psql -X -A -t -v ON_ERROR_STOP=1 -U postgres -d postgres -c "SELECT table_name || E'\\t' || string_agg(column_name || ':' || data_type || ':' || is_nullable || ':' || coalesce(column_default,''), ',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema='public' GROUP BY table_name ORDER BY table_name" > /tmp/local-public-schema-signature.txt
           diff -u .github/testdata/production-public-schema-signature.txt /tmp/local-public-schema-signature.txt
           mv /tmp/phase1-vehicle-intake-migration.sql "$NEW_MIGRATION"
