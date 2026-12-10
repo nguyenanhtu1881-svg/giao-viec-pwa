@@ -138,7 +138,16 @@ $("taskForm").addEventListener("submit",async e=>{
   const {data:created,error}=await supabaseClient.from("tasks").insert({title,assignee_id:assigneeIds[0],due_at:new Date(due).toISOString(),priority:$("priority").value,notes:$("taskNotes").value.trim()||null,created_by:currentUser.id}).select("id").single();
   if(error){msg("taskMessage","Giao việc chưa thành công. Kiểm tra dữ liệu và quyền truy cập.");console.error(error);return}
   const {error:assignError}=await supabaseClient.from("task_assignees").insert(assigneeIds.map(employee_id=>({task_id:created.id,employee_id})));
-  if(assignError){msg("taskMessage","Đã tạo việc nhưng chưa lưu đủ người nhận: "+assignError.message);return}
+  if(assignError){
+    // Roll back the parent task so an incomplete assignment is never left behind.
+    const {error:rollbackError}=await supabaseClient.from("tasks").delete().eq("id",created.id);
+    if(rollbackError)console.error("Could not roll back incomplete task assignment",rollbackError);
+    msg("taskMessage",rollbackError
+      ?"Đã tạo công việc nhưng chưa lưu đủ người nhận và chưa thể tự thu hồi. Vui lòng tải lại danh sách và kiểm tra."
+      :"Không lưu được danh sách người nhận. Công việc vừa tạo đã được thu hồi; vui lòng thử lại.");
+    console.error(assignError);
+    return;
+  }
   await supabaseClient.functions.invoke("push-notifications",{body:{action:"task-assigned",task_id:created.id}}).catch(error=>console.warn("Push notification failed",error));
   $("taskForm").reset();msg("taskMessage","Đã giao việc cho "+assigneeIds.length+" nhân viên.",false);toast("Đã giao việc.");await loadTasks();
 });
@@ -420,7 +429,7 @@ async function loadIntakes(){
         (ev.reason?' — '+esc(ev.reason):"")+'</div>';
     }).join("");
     const intakeLabel=r.status==="closed"?(r.admin_closed_at?"Đóng ngoại lệ bởi Admin":"Đã hoàn thành"):r.status==="assigned"?"Đã phân công":"Mới tiếp nhận";
-    const options=(techRes.data||[]).map(t=>'<option value="'+esc(t.id)+'" '+(currentAssignments.some(a=>a.technician_id===t.id)?"selected":"")+'>'+esc(t.full_name||"Kỹ thuật viên")+(t.active?"":" · Đã khóa")+(t.active?"":" disabled")+'</option>').join("");
+    const options=(techRes.data||[]).map(t=>'<option value="'+esc(t.id)+'" '+(currentAssignments.some(a=>a.technician_id===t.id)?"selected":"")+'>'+esc(t.full_name||"Kỹ thuật viên")+(t.active?"":" · Đã khóa")+(t.active?"":'" disabled')+'</option>').join("");
     const adminControls=isAdmin
       ? '<div class="task-actions"><select multiple data-tech-choice="'+r.id+'" aria-label="Chọn kỹ thuật viên" size="3" '+(r.status==="closed"?"disabled":"")+'>'+options+'</select><button class="btn btn-light" type="button" data-assign-intake="'+r.id+'" '+(r.status==="closed"?"disabled":"")+'>Lưu phân công</button>'+
         (r.status!=="closed"?'<button class="btn btn-light" type="button" data-admin-close="'+r.id+'">Đóng ngoại lệ</button>':"")+'</div>'
