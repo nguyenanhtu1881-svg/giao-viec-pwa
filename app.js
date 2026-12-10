@@ -120,9 +120,11 @@ function renderTasks(){
     const status=statusOf(t),lateNow=isLate(t);
     const who=(t.assignments||[]).map(a=>(a.profile?.full_name||a.profile?.email||"Nhân viên")+" · "+(statusText[a.status]||a.status)).join(", ")||t.assignee?.full_name||t.assignee?.email||"Nhân viên";
     const pauseReason=profile.role==="admin"?t.pause_reason:own?.pause_reason;
+    const allowedEmployeeStatuses={todo:["todo","doing","done"],doing:["doing","paused","done"],paused:["paused","doing","done"],done:["done"]};
+    const statusOptions=profile.role==="admin"?Object.entries(statusText):(allowedEmployeeStatuses[status]||[status]).map(k=>[k,statusText[k]]);
     const statusControl=profile.role==="admin"
-      ? `<label style="display:flex;align-items:center;gap:8px">Cập nhật toàn bộ:<select data-status-id="${t.id}">${Object.entries(statusText).map(([k,v])=>`<option value="${k}" ${t.status===k?"selected":""}>${v}</option>`).join("")}</select></label>`
-      : `<label style="display:flex;align-items:center;gap:8px">Tiến độ của bạn:<select data-status-id="${t.id}" ${status==="done"?"disabled":""}>${Object.entries(statusText).map(([k,v])=>`<option value="${k}" ${status===k?"selected":""}>${v}</option>`).join("")}</select></label>`;
+      ? `<label style="display:flex;align-items:center;gap:8px">Cập nhật toàn bộ:<select data-status-id="${t.id}">${statusOptions.map(([k,v])=>`<option value="${k}" ${t.status===k?"selected":""}>${v}</option>`).join("")}</select></label>`
+      : `<label style="display:flex;align-items:center;gap:8px">Tiến độ của bạn:<select data-status-id="${t.id}" ${status==="done"?"disabled":""}>${statusOptions.map(([k,v])=>`<option value="${k}" ${status===k?"selected":""}>${v}</option>`).join("")}</select></label>`;
     return `<article class="task-card"><div class="task-top"><div class="task-title">${esc(t.title)}</div><span class="pill ${lateNow?"late":status}">${lateNow?"Quá hạn":statusText[status]}</span></div>
       <div class="task-meta">${profile.role==="admin"?`<span>👤 ${esc(who)}</span>`:""}<span>🗓 Hạn: ${esc(fmtDate(t.due_at))}</span>${t.priority==="high"?'<span class="pill priority">Ưu tiên cao</span>':""}</div>
       ${t.notes?`<div class="task-notes">${esc(t.notes)}</div>`:""}${status==="paused"&&pauseReason?`<div class="task-notes"><strong>Lý do tạm dừng:</strong> ${esc(pauseReason)}</div>`:""}
