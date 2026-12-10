@@ -96,7 +96,6 @@ declare
   v_old_status text;
   v_parent_status text;
   v_actor uuid := auth.uid();
-  v_is_admin boolean := public.is_admin();
 begin
   if v_actor is null then raise exception 'Bạn cần đăng nhập.'; end if;
   if p_status not in ('todo','doing','paused','done') then raise exception 'Trạng thái không hợp lệ.'; end if;
@@ -106,7 +105,7 @@ begin
 
   select a.status into v_old_status
   from public.task_assignees a
-  where a.task_id=p_task_id and (v_is_admin or a.employee_id=v_actor)
+  where a.task_id=p_task_id and a.employee_id=v_actor
   order by (a.employee_id=v_actor) desc
   limit 1
   for update;
@@ -127,7 +126,7 @@ begin
       pause_reason=case when p_status='paused' then btrim(p_pause_reason) else null end,
       started_at=case when p_status in ('doing','paused','done') then coalesce(started_at,now()) else started_at end,
       completed_at=case when p_status='done' then now() else null end
-  where task_id=p_task_id and (v_is_admin or employee_id=v_actor);
+  where task_id=p_task_id and employee_id=v_actor;
 
   if not found then raise exception 'Không tìm thấy phân công của bạn.'; end if;
 
@@ -372,7 +371,7 @@ security definer
 set search_path = public
 as $$
 begin
-  if auth.role() <> 'service_role' then raise exception 'Service role required.'; end if;
+  if coalesce(auth.jwt()->>'role','') <> 'service_role' then raise exception 'Service role required.'; end if;
   return query
   with eligible as (
     select i.id
