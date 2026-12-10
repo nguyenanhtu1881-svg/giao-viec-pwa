@@ -10,14 +10,16 @@ values
   ('00000000-0000-0000-0000-000000000001','authenticated','authenticated','phase1-admin@example.invalid','',now(),'{}','{"full_name":"Phase 1 Admin"}'),
   ('00000000-0000-0000-0000-000000000002','authenticated','authenticated','phase1-tech1@example.invalid','',now(),'{}','{"full_name":"Phase 1 Tech 1"}'),
   ('00000000-0000-0000-0000-000000000003','authenticated','authenticated','phase1-tech2@example.invalid','',now(),'{}','{"full_name":"Phase 1 Tech 2"}'),
-  ('00000000-0000-0000-0000-000000000004','authenticated','authenticated','phase1-outsider@example.invalid','',now(),'{}','{"full_name":"Phase 1 Outsider"}');
+  ('00000000-0000-0000-0000-000000000004','authenticated','authenticated','phase1-outsider@example.invalid','',now(),'{}','{"full_name":"Phase 1 Outsider"}'),
+  ('00000000-0000-0000-0000-000000000005','authenticated','authenticated','phase1-advisor@example.invalid','',now(),'{}','{"full_name":"Phase 1 Intake Advisor"}');
 
 insert into public.profiles (id, full_name, email, role, active, work_role)
 values
   ('00000000-0000-0000-0000-000000000001','Phase 1 Admin','phase1-admin@example.invalid','admin',true,'manager'),
   ('00000000-0000-0000-0000-000000000002','Phase 1 Tech 1','phase1-tech1@example.invalid','employee',true,'technician'),
   ('00000000-0000-0000-0000-000000000003','Phase 1 Tech 2','phase1-tech2@example.invalid','employee',true,'technician'),
-  ('00000000-0000-0000-0000-000000000004','Phase 1 Outsider','phase1-outsider@example.invalid','employee',true,'technician')
+  ('00000000-0000-0000-0000-000000000004','Phase 1 Outsider','phase1-outsider@example.invalid','employee',true,'technician'),
+  ('00000000-0000-0000-0000-000000000005','Phase 1 Intake Advisor','phase1-advisor@example.invalid','employee',true,'intake')
 on conflict (id) do update
 set full_name = excluded.full_name,
     email = excluded.email,
@@ -36,7 +38,8 @@ values
   ('10000000-0000-0000-0000-000000000005','50H-00005','phase1/test-5.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '46 days'),
   ('10000000-0000-0000-0000-000000000006','50H-00006','phase1/test-6.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '46 days'),
   ('10000000-0000-0000-0000-000000000007','50H-00007','phase1/test-7.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '46 days'),
-  ('10000000-0000-0000-0000-000000000008','50H-00008','phase1/test-8.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '46 days');
+  ('10000000-0000-0000-0000-000000000008','50H-00008','phase1/test-8.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '46 days'),
+  ('10000000-0000-0000-0000-000000000009','50H-00009','phase1/test-9.jpg',1,'00000000-0000-0000-0000-000000000005',now());
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
@@ -76,6 +79,36 @@ select public.replace_vehicle_intake_technicians(
   '10000000-0000-0000-0000-000000000007',
   array['00000000-0000-0000-0000-000000000002'::uuid]
 );
+
+select public.replace_vehicle_intake_technicians(
+  '10000000-0000-0000-0000-000000000009',
+  array['00000000-0000-0000-0000-000000000002'::uuid]
+);
+
+-- An intake advisor can read assignment progress for their own vehicle
+-- without causing recursive RLS evaluation between the two tables.
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000005',true);
+
+do $
+declare
+  v_assignments integer;
+  v_own_vehicles integer;
+begin
+  select count(*) into v_assignments
+  from public.vehicle_intake_technicians
+  where vehicle_intake_id = '10000000-0000-0000-0000-000000000009';
+
+  select count(*) into v_own_vehicles
+  from public.vehicle_intakes
+  where received_by = auth.uid();
+
+  if v_assignments <> 1 or v_own_vehicles <> 1 then
+    raise exception 'Intake advisor cannot see own vehicle assignment progress.';
+  end if;
+end
+$;
+
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
 
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
 select public.update_vehicle_intake_technician_status('10000000-0000-0000-0000-000000000001','in_progress',null);
