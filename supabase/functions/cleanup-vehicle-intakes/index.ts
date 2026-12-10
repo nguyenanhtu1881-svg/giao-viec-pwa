@@ -10,8 +10,12 @@ const admin = createClient(url, serviceKey, { auth: { persistSession: false } })
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
+const errorText = (error: unknown) =>
+  error instanceof Error ? error.message : String(error ?? "Unknown cleanup error");
+
 Deno.serve(async (request) => {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
   const token = request.headers.get("x-intake-cleanup-token");
   if (!token) return json({ error: "Unauthorized" }, 401);
 
@@ -19,35 +23,50 @@ Deno.serve(async (request) => {
   if (authError || allowed !== true) return json({ error: "Unauthorized" }, 401);
 
   const cutoff = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString();
+  const { data: rows, error: claimError } = await admin.rpc("claim_expired_vehicle_intakes", {
+    p_cutoff: cutoff,
+    p_limit: 100,
+  });
+
+  if (claimError) return json({ error: "Could not claim eligible vehicle intake records" }, 500);
+
   let removed = 0;
-  let offset = 0;
-  const pageSize = 100;
+  const failures: Array<{ id: string; error: string }> = [];
 
-  while (true) {
-    const { data: rows, error } = await admin
-      .from("vehicle_intakes")
-      .select("id,image_path")
-      .lt("received_at", cutoff)
-      .order("received_at", { ascending: true })
-      .range(offset, offset + pageSize - 1);
-    if (error) return json({ error: "Could not list expired intake records" }, 500);
-    if (!rows?.length) break;
+  for (const row of rows ?? []) {
+    try {
+      if (!row.storage_removed_at) {
+        const { error: storageError } = await admin.storage
+          .from("vehicle-intakes")
+          .remove([row.image_path]);
 
-    const { error: storageError } = await admin.storage
-      .from("vehicle-intakes")
-      .remove(rows.map((row) => row.image_path));
-    if (storageError) return json({ error: "Could not remove expired intake photos" }, 500);
+        if (storageError) throw storageError;
 
-    const { error: deleteError } = await admin
-      .from("vehicle_intakes")
-      .delete()
-      .in("id", rows.map((row) => row.id));
-    if (deleteError) return json({ error: "Could not remove expired intake records" }, 500);
+        const { error: markError } = await admin.rpc("mark_vehicle_intake_storage_removed", {
+          p_vehicle_intake_id: row.vehicle_intake_id,
+          p_claim_token: row.claim_token,
+        });
+        if (markError) throw markError;
+      }
 
-    removed += rows.length;
-    if (rows.length < pageSize) break;
-    // Keep offset at zero because each successful batch removes its rows.
+      const { error: finalizeError } = await admin.rpc("finalize_vehicle_intake_cleanup", {
+        p_vehicle_intake_id: row.vehicle_intake_id,
+        p_claim_token: row.claim_token,
+      });
+      if (finalizeError) throw finalizeError;
+
+      removed += 1;
+    } catch (error) {
+      const message = errorText(error);
+      failures.push({ id: row.vehicle_intake_id, error: message });
+
+      await admin.rpc("release_vehicle_intake_cleanup_claim", {
+        p_vehicle_intake_id: row.vehicle_intake_id,
+        p_claim_token: row.claim_token,
+        p_error: message,
+      });
+    }
   }
 
-  return json({ removed, cutoff });
+  return json({ removed, failed: failures.length, failures, cutoff });
 });

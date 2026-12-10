@@ -1,0 +1,291 @@
+begin;
+
+insert into auth.users (
+  id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data
+)
+values
+  ('00000000-0000-0000-0000-000000000001','authenticated','authenticated','phase1-admin@example.invalid','',now(),'{}','{"full_name":"Phase 1 Admin"}'),
+  ('00000000-0000-0000-0000-000000000002','authenticated','authenticated','phase1-tech1@example.invalid','',now(),'{}','{"full_name":"Phase 1 Tech 1"}'),
+  ('00000000-0000-0000-0000-000000000003','authenticated','authenticated','phase1-tech2@example.invalid','',now(),'{}','{"full_name":"Phase 1 Tech 2"}'),
+  ('00000000-0000-0000-0000-000000000004','authenticated','authenticated','phase1-outsider@example.invalid','',now(),'{}','{"full_name":"Phase 1 Outsider"}');
+
+insert into public.profiles (id, full_name, email, role, active, work_role)
+values
+  ('00000000-0000-0000-0000-000000000001','Phase 1 Admin','phase1-admin@example.invalid','admin',true,'manager'),
+  ('00000000-0000-0000-0000-000000000002','Phase 1 Tech 1','phase1-tech1@example.invalid','employee',true,'technician'),
+  ('00000000-0000-0000-0000-000000000003','Phase 1 Tech 2','phase1-tech2@example.invalid','employee',true,'technician'),
+  ('00000000-0000-0000-0000/000000000004','Phase 1 Outsider','phase1-outsider@example.invalid','employee',true,'technician')
+on conflict (id) do update
+set full_name = excluded.full_name,
+    email = excluded.email,
+    role = excluded.role,
+    active = excluded.active,
+    work_role = excluded.work_role;
+
+insert into public.vehicle_intakes (
+  id, plate_number, image_path, station_no, received_by, received_at
+)
+values
+  ('10000000-0000-0000-0000-000000000001','50H-00001','phase1/test-1.jpg',1,'00000000-0000-0000-0000-000000000001',now()),
+  ('10000000-0000-0000-0000-000000000002','50H-00002','phase1/test-2.jpg',1,'00000000-0000-0000-0000-000000000001',now()),
+  ('10000000-0000-0000-0000-000000000003','50H-00003','phase1/test-3.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '46 days'),
+  ('10000000-0000-0000-0000-000000000004','50H-00004','phase1/test-4.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '44 days'),
+  ('10000000-0000-0000-0000-000000000005','50H-00005','phase1/test-5.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '46 days');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+
+select public.replace_vehicle_intake_technicians(
+  '10000000-0000-0000-0000-000000000001',
+  array[
+    '00000000-0000-0000-0000-000000000002'::uuid,
+    '00000000-0000-0000-0000-000000000003'::uuid
+  ]
+);
+
+select public.replace_vehicle_intake_technicians(
+  '10000000-0000-0000-0000-000000000002',
+  array['00000000-0000-0000-0000-000000000002'::uuid]
+);
+
+select public.replace_vehicle_intake_technicians(
+  '10000000-0000-0000-0000-000000000003',
+  array['00000000-0000-0000-0000-000000000002'::uuid]
+);
+
+select public.replace_vehicle_intake_technicians(
+  '10000000-0000-0000-0000-000000000004',
+  array['00000000-0000-0000-0000-000000000002'::uuid]
+);
+
+select public.replace_vehicle_intake_technicians(
+  '10000000-0000-0000-0000-000000000005',
+  array['00000000-0000-0000-0000-000000000002'::uuid]
+);
+
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+select public.update_vehicle_intake_technician_status('10000000-0000-0000-0000-000000000001','in_progress',null);
+
+do $$
+declare
+  v_failed boolean := false;
+begin
+  begin
+    perform public.update_vehicle_intake_technician_status(
+      '10000000-0000-0000-0000-000000000001','paused',null
+    );
+  exception when others then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'Expected pausing without a reason to fail.';
+  end if;
+end
+$$;
+
+select public.update_vehicle_intake_technician_status(
+  '10000000-0000-0000-0000-000000000001','paused','Thiếu phụ tùng'
+);
+select public.update_vehicle_intake_technician_status(
+  '10000000-0000-0000-0000-000000000001','in_progress',null
+);
+select public.update_vehicle_intake_technician_status(
+  '10000000-0000-0000-0000-000000000001','completed',null
+);
+
+do $$
+declare
+  v_status text;
+  v_tech1_status text;
+  v_tech2_status text;
+begin
+  select status into v_status
+  from public.vehicle_intakes
+  where id = '10000000-0000-0000-0000-000000000001';
+  select status into v_tech1_status
+  from public.vehicle_intake_technicians
+  where vehicle_intake_id = '10000000-0000-0000-0000-000000000001'
+    and technician_id = '00000000-0000-0000-0000-000000000002';
+  select status into v_tech2_status
+  from public.vehicle_intake_technicians
+  where vehicle_intake_id = '10000000-0000-0000-0000-000000000001'
+    and technician_id = '00000000-0000-0000-0000-000000000003';
+
+  if v_status <> 'assigned' or v_tech1_status <> 'completed' or v_tech2_status <> 'assigned' then
+    raise exception 'Multi-technician completion gate failed.';
+  end if;
+end
+$$;
+
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',true);
+
+do $$
+declare
+  v_failed boolean := false;
+begin
+  begin
+    perform public.update_vehicle_intake_technician_status(
+      '10000000-0000-0000-0000-000000000001','in_progress',null
+    );
+  exception when others then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'An unassigned technician unexpectedly changed progress.';
+  end if;
+end
+$$;
+
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',true);
+select public.update_vehicle_intake_technician_status(
+  '10000000-0000-0000-0000-000000000001','in_progress',null
+);
+select public.update_vehicle_intake_technician_status(
+  '10000000-0000-0000-0000/000000000003','completed',null
+);
+
+do $$
+declare
+  v_status text;
+  v_event_count integer;
+begin
+  select status into v_status
+  from public.vehicle_intakes
+  where id = '10000000-0000-0000-0000-000000000001';
+  select count(*) into v_event_count
+  from public.vehicle_intake_technician_events
+  where vehicle_intake_id = '10000000-0000-0000-0000-000000000001';
+
+  if v_status <> 'closed' then
+    raise exception 'Vehicle did not close after the final technician completed.';
+  end if;
+  if v_event_count < 6 then
+    raise exception 'Technician event history is incomplete.';
+  end if;
+end
+$$;
+
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+select public.admin_close_vehicle_intake(
+  '10000000-0000-0000-0000-000000000002',
+  'Khách yêu cầu kết thúc hồ sơ trước khi hoàn tất toàn bộ công việc.'
+);
+
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+select public.update_vehicle_intake_technician_status(
+  '10000000-0000-0000-0000-000000000002','in_progress',null
+);
+select public.update_vehicle_intake_technician_status(
+  '10000000-0000-0000-0000-000000000002','completed',null
+);
+
+do $$
+declare
+  v_status text;
+  v_reason text;
+  v_completed text;
+begin
+  select status, admin_close_reason into v_status, v_reason
+  from public.vehicle_intakes
+  where id = '10000000-0000-0000-0000-000000000002';
+  select status into v_completed
+  from public.vehicle_intake_technicians
+  where vehicle_intake_id = '10000000-0000-0000-0000-000000000002'
+    and technician_id = '00000000-0000-0000-0000-000000000002';
+
+  if v_status <> 'closed' or v_completed <> 'completed' or v_reason is null then
+    raise exception 'Admin exception closure or subsequent technician completion failed.';
+  end if;
+end
+$$;
+
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+select public.replace_vehicle_intake_technicians(
+  '10000000-0000-0000-0000-000000000003',
+  array[
+    '00000000-0000-0000-0000-000000000002'::uuid,
+    '00000000-0000-0000-0000-000000000003'::uuid
+  ]
+);
+select public.replace_vehicle_intake_technicians(
+  '10000000-0000-0000-0000-000000000004',
+  array['00000000-0000-0000-0000-000000000002'::uuid]
+);
+select public.replace_vehicle_intake_technicians(
+  '10000000-0000-0000-0000-000000000005',
+  array['00000000-0000-0000-0000-000000000002'::uuid]
+);
+
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+select public.update_vehicle_intake_technician_status('10000000-0000-0000-0000-000000000003','in_progress',null);
+select public.update_vehicle_intake_technician_status('10000000-0000-0000-0000-000000000003','completed',null);
+select public.update_vehicle_intake_technician_status('10000000-0000-0000-0000-000000000004','in_progress',null);
+select public.update_vehicle_intake_technician_status('10000000-0000-0000-0000-000000000004','completed',null);
+select public.update_vehicle_intake_technician_status('10000000-0000-0000-0000-000000000005','in_progress',null);
+select public.update_vehicle_intake_technician_status('10000000-0000-0000-0000-000000000005','completed',null);
+
+do $$
+begin
+  if has_table_privilege('authenticated','public.vehicle_intake_technicians','UPDATE') then
+    raise exception 'Authenticated users still have direct UPDATE permission on technician assignments.';
+  end if;
+  if has_table_privilege('authenticated','public.vehicle_intakes','UPDATE') then
+    raise exception 'Authenticated users still have direct UPDATE permission on vehicle intakes.';
+  end if;
+  if has_function_privilege('anon','public.update_vehicle_intake_technician_status(uuid,text,text)','EXECUTE') then
+    raise exception 'Anonymous users can execute technician progress RPC.';
+  end if;
+end
+$$;
+
+reset role;
+set local role service_role;
+
+do $$
+declare
+  v_token uuid;
+  v_claimed_count integer;
+begin
+  select count(*) into v_claimed_count
+  from public.claim_expired_vehicle_intakes(now() - interval '45 days', 100)
+  where vehicle_intake_id = '10000000-0000-0000-0000-000000000003';
+
+  if v_claimed_count <> 0 then
+    raise exception 'Cleanup claimed a vehicle with an unfinished technician.';
+  end if;
+
+  select claim_token into v_token
+  from public.claim_expired_vehicle_intakes(now() - interval '45 days', 100)
+  where vehicle_intake_id = '10000000-0000-0000-0000-000000000005';
+
+  if v_token is null then
+    raise exception 'Cleanup did not claim an eligible, completed vehicle older than 45 days.';
+  end if;
+
+  perform public.mark_vehicle_intake_storage_removed(
+    '10000000-0000-0000-0000-000000000005', v_token
+  );
+  perform public.finalize_vehicle_intake_cleanup(
+    '10000000-0000-0000-0000-000000000005', v_token
+  );
+
+  if exists (
+    select 1 from public.vehicle_intakes
+    where id = '10000000-0000-0000-0000-000000000005'
+  ) then
+    raise exception 'Finalized cleanup did not remove the claimed database record.';
+  end if;
+
+  if exists (
+    select 1 from public.vehicle_intakes
+    where id = '10000000-0000-0000-0000-000000000004'
+      and cleanup_claimed_at is not null
+  ) then
+    raise exception 'Cleanup claimed a vehicle younger than 45 days.';
+  end if;
+end
+$$;
+
+reset role;
+rollback;
