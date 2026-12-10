@@ -125,8 +125,8 @@ create index if not exists vehicle_intake_technician_events_intake_created_idx
   on public.vehicle_intake_technician_events (vehicle_intake_id, created_at desc);
 
 create index if not exists vehicle_intakes_cleanup_candidates_idx
-  on public.vehicle_intakes (received_at)
-  where status = 'closed';
+  on public.vehicle_intakes (closed_at)
+  where status = 'closed' and closed_at is not null;
 
 -- Seed an initial audit event for assignments that existed before this migration.
 insert into public.vehicle_intake_technician_events (
@@ -887,7 +887,3 @@ end
 $schedule$;
 
 
--- Match the retention lookup order to the actual closure timestamp.
-create index if not exists vehicle_intakes_cleanup_closed_at_idx
-  on public.vehicle_intakes (closed_at)
-  where status = 'closed' and closed_at is not null;
