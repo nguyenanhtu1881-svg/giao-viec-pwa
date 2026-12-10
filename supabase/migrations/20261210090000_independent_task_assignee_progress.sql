@@ -70,10 +70,10 @@ begin
 
   if coalesce(v_is_admin,false) then
     -- Admin action is an explicit task-wide override.
-    select min(a.status) into v_old_status
+    select count(*), min(a.status) into v_assignee_count, v_old_status
     from public.task_assignees a
     where a.task_id = p_task_id;
-    if not found then
+    if v_assignee_count = 0 then
       raise exception 'Công việc chưa có người được phân công.';
     end if;
 
