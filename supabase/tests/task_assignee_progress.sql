@@ -29,7 +29,7 @@ values
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000004',true);
-do $
+do $$
 declare v_denied boolean := false;
 begin
   begin
@@ -38,7 +38,7 @@ begin
   end;
   if not v_denied then raise exception 'An employee outside the assignment changed the task.'; end if;
 end
-$;
+$$;
 
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000002',true);
 select public.update_task_status('20000000-0000-0000-0000-000000000010','doing',null);
@@ -76,7 +76,7 @@ end
 $$;
 
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000003',true);
-do $
+do $$
 declare v_failed boolean := false;
 begin
   begin
@@ -85,12 +85,12 @@ begin
   end;
   if not v_failed then raise exception 'Pausing without a reason should fail.'; end if;
 end
-$;
+$$;
 
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
 select public.update_task_status('20000000-0000-0000-0000-000000000010','done',null);
 
-do $
+do $$
 declare v_one text; v_two text; v_summary text;
 begin
   select status into v_one from public.task_assignees
@@ -105,7 +105,7 @@ begin
     raise exception 'Admin override did not update every assignee and task summary.';
   end if;
 end
-$;
+$$;
 
 reset role;
 rollback;
