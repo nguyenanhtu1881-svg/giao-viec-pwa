@@ -93,6 +93,7 @@ do $
 declare
   v_assignments integer;
   v_own_vehicles integer;
+  v_visible_technicians integer;
 begin
   select count(*) into v_assignments
   from public.vehicle_intake_technicians
@@ -102,8 +103,13 @@ begin
   from public.vehicle_intakes
   where received_by = auth.uid();
 
-  if v_assignments <> 1 or v_own_vehicles <> 1 then
-    raise exception 'Intake advisor cannot see own vehicle assignment progress.';
+  select count(*) into v_visible_technicians
+  from public.profiles
+  where id = '00000000-0000-0000-0000-000000000002'
+    and full_name = 'Phase 1 Tech 1';
+
+  if v_assignments <> 1 or v_own_vehicles <> 1 or v_visible_technicians <> 1 then
+    raise exception 'Intake advisor cannot see own vehicle assignment progress and assigned technician identity.';
   end if;
 end
 $;
