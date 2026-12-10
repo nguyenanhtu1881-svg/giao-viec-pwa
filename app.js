@@ -394,7 +394,7 @@ async function loadIntakes(){
         (ev.reason?' — '+esc(ev.reason):"")+'</div>';
     }).join("");
     const intakeLabel=r.status==="closed"?(r.admin_closed_at?"Đóng ngoại lệ bởi Admin":"Đã hoàn thành"):r.status==="assigned"?"Đã phân công":"Mới tiếp nhận";
-    const options=(techRes.data||[]).map(t=>'<option value="'+esc(t.id)+'" '+(currentAssignments.some(a=>a.technician_id===t.id)?"selected":"")+'>'+esc(t.full_name||"Kỹ thuật viên")+(t.active?"":" · Đã khóa")+'</option>').join("");
+    const options=(techRes.data||[]).map(t=>'<option value="'+esc(t.id)+'" '+(currentAssignments.some(a=>a.technician_id===t.id)?"selected":"")+'>'+esc(t.full_name||"Kỹ thuật viên")+(t.active?"":" · Đã khóa")+(t.active?"":" disabled")+'</option>').join("");
     const adminControls=isAdmin
       ? '<div class="task-actions"><select multiple data-tech-choice="'+r.id+'" aria-label="Chọn kỹ thuật viên" size="3" '+(r.status==="closed"?"disabled":"")+'>'+options+'</select><button class="btn btn-light" type="button" data-assign-intake="'+r.id+'" '+(r.status==="closed"?"disabled":"")+'>Lưu phân công</button>'+
         (r.status!=="closed"?'<button class="btn btn-light" type="button" data-admin-close="'+r.id+'">Đóng ngoại lệ</button>':"")+'</div>'
