@@ -268,7 +268,7 @@ begin
     raise exception 'Task status changes are not enabled for Supabase Realtime.';
   end if;
 end
-$;
+$$;
 
 reset role;
 set local role service_role;
