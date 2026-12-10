@@ -15,7 +15,7 @@ values
   ('00000000-0000-0000-0000-000000000001','Phase 1 Admin','phase1-admin@example.invalid','admin',true,'manager'),
   ('00000000-0000-0000-0000-000000000002','Phase 1 Tech 1','phase1-tech1@example.invalid','employee',true,'technician'),
   ('00000000-0000-0000-0000-000000000003','Phase 1 Tech 2','phase1-tech2@example.invalid','employee',true,'technician'),
-  ('00000000-0000-0000-0000/000000000004','Phase 1 Outsider','phase1-outsider@example.invalid','employee',true,'technician')
+  ('00000000-0000-0000-000000000004','Phase 1 Outsider','phase1-outsider@example.invalid','employee',true,'technician')
 on conflict (id) do update
 set full_name = excluded.full_name,
     email = excluded.email,
@@ -142,7 +142,7 @@ select public.update_vehicle_intake_technician_status(
   '10000000-0000-0000-0000-000000000001','in_progress',null
 );
 select public.update_vehicle_intake_technician_status(
-  '10000000-0000-0000-0000/000000000003','completed',null
+  '10000000-0000-0000-0000-000000000001','completed',null
 );
 
 do $$
@@ -173,9 +173,6 @@ select public.admin_close_vehicle_intake(
 );
 
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
-select public.update_vehicle_intake_technician_status(
-  '10000000-0000-0000-0000-000000000002','in_progress',null
-);
 select public.update_vehicle_intake_technician_status(
   '10000000-0000-0000-0000-000000000002','completed',null
 );
@@ -242,22 +239,24 @@ $$;
 reset role;
 set local role service_role;
 
-do $$
+do $
 declare
   v_token uuid;
-  v_claimed_count integer;
+  v_claim record;
 begin
-  select count(*) into v_claimed_count
-  from public.claim_expired_vehicle_intakes(now() - interval '45 days', 100)
-  where vehicle_intake_id = '10000000-0000-0000-0000-000000000003';
-
-  if v_claimed_count <> 0 then
-    raise exception 'Cleanup claimed a vehicle with an unfinished technician.';
-  end if;
-
-  select claim_token into v_token
-  from public.claim_expired_vehicle_intakes(now() - interval '45 days', 100)
-  where vehicle_intake_id = '10000000-0000-0000-0000-000000000005';
+  for v_claim in
+    select * from public.claim_expired_vehicle_intakes(now() - interval '45 days', 100)
+  loop
+    if v_claim.vehicle_intake_id = '10000000-0000-0000-0000-000000000003' then
+      raise exception 'Cleanup claimed a vehicle with an unfinished technician.';
+    end if;
+    if v_claim.vehicle_intake_id = '10000000-0000-0000-0000-000000000004' then
+      raise exception 'Cleanup claimed a vehicle younger than 45 days.';
+    end if;
+    if v_claim.vehicle_intake_id = '10000000-0000-0000-0000-000000000005' then
+      v_token := v_claim.claim_token;
+    end if;
+  end loop;
 
   if v_token is null then
     raise exception 'Cleanup did not claim an eligible, completed vehicle older than 45 days.';
@@ -276,16 +275,8 @@ begin
   ) then
     raise exception 'Finalized cleanup did not remove the claimed database record.';
   end if;
-
-  if exists (
-    select 1 from public.vehicle_intakes
-    where id = '10000000-0000-0000-0000-000000000004'
-      and cleanup_claimed_at is not null
-  ) then
-    raise exception 'Cleanup claimed a vehicle younger than 45 days.';
-  end if;
 end
-$$;
+$;
 
 reset role;
 rollback;

@@ -299,6 +299,7 @@ begin
     update public.vehicle_intake_technicians a
     set status = 'cancelled',
         pause_reason = null,
+        completed_at = null,
         unassigned_at = now(),
         updated_at = now()
     from prior p
@@ -366,8 +367,15 @@ begin
     and a.unassigned_at is null;
 
   update public.vehicle_intakes i
-  set status = case when v_active_count > 0 then 'assigned' else 'new' end,
-      closed_at = null
+  set status = case
+        when v_active_count = 0 then 'new'
+        when v_incomplete_count = 0 then 'closed'
+        else 'assigned'
+      end,
+      closed_at = case
+        when v_active_count > 0 and v_incomplete_count = 0 then coalesce(i.closed_at, now())
+        else null
+      end
   where i.id = p_vehicle_intake_id;
 end;
 $function$;
@@ -449,7 +457,11 @@ begin
     raise exception 'Hồ sơ đã được Admin đóng ngoại lệ; chỉ có thể xác nhận hoàn thành.';
   end if;
 
-  if not (
+  if v_admin_closed_at is not null then
+    if p_status <> 'completed' or v_current_status not in ('assigned','in_progress','paused') then
+      raise exception 'Hồ sơ đã được Admin đóng ngoại lệ; chỉ phân công chưa hoàn thành mới được xác nhận hoàn thành.';
+    end if;
+  elsif not (
     (v_current_status = 'assigned' and p_status = 'in_progress')
     or (v_current_status = 'in_progress' and p_status in ('paused','completed'))
     or (v_current_status = 'paused' and p_status in ('in_progress','completed'))
@@ -726,6 +738,15 @@ begin
         and tablename = 'vehicle_intake_technicians'
     ) then
       alter publication supabase_realtime add table public.vehicle_intake_technicians;
+    end if;
+
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'vehicle_intakes'
+    ) then
+      alter publication supabase_realtime add table public.vehicle_intakes;
     end if;
 
     if not exists (
