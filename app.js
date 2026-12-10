@@ -9,7 +9,8 @@ function base64UrlToUint8Array(value){const pad="=".repeat((4-value.length%4)%4)
 let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", taskAssignmentChannel = null, vehicleIntakeChannel = null;
 
 const statusText = {todo:"Chưa làm", doing:"Đang làm", paused:"Tạm dừng", done:"Hoàn thành"};
-function isLate(t){return t.status!=="done" && new Date(t.due_at).getTime()<Date.now()}
+function taskStatus(t){return profile?.role==="admin"?t.status:((t.assignments||[]).find(a=>a.employee_id===currentUser?.id)?.status||t.status)}
+function isLate(t){return taskStatus(t)!=="done" && new Date(t.due_at).getTime()<Date.now()}
 function fmtDate(v){return new Intl.DateTimeFormat("vi-VN",{dateStyle:"short",timeStyle:"short"}).format(new Date(v))}
 function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2800)}
@@ -102,24 +103,31 @@ async function loadEmployees(){
 }
 async function loadTasks(){
   $("taskList").innerHTML='<div class="empty">Đang tải công việc...</div>';
-  let q=supabaseClient.from("tasks").select("id,title,notes,status,pause_reason,due_at,priority,created_at,assignee_id,created_by,assignee:profiles!tasks_assignee_id_fkey(full_name,email),assignments:task_assignees!inner(employee_id,profile:profiles!task_assignees_employee_id_fkey(full_name,email)),creator:profiles!tasks_created_by_fkey(full_name)").order("due_at",{ascending:true});
+  let q=supabaseClient.from("tasks").select("id,title,notes,status,pause_reason,due_at,priority,created_at,assignee_id,created_by,assignee:profiles!tasks_assignee_id_fkey(full_name,email),assignments:task_assignees!inner(employee_id,status,pause_reason,started_at,completed_at,profile:profiles!task_assignees_employee_id_fkey(full_name,email)),creator:profiles!tasks_created_by_fkey(full_name)").order("due_at",{ascending:true});
   if(profile.role!=="admin")q=q.eq("assignments.employee_id",currentUser.id);
   const {data,error}=await q;
   if(error){$("taskList").innerHTML='<div class="empty">Không tải được dữ liệu. Kiểm tra cấu hình cơ sở dữ liệu.</div>';console.error(error);return}
   tasks=data||[];renderTasks();
 }
 function renderTasks(){
-  const todo=tasks.filter(t=>t.status==="todo").length,doing=tasks.filter(t=>t.status==="doing").length,late=tasks.filter(isLate).length;
+  const statusOf=taskStatus;
+  const todo=tasks.filter(t=>statusOf(t)==="todo").length,doing=tasks.filter(t=>statusOf(t)==="doing").length,late=tasks.filter(isLate).length;
   $("countTodo").textContent=todo;$("countDoing").textContent=doing;$("countLate").textContent=late;
-  const filtered=tasks.filter(t=>activeFilter==="all"||(activeFilter==="late"?isLate(t):t.status===activeFilter));
+  const filtered=tasks.filter(t=>activeFilter==="all"||(activeFilter==="late"?isLate(t):statusOf(t)===activeFilter));
   if(!filtered.length){$("taskList").innerHTML='<div class="empty">Chưa có công việc ở mục này.</div>';return}
   $("taskList").innerHTML=filtered.map(t=>{
-    const lateNow=isLate(t), who=(t.assignments||[]).map(a=>a.profile?.full_name||a.profile?.email).filter(Boolean).join(", ")||t.assignee?.full_name||t.assignee?.email||"Nhân viên";
-    return `<article class="task-card"><div class="task-top"><div class="task-title">${esc(t.title)}</div><span class="pill ${lateNow?"late":t.status}">${lateNow?"Quá hạn":statusText[t.status]}</span></div>
+    const own=(t.assignments||[]).find(a=>a.employee_id===currentUser.id);
+    const status=statusOf(t),lateNow=isLate(t);
+    const who=(t.assignments||[]).map(a=>(a.profile?.full_name||a.profile?.email||"Nhân viên")+" · "+(statusText[a.status]||a.status)).join(", ")||t.assignee?.full_name||t.assignee?.email||"Nhân viên";
+    const pauseReason=profile.role==="admin"?t.pause_reason:own?.pause_reason;
+    const statusControl=profile.role==="admin"
+      ? `<label style="display:flex;align-items:center;gap:8px">Cập nhật toàn bộ:<select data-status-id="${t.id}">${Object.entries(statusText).map(([k,v])=>`<option value="${k}" ${t.status===k?"selected":""}>${v}</option>`).join("")}</select></label>`
+      : `<label style="display:flex;align-items:center;gap:8px">Tiến độ của bạn:<select data-status-id="${t.id}" ${status==="done"?"disabled":""}>${Object.entries(statusText).map(([k,v])=>`<option value="${k}" ${status===k?"selected":""}>${v}</option>`).join("")}</select></label>`;
+    return `<article class="task-card"><div class="task-top"><div class="task-title">${esc(t.title)}</div><span class="pill ${lateNow?"late":status}">${lateNow?"Quá hạn":statusText[status]}</span></div>
       <div class="task-meta">${profile.role==="admin"?`<span>👤 ${esc(who)}</span>`:""}<span>🗓 Hạn: ${esc(fmtDate(t.due_at))}</span>${t.priority==="high"?'<span class="pill priority">Ưu tiên cao</span>':""}</div>
-      ${t.notes?`<div class="task-notes">${esc(t.notes)}</div>`:""}${t.status==="paused"&&t.pause_reason?`<div class="task-notes"><strong>Lý do tạm dừng:</strong> ${esc(t.pause_reason)}</div>`:""}
+      ${t.notes?`<div class="task-notes">${esc(t.notes)}</div>`:""}${status==="paused"&&pauseReason?`<div class="task-notes"><strong>Lý do tạm dừng:</strong> ${esc(pauseReason)}</div>`:""}
       ${profile.role==="admin"?`<div class="task-meta">Người giao: ${esc(t.creator?.full_name||"Quản lý")}</div>`:""}
-      <div class="task-actions"><label style="display:flex;align-items:center;gap:8px">Cập nhật:<select data-status-id="${t.id}" ${t.status==="done"&&profile.role!=="admin"?"":" "}>${Object.entries(statusText).map(([k,v])=>`<option value="${k}" ${t.status===k?"selected":""}>${v}</option>`).join("")}</select></label></div></article>`
+      <div class="task-actions">${statusControl}</div></article>`
   }).join("");
   document.querySelectorAll("[data-status-id]").forEach(el=>el.addEventListener("change",()=>updateStatus(el.dataset.statusId,el.value)));
 }
