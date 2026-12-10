@@ -1,3 +1,4 @@
+-- Isolated local-Postgres regression tests; the transaction is rolled back.
 begin;
 
 insert into auth.users (
