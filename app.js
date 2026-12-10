@@ -242,7 +242,7 @@ $("stationForm").addEventListener("submit",async e=>{
   if(roleError){msg("stationMessage","Đã gán vị trí nhưng chưa đổi được vai trò. Kiểm tra quyền quản lý chính.");return}
   msg("stationMessage","Đã gán vị trí tiếp nhận.",false); await loadAdvisorSetup(); await loadIntakes();
 });
-$("intakeImage").addEventListener("change",()=>{const f=$("intakeImage").files[0];if(f&&f.size>8*1024*1024){$("intakeImage").value="";msg("intakeMessage","Ảnh vượt quá giới hạn 8 MB.");}});
+$("intakeImage").addEventListener("change",()=>{lastOcrText="";const f=$("intakeImage").files[0];if(f&&f.size>8*1024*1024){$("intakeImage").value="";msg("intakeMessage","Ảnh vượt quá giới hạn 8 MB.");}});
 $("ocrButton").addEventListener("click",async()=>{
   const file=$("intakeImage").files[0]; if(!file){msg("intakeMessage","Chọn ảnh trước khi đọc biển số.");return}
   if(!window.Tesseract){msg("intakeMessage","Không tải được công cụ OCR. Bạn có thể nhập biển số thủ công.");return}
