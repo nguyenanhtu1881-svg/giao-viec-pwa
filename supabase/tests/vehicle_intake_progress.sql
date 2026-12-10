@@ -258,8 +258,17 @@ begin
   if has_function_privilege('anon','public.update_vehicle_intake_technician_status(uuid,text,text)','EXECUTE') then
     raise exception 'Anonymous users can execute technician progress RPC.';
   end if;
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'tasks'
+     ) then
+    raise exception 'Task status changes are not enabled for Supabase Realtime.';
+  end if;
 end
-$$;
+$;
 
 reset role;
 set local role service_role;
