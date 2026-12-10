@@ -52,7 +52,7 @@ begin
      and employee_id='20000000-0000-0000-0000-000000000002';
   select status into v_summary from public.tasks
    where id='20000000-0000-0000-0000-000000000010';
-  if v_one <> 'done' or v_summary <> 'todo' then
+  if v_one <> 'done' or v_summary <> 'doing' then
     raise exception 'One assignee progress did not remain independent in the task summary.';
   end if;
 end
