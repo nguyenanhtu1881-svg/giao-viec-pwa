@@ -63,7 +63,7 @@ Deno.serve(async (request) => {
   if (body.action === "task-assigned" && typeof body.task_id === "string") {
     const [{ data: task }, { data: assignees }] = await Promise.all([
       admin.from("tasks").select("title").eq("id", body.task_id).maybeSingle(),
-      admin.from("task_assignees").select("employee_id").eq("task_id", body.task_id),
+      admin.from("task_assignees").select("employee_id,profile:profiles!task_assignees_employee_id_fkey!inner(active)").eq("task_id", body.task_id).eq("profile.active", true),
     ]);
     if (!task || !assignees?.length) return json({ error: "Task or recipients not found" }, 404);
     recipientIds = assignees.map((x) => x.employee_id);
@@ -72,7 +72,7 @@ Deno.serve(async (request) => {
   } else if (body.action === "vehicle-assigned" && typeof body.vehicle_intake_id === "string") {
     const [{ data: vehicle }, { data: assignees }] = await Promise.all([
       admin.from("vehicle_intakes").select("plate_number").eq("id", body.vehicle_intake_id).maybeSingle(),
-      admin.from("vehicle_intake_technicians").select("technician_id").eq("vehicle_intake_id", body.vehicle_intake_id).is("unassigned_at", null),
+      admin.from("vehicle_intake_technicians").select("technician_id,profile:profiles!vehicle_intake_technicians_technician_id_fkey!inner(active)").eq("vehicle_intake_id", body.vehicle_intake_id).eq("profile.active", true).is("unassigned_at", null),
     ]);
     if (!vehicle || !assignees?.length) return json({ error: "Vehicle or recipients not found" }, 404);
     recipientIds = assignees.map((x) => x.technician_id);
