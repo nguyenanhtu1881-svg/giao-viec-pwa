@@ -6,10 +6,12 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("DAN_") && !SUPABASE_ANON_KEY.includes("DAN_");
 const $ = (id) => document.getElementById(id);
 function base64UrlToUint8Array(value){const pad="=".repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...raw].map(x=>x.charCodeAt(0)))}
-let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", taskAssignmentChannel = null, vehicleIntakeChannel = null;
+let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], taskHistory = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", taskAssignmentChannel = null, vehicleIntakeChannel = null;
 
 const statusText = {todo:"Chưa làm", doing:"Đang làm", paused:"Tạm dừng", done:"Hoàn thành"};
-function isLate(t){return t.status!=="done" && new Date(t.due_at).getTime()<Date.now()}
+function currentTaskAssignment(task){return (task.assignments||[]).find(a=>a.employee_id===currentUser?.id)}
+function taskStatusForViewer(task){return profile?.role==="admin"?task.status:(currentTaskAssignment(task)?.status||task.status)}
+function isLate(t){return taskStatusForViewer(t)!=="done" && new Date(t.due_at).getTime()<Date.now()}
 function fmtDate(v){return new Intl.DateTimeFormat("vi-VN",{dateStyle:"short",timeStyle:"short"}).format(new Date(v))}
 function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2800)}
@@ -102,26 +104,49 @@ async function loadEmployees(){
 }
 async function loadTasks(){
   $("taskList").innerHTML='<div class="empty">Đang tải công việc...</div>';
-  let q=supabaseClient.from("tasks").select("id,title,notes,status,pause_reason,due_at,priority,created_at,assignee_id,created_by,assignee:profiles!tasks_assignee_id_fkey(full_name,email),assignments:task_assignees!inner(employee_id,profile:profiles!task_assignees_employee_id_fkey(full_name,email)),creator:profiles!tasks_created_by_fkey(full_name)").order("due_at",{ascending:true});
+  let q=supabaseClient.from("tasks").select("id,title,notes,status,pause_reason,due_at,priority,created_at,assignee_id,created_by,assignee:profiles!tasks_assignee_id_fkey(full_name,email),assignments:task_assignees!inner(employee_id,status,pause_reason,started_at,completed_at,profile:profiles!task_assignees_employee_id_fkey(full_name,email)),creator:profiles!tasks_created_by_fkey(full_name)").order("due_at",{ascending:true});
   if(profile.role!=="admin")q=q.eq("assignments.employee_id",currentUser.id);
   const {data,error}=await q;
   if(error){$("taskList").innerHTML='<div class="empty">Không tải được dữ liệu. Kiểm tra cấu hình cơ sở dữ liệu.</div>';console.error(error);return}
-  tasks=data||[];renderTasks();
+  tasks=data||[];
+  if(tasks.length){
+    let historyQuery=supabaseClient.from("task_status_history")
+      .select("task_id,changed_by,new_status,reason,changed_at,employee:profiles!task_status_history_changed_by_fkey(full_name,email)")
+      .in("task_id",tasks.map(task=>task.id)).order("changed_at",{ascending:false});
+    if(profile.role!=="admin")historyQuery=historyQuery.eq("changed_by",currentUser.id);
+    const {data:history,error:historyError}=await historyQuery;
+    taskHistory=historyError?[]:(history||[]);
+    if(historyError)console.warn("Task history unavailable",historyError);
+  }else taskHistory=[];
+  renderTasks();
 }
 function renderTasks(){
-  const todo=tasks.filter(t=>t.status==="todo").length,doing=tasks.filter(t=>t.status==="doing").length,late=tasks.filter(isLate).length;
+  const todo=tasks.filter(t=>taskStatusForViewer(t)==="todo").length,doing=tasks.filter(t=>taskStatusForViewer(t)==="doing").length,late=tasks.filter(isLate).length;
   $("countTodo").textContent=todo;$("countDoing").textContent=doing;$("countLate").textContent=late;
-  const filtered=tasks.filter(t=>activeFilter==="all"||(activeFilter==="late"?isLate(t):t.status===activeFilter));
+  const filtered=tasks.filter(t=>activeFilter==="all"||(activeFilter==="late"?isLate(t):taskStatusForViewer(t)===activeFilter));
   if(!filtered.length){$("taskList").innerHTML='<div class="empty">Chưa có công việc ở mục này.</div>';return}
   $("taskList").innerHTML=filtered.map(t=>{
-    const lateNow=isLate(t), who=(t.assignments||[]).map(a=>a.profile?.full_name||a.profile?.email).filter(Boolean).join(", ")||t.assignee?.full_name||t.assignee?.email||"Nhân viên";
-    return `<article class="task-card"><div class="task-top"><div class="task-title">${esc(t.title)}</div><span class="pill ${lateNow?"late":t.status}">${lateNow?"Quá hạn":statusText[t.status]}</span></div>
+    const lateNow=isLate(t), own=currentTaskAssignment(t), status=taskStatusForViewer(t);
+    const who=(t.assignments||[]).map(a=>a.profile?.full_name||a.profile?.email).filter(Boolean).join(", ")||t.assignee?.full_name||t.assignee?.email||"Nhân viên";
+    const progress=profile.role==="admin"
+      ? `<div class="task-progress-list"><strong>Tiến độ từng người</strong>${(t.assignments||[]).map(a=>`<div class="task-progress-item"><span>${esc(a.profile?.full_name||a.profile?.email||"Nhân viên")}</span><span class="pill ${esc(a.status||"todo")}">${esc(statusText[a.status]||"Chưa làm")}</span>${a.status==="paused"&&a.pause_reason?`<small>${esc(a.pause_reason)}</small>`:""}</div>`).join("")||"<small>Chưa có nhân viên được giao.</small>"}</div>`
+      : (own?.status==="paused"&&own.pause_reason?`<div class="task-notes"><strong>Lý do tạm dừng:</strong> ${esc(own.pause_reason)}</div>`:"");
+    const history=(taskHistory.filter(event=>event.task_id===t.id).slice(0,6).map(event=>`<div class="task-history-item"><span>${esc(event.employee?.full_name||event.employee?.email||"Nhân viên")} · ${esc(statusText[event.new_status]||event.new_status)}</span><small>${esc(fmtDate(event.changed_at))}${event.reason?" · "+esc(event.reason):""}</small></div>`).join(""));
+    let actions="";
+    if(profile.role!=="admin"&&own&&status!=="done"){
+      const button=(next,label,style)=>`<button class="btn ${style}" type="button" data-status-id="${esc(t.id)}" data-next-status="${next}">${label}</button>`;
+      if(status==="todo")actions=button("doing","Bắt đầu","btn-primary")+button("done","Hoàn thành","btn-light");
+      if(status==="doing")actions=button("paused","Tạm dừng","btn-light")+button("done","Hoàn thành","btn-primary");
+      if(status==="paused")actions=button("doing","Tiếp tục","btn-light")+button("done","Hoàn thành","btn-primary");
+    }
+    return `<article class="task-card"><div class="task-top"><div class="task-title">${esc(t.title)}</div><span class="pill ${lateNow?"late":status}">${lateNow?"Quá hạn":statusText[status]}</span></div>
       <div class="task-meta">${profile.role==="admin"?`<span>👤 ${esc(who)}</span>`:""}<span>🗓 Hạn: ${esc(fmtDate(t.due_at))}</span>${t.priority==="high"?'<span class="pill priority">Ưu tiên cao</span>':""}</div>
-      ${t.notes?`<div class="task-notes">${esc(t.notes)}</div>`:""}${t.status==="paused"&&t.pause_reason?`<div class="task-notes"><strong>Lý do tạm dừng:</strong> ${esc(t.pause_reason)}</div>`:""}
+      ${t.notes?`<div class="task-notes">${esc(t.notes)}</div>`:""}${progress}
       ${profile.role==="admin"?`<div class="task-meta">Người giao: ${esc(t.creator?.full_name||"Quản lý")}</div>`:""}
-      <div class="task-actions"><label style="display:flex;align-items:center;gap:8px">Cập nhật:<select data-status-id="${t.id}" ${t.status==="done"&&profile.role!=="admin"?"disabled":""}>${Object.entries(statusText).map(([k,v])=>`<option value="${k}" ${t.status===k?"selected":""}>${v}</option>`).join("")}</select></label></div></article>`
+      ${history?`<details class="task-history"><summary>Lịch sử cập nhật (${taskHistory.filter(event=>event.task_id===t.id).length})</summary>${history}</details>`:""}
+      ${actions?`<div class="task-actions">${actions}</div>`:""}</article>`
   }).join("");
-  document.querySelectorAll("[data-status-id]").forEach(el=>el.addEventListener("change",()=>updateStatus(el.dataset.statusId,el.value,el)));
+  document.querySelectorAll("[data-status-id]").forEach(el=>el.addEventListener("click",()=>updateStatus(el.dataset.statusId,el.dataset.nextStatus,el)));
 }
 async function updateStatus(id,status,control=null){
   let pauseReason=null;
@@ -153,21 +178,18 @@ $("taskForm").addEventListener("submit",async e=>{
   e.preventDefault();if(profile?.role!=="admin")return;
   const title=$("taskTitle").value.trim(),assigneeIds=[...$("assignee").selectedOptions].map(x=>x.value).filter(Boolean),due=$("dueAt").value;
   if(!title||!assigneeIds.length||!due){msg("taskMessage","Vui lòng nhập đủ tên việc, người thực hiện và hạn hoàn thành.");return}
-  const {data:created,error}=await supabaseClient.from("tasks").insert({title,assignee_id:assigneeIds[0],due_at:new Date(due).toISOString(),priority:$("priority").value,notes:$("taskNotes").value.trim()||null,created_by:currentUser.id}).select("id").single();
-  if(error){msg("taskMessage","Giao việc chưa thành công. Kiểm tra dữ liệu và quyền truy cập.");console.error(error);return}
-  const {error:assignError}=await supabaseClient.from("task_assignees").insert(assigneeIds.map(employee_id=>({task_id:created.id,employee_id})));
-  if(assignError){
-    // Roll back the parent task so an incomplete assignment is never left behind.
-    const {error:rollbackError}=await supabaseClient.from("tasks").delete().eq("id",created.id);
-    if(rollbackError)console.error("Could not roll back incomplete task assignment",rollbackError);
-    msg("taskMessage",rollbackError
-      ?"Đã tạo công việc nhưng chưa lưu đủ người nhận và chưa thể tự thu hồi. Vui lòng tải lại danh sách và kiểm tra."
-      :"Không lưu được danh sách người nhận. Công việc vừa tạo đã được thu hồi; vui lòng thử lại.");
-    console.error(assignError);
-    return;
-  }
-  await supabaseClient.functions.invoke("push-notifications",{body:{action:"task-assigned",task_id:created.id}}).catch(error=>console.warn("Push notification failed",error));
-  $("taskForm").reset();msg("taskMessage","Đã giao việc cho "+assigneeIds.length+" nhân viên.",false);toast("Đã giao việc.");await loadTasks();
+  const submitButton=$("taskForm").querySelector('button[type="submit"]');submitButton.disabled=true;
+  try{
+    const {data:taskId,error}=await supabaseClient.rpc("create_task_with_assignees",{
+      p_title:title,p_notes:$("taskNotes").value.trim()||null,p_due_at:new Date(due).toISOString(),
+      p_priority:$("priority").value,p_employee_ids:assigneeIds
+    });
+    if(error)throw error;
+    await supabaseClient.functions.invoke("push-notifications",{body:{action:"task-assigned",task_id:taskId}}).catch(error=>console.warn("Push notification failed",error));
+    $("taskForm").reset();msg("taskMessage","Đã giao việc cho "+assigneeIds.length+" nhân viên.",false);toast("Đã giao việc.");await loadTasks();
+  }catch(error){
+    msg("taskMessage","Giao việc chưa thành công: "+(error?.message||"Vui lòng thử lại."));console.error(error);
+  }finally{submitButton.disabled=false}
 });
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;show("installBtn")});
 $("installBtn").addEventListener("click",async()=>{if(!installPrompt){toast("Trên iPhone: mở nút Chia sẻ rồi chọn Thêm vào MH chính.");return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;show("installBtn",false)});
@@ -525,3 +547,4 @@ async function loadIntakes(){
 $("refreshIntakesBtn")?.addEventListener("click",loadIntakes);
 
 init();
+

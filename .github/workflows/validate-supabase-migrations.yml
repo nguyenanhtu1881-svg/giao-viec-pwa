@@ -106,18 +106,28 @@ jobs:
           test -n "$DB_CONTAINER"
           docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < .github/testdata/core-schema-bootstrap.sql
 
-      - name: Apply the original 11 migrations and compare the Production baseline
+      - name: Apply the 11 historical migrations and compare the Production baseline
         shell: bash
         run: |
           set -euo pipefail
-          NEW_MIGRATION="supabase/migrations/20261210013935_vehicle_intake_technician_progress_and_safe_cleanup.sql"
-          test -f "$NEW_MIGRATION"
-          mv "$NEW_MIGRATION" /tmp/phase1-vehicle-intake-migration.sql
+          PHASE_MIGRATIONS=(
+            "supabase/migrations/20261210013935_vehicle_intake_technician_progress_and_safe_cleanup.sql"
+            "supabase/migrations/20261210064910_task_assignee_individual_progress.sql"
+          )
+          RESTORE_DIR="/tmp/phase1-migrations"
+          mkdir -p "$RESTORE_DIR"
           restore_migration() {
-            if [ -f /tmp/phase1-vehicle-intake-migration.sql ]; then
-              mv /tmp/phase1-vehicle-intake-migration.sql "$NEW_MIGRATION"
-            fi
+            for migration in "${PHASE_MIGRATIONS[@]}"; do
+              filename="$(basename "$migration")"
+              if [ -f "$RESTORE_DIR/$filename" ]; then
+                mv "$RESTORE_DIR/$filename" "$migration"
+              fi
+            done
           }
+          for migration in "${PHASE_MIGRATIONS[@]}"; do
+            test -f "$migration"
+            mv "$migration" "$RESTORE_DIR/$(basename "$migration")"
+          done
           trap restore_migration EXIT
           supabase migration up --local
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
@@ -126,7 +136,7 @@ jobs:
           docker exec "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -c "SELECT cron.alter_job(jobid, active := false) FROM cron.job WHERE jobname = 'vehicle-intakes-retention';"
           docker exec "$DB_CONTAINER" psql -X -A -t -v ON_ERROR_STOP=1 -U postgres -d postgres -c "SELECT table_name || E'\\t' || string_agg(column_name || ':' || data_type || ':' || is_nullable || ':' || coalesce(column_default,''), ',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema='public' GROUP BY table_name ORDER BY table_name" > /tmp/local-public-schema-signature.txt
           diff -u .github/testdata/production-public-schema-signature.txt /tmp/local-public-schema-signature.txt
-          mv /tmp/phase1-vehicle-intake-migration.sql "$NEW_MIGRATION"
+          restore_migration
           trap - EXIT
           supabase migration up --local
 
@@ -137,7 +147,7 @@ jobs:
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
           docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/vehicle_intake_progress.sql
 
-      - name: Verify local migration history has exactly the 12 tracked versions
+      - name: Verify local migration history has exactly the 13 tracked versions
         shell: bash
         run: |
           set -euo pipefail
@@ -155,6 +165,7 @@ jobs:
             20261205072945
             20261205074117
             20261210013935
+            20261210064910
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
@@ -165,3 +176,4 @@ jobs:
       - name: Stop local Supabase database
         if: always() && steps.setup_cli.outcome == 'success'
         run: supabase stop --no-backup
+

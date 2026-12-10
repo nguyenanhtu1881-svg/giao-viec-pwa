@@ -270,6 +270,119 @@ begin
 end
 $$;
 
+-- Group tasks keep one progress row per assignee and derive the shared task
+-- status only after every assigned employee has completed.
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+
+do $$
+declare
+  v_task_id uuid;
+  v_task_status text;
+  v_tech1_status text;
+  v_tech2_status text;
+  v_history_count integer;
+  v_history_tech1 integer;
+  v_history_tech2 integer;
+  v_visible_assignments integer;
+  v_failed boolean;
+begin
+  v_task_id := public.create_task_with_assignees(
+    'Phase 1 multi-assignee task',
+    'Regression coverage for per-employee progress.',
+    now() + interval '1 day',
+    'normal',
+    array[
+      '00000000-0000-0000-0000-000000000002'::uuid,
+      '00000000-0000-0000-0000-000000000003'::uuid
+    ]
+  );
+
+  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+  perform public.update_task_status(v_task_id,'doing',null);
+
+  v_failed := false;
+  begin
+    perform public.update_task_status(v_task_id,'paused',null);
+  exception when others then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'Expected pausing a group task without a reason to fail.';
+  end if;
+
+  perform public.update_task_status(v_task_id,'paused','Chờ phụ tùng');
+  perform public.update_task_status(v_task_id,'doing',null);
+  perform public.update_task_status(v_task_id,'done',null);
+
+  select status into v_task_status from public.tasks where id = v_task_id;
+  select status into v_tech1_status from public.task_assignees
+  where task_id = v_task_id and employee_id = '00000000-0000-0000-0000-000000000002';
+  select status into v_tech2_status from public.task_assignees
+  where task_id = v_task_id and employee_id = '00000000-0000-0000-0000-000000000003';
+  if v_task_status <> 'doing' or v_tech1_status <> 'done' or v_tech2_status <> 'todo' then
+    raise exception 'Group task completed before all employees finished their own work.';
+  end if;
+
+  select count(*) into v_visible_assignments from public.task_assignees where task_id = v_task_id;
+  if v_visible_assignments <> 1 then
+    raise exception 'An employee can view another employee''s private assignment row.';
+  end if;
+
+  v_failed := false;
+  begin
+    update public.task_assignees set status = 'done'
+    where task_id = v_task_id and employee_id = '00000000-0000-0000-0000-000000000003';
+  exception when insufficient_privilege then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'An employee changed another assignee''s progress directly.';
+  end if;
+
+  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',true);
+  v_failed := false;
+  begin
+    perform public.update_task_status(v_task_id,'doing',null);
+  exception when others then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'An unassigned employee changed task progress.';
+  end if;
+
+  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',true);
+  perform public.update_task_status(v_task_id,'doing',null);
+  perform public.update_task_status(v_task_id,'done',null);
+
+  select status into v_task_status from public.tasks where id = v_task_id;
+  select count(*) into v_history_count from public.task_status_history where task_id = v_task_id;
+  select count(*) into v_history_tech1 from public.task_status_history
+  where task_id = v_task_id and changed_by = '00000000-0000-0000-0000-000000000002';
+  select count(*) into v_history_tech2 from public.task_status_history
+  where task_id = v_task_id and changed_by = '00000000-0000-0000-0000-000000000003';
+  if v_task_status <> 'done' then
+    raise exception 'Group task did not complete after all assigned employees completed.';
+  end if;
+  if v_history_count <> 6 or v_history_tech1 <> 4 or v_history_tech2 <> 2 then
+    raise exception 'Group task history was not attributed to each employee correctly.';
+  end if;
+
+  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+  select count(*) into v_visible_assignments
+  from public.task_assignees where task_id = v_task_id;
+  if v_visible_assignments <> 2 then
+    raise exception 'Admin cannot see every assignee progress row.';
+  end if;
+
+  if has_table_privilege('authenticated','public.task_assignees','UPDATE') then
+    raise exception 'Authenticated users still have direct UPDATE permission on task assignments.';
+  end if;
+  if has_function_privilege('anon','public.create_task_with_assignees(text,text,timestamptz,text,uuid[])','EXECUTE') then
+    raise exception 'Anonymous users can execute the task creation RPC.';
+  end if;
+end
+$$;
+
 reset role;
 set local role service_role;
 
@@ -396,3 +509,4 @@ $$;
 
 reset role;
 rollback;
+
