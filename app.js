@@ -218,6 +218,11 @@ async function setupTaskAlerts(userId){
         toast("Bạn vừa được giao công việc mới.");
       }
     })
+    // Task status and due-date changes live on the parent table, not task_assignees.
+    // Subscribe to both so managers and assigned employees see progress immediately.
+    .on("postgres_changes",{event:"*",schema:"public",table:"tasks"},async()=>{
+      await loadTasks();
+    })
     .subscribe();
 }
 
