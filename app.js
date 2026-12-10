@@ -150,11 +150,15 @@ $("taskForm").addEventListener("submit",async e=>{
   e.preventDefault();if(profile?.role!=="admin")return;
   const title=$("taskTitle").value.trim(),assigneeIds=[...$("assignee").selectedOptions].map(x=>x.value).filter(Boolean),due=$("dueAt").value;
   if(!title||!assigneeIds.length||!due){msg("taskMessage","Vui lòng nhập đủ tên việc, người thực hiện và hạn hoàn thành.");return}
-  const {data:created,error}=await supabaseClient.from("tasks").insert({title,assignee_id:assigneeIds[0],due_at:new Date(due).toISOString(),priority:$("priority").value,notes:$("taskNotes").value.trim()||null,created_by:currentUser.id}).select("id").single();
+  const {data:createdTaskId,error}=await supabaseClient.rpc("create_task_with_assignees",{
+    p_title:title,
+    p_notes:$("taskNotes").value.trim()||null,
+    p_due_at:new Date(due).toISOString(),
+    p_priority:$("priority").value,
+    p_employee_ids:assigneeIds
+  });
   if(error){msg("taskMessage","Giao việc chưa thành công. Kiểm tra dữ liệu và quyền truy cập.");console.error(error);return}
-  const {error:assignError}=await supabaseClient.from("task_assignees").insert(assigneeIds.map(employee_id=>({task_id:created.id,employee_id})));
-  if(assignError){msg("taskMessage","Đã tạo việc nhưng chưa lưu đủ người nhận: "+assignError.message);return}
-  await supabaseClient.functions.invoke("push-notifications",{body:{action:"task-assigned",task_id:created.id}}).catch(error=>console.warn("Push notification failed",error));
+  await supabaseClient.functions.invoke("push-notifications",{body:{action:"task-assigned",task_id:createdTaskId}}).catch(error=>console.warn("Push notification failed",error));
   $("taskForm").reset();msg("taskMessage","Đã giao việc cho "+assigneeIds.length+" nhân viên.",false);toast("Đã giao việc.");await loadTasks();
 });
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;show("installBtn")});
