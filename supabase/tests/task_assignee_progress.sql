@@ -44,7 +44,7 @@ select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000002'
 select public.update_task_status('20000000-0000-0000-0000-000000000010','doing',null);
 select public.update_task_status('20000000-0000-0000-0000-000000000010','done',null);
 
-do $
+do $$
 declare v_one text; v_summary text;
 begin
   select status into v_one from public.task_assignees
@@ -56,11 +56,11 @@ begin
     raise exception 'One assignee progress did not remain independent in the task summary.';
   end if;
 end
-$;
+$$;
 
 -- Verify the other assignee was not changed, using the authorized Admin role.
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
-do $
+do $$
 declare v_other text;
 begin
   select status into v_other from public.task_assignees
@@ -70,7 +70,7 @@ begin
     raise exception 'Updating one assignee changed another assignee progress.';
   end if;
 end
-$;
+$$;
 
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000003',true);
 select public.update_task_status('20000000-0000-0000-0000-000000000010','doing',null);
