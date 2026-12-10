@@ -408,7 +408,7 @@ security definer
 set search_path = public
 as $$
 begin
-  if auth.role() <> 'service_role' then raise exception 'Service role required.'; end if;
+  if coalesce(auth.jwt()->>'role','') <> 'service_role' then raise exception 'Service role required.'; end if;
   update public.vehicle_intakes
   set storage_removed_at=coalesce(storage_removed_at,now())
   where id=p_vehicle_intake_id and cleanup_claim_token=p_claim_token;
@@ -428,7 +428,7 @@ security definer
 set search_path = public
 as $$
 begin
-  if auth.role() <> 'service_role' then raise exception 'Service role required.'; end if;
+  if coalesce(auth.jwt()->>'role','') <> 'service_role' then raise exception 'Service role required.'; end if;
   delete from public.vehicle_intakes
   where id=p_vehicle_intake_id
     and status='closed'
@@ -457,7 +457,7 @@ security definer
 set search_path = public
 as $$
 begin
-  if auth.role() <> 'service_role' then raise exception 'Service role required.'; end if;
+  if coalesce(auth.jwt()->>'role','') <> 'service_role' then raise exception 'Service role required.'; end if;
   update public.vehicle_intakes
   set cleanup_claim_token=null,cleanup_claimed_at=null,cleanup_last_error=left(coalesce(p_error,'Cleanup failed'),1000)
   where id=p_vehicle_intake_id and cleanup_claim_token=p_claim_token;
