@@ -621,8 +621,8 @@ begin
           and a.status <> 'completed'
       )
     order by i.received_at asc
-    for update skip locked
     limit greatest(1, least(coalesce(p_limit, 100), 100))
+    for update skip locked
   ),
   claimed as (
     update public.vehicle_intakes i

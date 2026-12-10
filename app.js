@@ -177,6 +177,10 @@ async function setupVehicleIntakeRealtime(userId){
   if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
   if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="technician"))return;
   vehicleIntakeChannel=supabaseClient.channel("vehicle-intake-progress-"+userId)
+    .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intakes"},()=>{
+      if(profile?.role==="admin"||profile?.work_role==="intake")loadIntakes();
+      if(profile?.work_role==="technician")loadTechVehicles();
+    })
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intake_technicians"},()=>{
       if(profile?.role==="admin"||profile?.work_role==="intake")loadIntakes();
       if(profile?.work_role==="technician")loadTechVehicles();

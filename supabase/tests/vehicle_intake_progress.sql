@@ -239,7 +239,7 @@ $$;
 reset role;
 set local role service_role;
 
-do $
+do $$
 declare
   v_token uuid;
   v_claim record;
@@ -276,7 +276,7 @@ begin
     raise exception 'Finalized cleanup did not remove the claimed database record.';
   end if;
 end
-$;
+$$;
 
 reset role;
 rollback;
