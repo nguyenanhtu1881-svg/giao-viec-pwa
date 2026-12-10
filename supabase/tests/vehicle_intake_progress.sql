@@ -32,7 +32,10 @@ values
   ('10000000-0000-0000-0000-000000000002','50H-00002','phase1/test-2.jpg',1,'00000000-0000-0000-0000-000000000001',now()),
   ('10000000-0000-0000-0000-000000000003','50H-00003','phase1/test-3.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '46 days'),
   ('10000000-0000-0000-0000-000000000004','50H-00004','phase1/test-4.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '44 days'),
-  ('10000000-0000-0000-0000-000000000005','50H-00005','phase1/test-5.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '46 days');
+  ('10000000-0000-0000-0000-000000000005','50H-00005','phase1/test-5.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '46 days'),
+  ('10000000-0000-0000-0000-000000000006','50H-00006','phase1/test-6.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '46 days'),
+  ('10000000-0000-0000-0000-000000000007','50H-00007','phase1/test-7.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '46 days'),
+  ('10000000-0000-0000-0000-000000000008','50H-00008','phase1/test-8.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '46 days');
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
@@ -62,6 +65,14 @@ select public.replace_vehicle_intake_technicians(
 
 select public.replace_vehicle_intake_technicians(
   '10000000-0000-0000-0000-000000000005',
+  array['00000000-0000-0000-0000-000000000002'::uuid]
+);
+select public.replace_vehicle_intake_technicians(
+  '10000000-0000-0000-0000-000000000006',
+  array['00000000-0000-0000-0000-000000000002'::uuid]
+);
+select public.replace_vehicle_intake_technicians(
+  '10000000-0000-0000-0000-000000000007',
   array['00000000-0000-0000-0000-000000000002'::uuid]
 );
 
@@ -173,6 +184,11 @@ select public.admin_close_vehicle_intake(
   'Khách yêu cầu kết thúc hồ sơ trước khi hoàn tất toàn bộ công việc.'
 );
 
+select public.admin_close_vehicle_intake(
+  '10000000-0000-0000-0000-000000000008',
+  'Hồ sơ đóng ngoại lệ nhưng không có kỹ thuật viên được phân công.'
+);
+
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
 select public.update_vehicle_intake_technician_status(
   '10000000-0000-0000-0000-000000000002','completed',null
@@ -222,6 +238,10 @@ select public.update_vehicle_intake_technician_status('10000000-0000-0000-0000-0
 select public.update_vehicle_intake_technician_status('10000000-0000-0000-0000-000000000004','completed',null);
 select public.update_vehicle_intake_technician_status('10000000-0000-0000-0000-000000000005','in_progress',null);
 select public.update_vehicle_intake_technician_status('10000000-0000-0000-0000-000000000005','completed',null);
+select public.update_vehicle_intake_technician_status('10000000-0000-0000-0000-000000000006','in_progress',null);
+select public.update_vehicle_intake_technician_status('10000000-0000-0000-0000-000000000006','completed',null);
+select public.update_vehicle_intake_technician_status('10000000-0000-0000-0000-000000000007','in_progress',null);
+select public.update_vehicle_intake_technician_status('10000000-0000-0000-0000-000000000007','completed',null);
 
 do $$
 begin
@@ -242,7 +262,11 @@ set local role service_role;
 
 do $$
 declare
-  v_token uuid;
+  v_token5 uuid;
+  v_token6 uuid;
+  v_token7 uuid;
+  v_retry_token uuid;
+  v_retry_storage_removed_at timestamptz;
   v_claim record;
 begin
   for v_claim in
@@ -254,27 +278,105 @@ begin
     if v_claim.vehicle_intake_id = '10000000-0000-0000-0000-000000000004' then
       raise exception 'Cleanup claimed a vehicle younger than 45 days.';
     end if;
+    if v_claim.vehicle_intake_id = '10000000-0000-0000-0000-000000000008' then
+      raise exception 'Cleanup claimed a closed vehicle without any technician assignment.';
+    end if;
     if v_claim.vehicle_intake_id = '10000000-0000-0000-0000-000000000005' then
-      v_token := v_claim.claim_token;
+      v_token5 := v_claim.claim_token;
+    elsif v_claim.vehicle_intake_id = '10000000-0000-0000-0000-000000000006' then
+      v_token6 := v_claim.claim_token;
+    elsif v_claim.vehicle_intake_id = '10000000-0000-0000-0000-000000000007' then
+      v_token7 := v_claim.claim_token;
     end if;
   end loop;
 
-  if v_token is null then
-    raise exception 'Cleanup did not claim an eligible, completed vehicle older than 45 days.';
+  if v_token5 is null or v_token6 is null or v_token7 is null then
+    raise exception 'Cleanup did not claim all eligible, completed vehicles older than 45 days.';
+  end if;
+
+  -- Normal path: Storage removal was confirmed, then the Database row is deleted.
+  perform public.mark_vehicle_intake_storage_removed(
+    '10000000-0000-0000-0000-000000000005', v_token5
+  );
+  perform public.finalize_vehicle_intake_cleanup(
+    '10000000-0000-0000-0000-000000000005', v_token5
+  );
+
+  -- Simulate a Database finalization failure after Storage succeeded.
+  perform public.mark_vehicle_intake_storage_removed(
+    '10000000-0000-0000-0000-000000000006', v_token6
+  );
+  perform public.release_vehicle_intake_cleanup_claim(
+    '10000000-0000-0000-0000-000000000006', v_token6,
+    'Simulated Database failure after Storage removal.'
+  );
+
+  if not exists (
+    select 1 from public.vehicle_intakes
+    where id = '10000000-0000-0000-0000-000000000006'
+      and cleanup_claimed_at is null
+      and cleanup_claim_token is null
+      and cleanup_storage_removed_at is not null
+      and cleanup_last_error is not null
+  ) then
+    raise exception 'Failed finalization did not release the claim while preserving Storage completion.';
+  end if;
+
+  select claim_token, storage_removed_at
+    into v_retry_token, v_retry_storage_removed_at
+  from public.claim_expired_vehicle_intakes(now() - interval '45 days', 100)
+  where vehicle_intake_id = '10000000-0000-0000-0000-000000000006';
+
+  if v_retry_token is null or v_retry_storage_removed_at is null then
+    raise exception 'Retry did not recover a record whose Storage object was already removed.';
+  end if;
+
+  -- Storage is not removed twice; retry finalizes the Database deletion.
+  perform public.finalize_vehicle_intake_cleanup(
+    '10000000-0000-0000-0000-000000000006', v_retry_token
+  );
+
+  -- Simulate a Storage failure before the object was removed.
+  perform public.release_vehicle_intake_cleanup_claim(
+    '10000000-0000-0000-0000-000000000007', v_token7,
+    'Simulated Storage removal failure.'
+  );
+
+  if not exists (
+    select 1 from public.vehicle_intakes
+    where id = '10000000-0000-0000-0000-000000000007'
+      and cleanup_claimed_at is null
+      and cleanup_claim_token is null
+      and cleanup_storage_removed_at is null
+      and cleanup_last_error is not null
+  ) then
+    raise exception 'Storage failure did not release the claim for retry.';
+  end if;
+
+  select claim_token into v_retry_token
+  from public.claim_expired_vehicle_intakes(now() - interval '45 days', 100)
+  where vehicle_intake_id = '10000000-0000-0000-0000-000000000007';
+
+  if v_retry_token is null then
+    raise exception 'Retry did not reclaim a record after Storage failure.';
   end if;
 
   perform public.mark_vehicle_intake_storage_removed(
-    '10000000-0000-0000-0000-000000000005', v_token
+    '10000000-0000-0000-0000-000000000007', v_retry_token
   );
   perform public.finalize_vehicle_intake_cleanup(
-    '10000000-0000-0000-0000-000000000005', v_token
+    '10000000-0000-0000-0000-000000000007', v_retry_token
   );
 
   if exists (
     select 1 from public.vehicle_intakes
-    where id = '10000000-0000-0000-0000-000000000005'
+    where id in (
+      '10000000-0000-0000-0000-000000000005',
+      '10000000-0000-0000-0000-000000000006',
+      '10000000-0000-0000-0000-000000000007'
+    )
   ) then
-    raise exception 'Finalized cleanup did not remove the claimed database record.';
+    raise exception 'Retry/finalization left an eligible test record behind.';
   end if;
 end
 $$;
