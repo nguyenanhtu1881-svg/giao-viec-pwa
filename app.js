@@ -86,7 +86,7 @@ async function enterApp(user){
   show("staffSection",profile.role==="admin");
   show("technicianSection",profile.work_role==="technician");
   show("advisorSetupSection",profile.role==="admin");
-  show("intakeHistorySection",profile.role==="admin");
+  show("intakeHistorySection",profile.role==="admin"||profile.work_role==="intake");
   show("advisorSection",profile.work_role==="intake");
   if(profile.role==="admin"){await loadPositionSlots();await loadStaff();await loadAdvisorSetup();}
   if(profile.work_role==="technician") await loadTechVehicles();
