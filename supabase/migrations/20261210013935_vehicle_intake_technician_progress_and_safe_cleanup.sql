@@ -759,6 +759,16 @@ begin
     ) then
       alter publication supabase_realtime add table public.vehicle_intake_technician_events;
     end if;
+
+    -- The task board listens for status changes on the parent tasks table.
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'tasks'
+    ) then
+      alter publication supabase_realtime add table public.tasks;
+    end if;
   end if;
 end
 $$;
