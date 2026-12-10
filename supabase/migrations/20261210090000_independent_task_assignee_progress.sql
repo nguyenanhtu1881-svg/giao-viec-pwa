@@ -137,6 +137,8 @@ begin
     when v_assignee_count > 0 and v_done_count = v_assignee_count then 'done'
     when v_doing_count > 0 then 'doing'
     when v_paused_count > 0 then 'paused'
+    -- A partially completed multi-assignee task is no longer "todo".
+    when v_done_count > 0 then 'doing'
     else 'todo'
   end;
 
