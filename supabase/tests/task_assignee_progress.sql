@@ -119,4 +119,75 @@ end
 $$;
 
 reset role;
+
+
+-- Atomic task creation: the RPC creates the task and all assignee rows together.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
+do $
+declare
+  v_task_id uuid;
+  v_assignee_count integer;
+  v_failed boolean := false;
+begin
+  v_task_id := public.create_task_with_assignees(
+    'Kiểm thử giao việc nguyên tử',
+    'Tạo cùng lúc hai người thực hiện',
+    now() + interval '1 day',
+    'normal',
+    array[
+      '20000000-0000-0000-0000-000000000002'::uuid,
+      '20000000-0000-0000-0000-000000000003'::uuid
+    ]
+  );
+  select count(*) into v_assignee_count
+  from public.task_assignees where task_id = v_task_id;
+  if v_assignee_count <> 2 then
+    raise exception 'Atomic task creation did not create every assignee.';
+  end if;
+
+  begin
+    perform public.create_task_with_assignees(
+      'Không được tạo việc mồ côi',
+      null,
+      now() + interval '1 day',
+      'normal',
+      array[
+        '20000000-0000-0000-0000-000000000002'::uuid,
+        '20000000-0000-0000-0000-000000000099'::uuid
+      ]
+    );
+  exception when others then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'Task creation accepted a non-existent assignee.';
+  end if;
+  if exists (select 1 from public.tasks where title = 'Không được tạo việc mồ côi') then
+    raise exception 'A failed task creation left an orphan task.';
+  end if;
+end
+$;
+
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000004',true);
+do $
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.create_task_with_assignees(
+      'Nhân viên không được tự giao việc',
+      null,
+      now() + interval '1 day',
+      'normal',
+      array['20000000-0000-0000-0000-000000000002'::uuid]
+    );
+  exception when others then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'A non-admin created a task.';
+  end if;
+end
+$;
+reset role;
 rollback;
