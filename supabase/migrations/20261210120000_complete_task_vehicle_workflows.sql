@@ -473,3 +473,39 @@ begin
     alter publication supabase_realtime add table public.vehicle_intake_technician_events;
   end if;
 end $$;
+
+
+-- The existing scheduled request supplied only apikey. Include Authorization too,
+-- so Edge Functions with JWT verification enabled accept the scheduled request.
+do $schedule$
+declare
+  v_job_id bigint;
+begin
+  select jobid into v_job_id
+  from cron.job
+  where jobname='vehicle-intakes-retention'
+  limit 1;
+
+  if v_job_id is not null then
+    perform cron.unschedule(v_job_id);
+  end if;
+
+  perform cron.schedule(
+    'vehicle-intakes-retention',
+    '30 19 * * *',
+    $job$
+      select net.http_post(
+        url := 'https://xpxmxszuoiagvbmpuboc.supabase.co/functions/v1/cleanup-vehicle-intakes',
+        headers := jsonb_build_object(
+          'Content-Type', 'application/json',
+          'apikey', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhweG14c3p1b2lhZ3ZibXB1Ym9jIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE4NDY0NTcsImV4cCI6MjEwNzQyMjQ1N30.GcH5I89eP1SjPDwolDymd45I7qdPe1k2tyOzFtzA1YA',
+          'Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhweG14c3p1b2lhZ3ZibXB1Ym9jIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE4NDY0NTcsImV4cCI6MjEwNzQyMjQ1N30.GcH5I89eP1SjPDwolDymd45I7qdPe1k2tyOzFtzA1YA',
+          'x-intake-cleanup-token', (select decrypted_secret from vault.decrypted_secrets where name='vehicle_intake_cleanup_token')
+        ),
+        body := '{}'::jsonb,
+        timeout_milliseconds := 120000
+      );
+    $job$
+  );
+end
+$schedule$;
