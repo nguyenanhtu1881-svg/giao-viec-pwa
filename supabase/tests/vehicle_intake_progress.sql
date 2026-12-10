@@ -380,6 +380,20 @@ begin
   if has_function_privilege('anon','public.create_task_with_assignees(text,text,timestamptz,text,uuid[])','EXECUTE') then
     raise exception 'Anonymous users can execute the task creation RPC.';
   end if;
+  if has_function_privilege('anon','public.is_admin()','EXECUTE') then
+    raise exception 'Anonymous users can execute the SECURITY DEFINER RLS helper.';
+  end if;
+  if not has_function_privilege('authenticated','public.is_admin()','EXECUTE') then
+    raise exception 'Authenticated RLS policies lost access to the admin helper.';
+  end if;
+  if not exists (
+    select 1 from pg_proc p
+    where p.oid = 'public.is_admin()'::regprocedure
+      and p.prosecdef
+      and p.proconfig @> array['search_path=""']
+  ) then
+    raise exception 'The admin helper is not SECURITY DEFINER with an empty search_path.';
+  end if;
 end
 $$;
 
@@ -509,4 +523,5 @@ $$;
 
 reset role;
 rollback;
+
 

@@ -72,6 +72,27 @@ $$;
 create index if not exists task_assignees_employee_status_idx
   on public.task_assignees (employee_id, status, task_id);
 
+-- Keep the RLS helper callable by signed-in app users while removing anonymous
+-- execution and avoiding name resolution through an exposed schema.
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select exists (
+    select 1
+    from public.profiles p
+    where p.id = (select auth.uid())
+      and p.role = 'admin'
+      and p.active = true
+  );
+$function$;
+
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated, service_role;
+
 -- Client roles may create legacy assignments during a staggered PWA cache
 -- update, but cannot directly change or remove individual progress.
 revoke update, delete on table public.task_assignees from public, anon, authenticated;
@@ -266,4 +287,5 @@ revoke all on function public.update_task_status(uuid, text, text) from public, 
 grant execute on function public.update_task_status(uuid, text, text) to authenticated;
 
 commit;
+
 
