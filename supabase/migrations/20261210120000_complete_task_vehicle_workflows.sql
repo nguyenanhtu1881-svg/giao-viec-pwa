@@ -55,15 +55,15 @@ begin
   if p_employee_ids is null or cardinality(p_employee_ids)=0 then
     raise exception 'Vui lòng chọn ít nhất một nhân viên.';
   end if;
-  select count(distinct x), min(x::text)::uuid
+  select count(distinct e.employee_id), min(e.employee_id::text)::uuid
     into v_employee_count, v_primary
-  from unnest(p_employee_ids) as x;
+  from unnest(p_employee_ids) as e(employee_id);
   if v_employee_count <> cardinality(p_employee_ids) then
     raise exception 'Danh sách nhân viên bị trùng.';
   end if;
   if exists (
-    select 1 from unnest(p_employee_ids) x
-    left join public.profiles p on p.id=x
+    select 1 from unnest(p_employee_ids) as e(employee_id)
+    left join public.profiles p on p.id=e.employee_id
     where p.id is null or p.active is not true or p.role <> 'employee'
   ) then
     raise exception 'Danh sách có tài khoản không hoạt động hoặc không phải nhân viên.';
@@ -74,7 +74,7 @@ begin
   returning id into v_task_id;
 
   insert into public.task_assignees(task_id,employee_id,status)
-  select v_task_id,x,'todo' from unnest(p_employee_ids) x;
+  select v_task_id,e.employee_id,'todo' from unnest(p_employee_ids) as e(employee_id);
 
   return v_task_id;
 end;
@@ -231,11 +231,11 @@ begin
     raise exception 'Không tìm thấy hồ sơ hoặc hồ sơ đã đóng.';
   end if;
   if coalesce(cardinality(p_technician_ids),0) <> (
-    select count(distinct x) from unnest(coalesce(p_technician_ids,'{}'::uuid[])) x
+    select count(distinct e.technician_id) from unnest(coalesce(p_technician_ids,'{}'::uuid[])) as e(technician_id)
   ) then raise exception 'Danh sách kỹ thuật viên bị trùng.'; end if;
   if exists (
-    select 1 from unnest(coalesce(p_technician_ids,'{}'::uuid[])) x
-    left join public.profiles p on p.id=x
+    select 1 from unnest(coalesce(p_technician_ids,'{}'::uuid[])) as e(technician_id)
+    left join public.profiles p on p.id=e.technician_id
     where p.id is null or p.active is not true or p.role<>'employee' or p.work_role<>'technician'
   ) then raise exception 'Chỉ được phân công kỹ thuật viên đang hoạt động.'; end if;
 
