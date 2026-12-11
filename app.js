@@ -354,9 +354,30 @@ async function loadStaff(){
     const id=button.dataset.saveStaff;
     const changes={active:host.querySelector('[data-active="'+id+'"]').value==="true",role:host.querySelector('[data-role="'+id+'"]').value,work_role:host.querySelector('[data-work-role="'+id+'"]').value};
     button.disabled=true;button.textContent="Đang lưu...";
-    const {error}=await supabaseClient.from("profiles").update(changes).eq("id",id);
-    if(error){msg("staffMessage","Không lưu được. Tài khoản này có thể cần quyền quản lý chính hoặc bị khóa bởi quy tắc bảo vệ Admin.");button.disabled=false;button.textContent="Lưu thay đổi";return}
-    toast("Đã cập nhật hồ sơ.");await loadStaff();await loadAdvisorSetup();await loadEmployees();
+    try{
+      const {data:current,error:readError}=await supabaseClient.from("profiles")
+        .select("id,role,active,work_role").eq("id",id).maybeSingle();
+      if(readError||!current)throw new Error("Không đọc được hồ sơ hiện tại. Vui lòng tải lại danh sách.");
+      const isLeavingTechnician=current.role==="employee"&&current.work_role==="technician"
+        &&(!changes.active||changes.role!=="employee"||changes.work_role!=="technician");
+      if(isLeavingTechnician){
+        const {count,error:assignmentError}=await supabaseClient.from("vehicle_intake_technicians")
+          .select("vehicle_intake_id",{count:"exact",head:true})
+          .eq("technician_id",id).is("unassigned_at",null)
+          .in("status",["assigned","in_progress","paused"]);
+        if(assignmentError)throw new Error("Không thể kiểm tra xe đang giao cho kỹ thuật viên. Chưa thay đổi tài khoản.");
+        if(count>0)throw new Error("Nhân viên đang có "+count+" phân công xe chưa hoàn thành. Hãy hoàn tất hoặc gỡ các phân công trước khi khóa tài khoản hoặc đổi vai trò.");
+      }
+      const {error}=await supabaseClient.from("profiles").update(changes).eq("id",id);
+      if(error)throw new Error("Không lưu được. Tài khoản này có thể cần quyền quản lý chính hoặc bị khóa bởi quy tắc bảo vệ Admin.");
+      toast("Đã cập nhật hồ sơ.");
+      await loadStaff();await loadAdvisorSetup();await loadEmployees();
+    }catch(error){
+      console.error("Staff update failed",error);
+      msg("staffMessage",error?.message||"Có lỗi khi cập nhật hồ sơ. Vui lòng thử lại.");
+    }finally{
+      button.disabled=false;button.textContent="Lưu thay đổi";
+    }
   }));
 }
 async function loadTechVehicles(){
