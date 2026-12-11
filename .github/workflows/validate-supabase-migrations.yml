@@ -61,6 +61,8 @@ jobs:
         run: deno check supabase/functions/cleanup-vehicle-intakes/index.ts
       - name: Check web push Edge Function
         run: deno check supabase/functions/push-notifications/index.ts
+      - name: Test web push subscription validation
+        run: deno test supabase/functions/push-notifications/validation_test.ts
 
   clean-database-rebuild:
     runs-on: ubuntu-latest
