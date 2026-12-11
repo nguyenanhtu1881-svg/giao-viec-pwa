@@ -589,6 +589,55 @@ begin
 end
 $$;
 
+
+-- A task created by an older client may have tasks.assignee_id but no
+-- task_assignees row. Admin recovery must preserve its shared progress state.
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+do $
+declare
+  v_legacy_task_id uuid;
+  v_status text;
+begin
+  insert into public.tasks (
+    title, notes, status, pause_reason, due_at, priority, assignee_id, created_by
+  ) values (
+    'Phase 1 legacy task recovery',
+    'Regression coverage for tasks without an assignment row.',
+    'paused',
+    'Chờ phụ tùng',
+    now() + interval '1 day',
+    'normal',
+    '00000000-0000-0000-0000-000000000002',
+    auth.uid()
+  ) returning id into v_legacy_task_id;
+
+  if exists (
+    select 1 from public.task_assignees where task_id = v_legacy_task_id
+  ) then
+    raise exception 'Legacy task fixture unexpectedly received an assignment row.';
+  end if;
+
+  insert into public.task_assignees (
+    task_id, employee_id, status, pause_reason, started_at
+  ) values (
+    v_legacy_task_id,
+    '00000000-0000-0000-0000-000000000002',
+    'paused',
+    'Chờ phụ tùng',
+    now()
+  );
+
+  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+  perform public.update_task_status(v_legacy_task_id,'done',null);
+
+  select status into v_status
+  from public.tasks where id = v_legacy_task_id;
+  if v_status <> 'done' then
+    raise exception 'Recovered legacy task did not continue through individual progress.';
+  end if;
+end
+$;
+
 reset role;
 rollback;
 
