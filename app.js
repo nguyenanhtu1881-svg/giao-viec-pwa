@@ -759,7 +759,7 @@ async function loadIntakes(){
       const warning=selected.length
         ? "Các kỹ thuật viên bị gỡ sẽ không thể tiếp tục cập nhật hồ sơ này. Nếu phân công lại sau đó, tiến độ hiện tại của họ sẽ được đặt lại; lịch sử sự kiện vẫn được giữ."
         : "Bạn đang gỡ toàn bộ kỹ thuật viên khỏi hồ sơ. Hồ sơ sẽ không tự hoàn thành và không đủ điều kiện dọn dữ liệu cho đến khi có phân công hoàn tất.";
-      if(!window.confirm("Xác nhận gỡ "+removed.length+" kỹ thuật viên: "+names+"?\\n\\n"+warning))return;
+      if(!window.confirm("Xác nhận gỡ "+removed.length+" kỹ thuật viên: "+names+"?\n\n"+warning))return;
     }
     btn.disabled=true;
     try{
