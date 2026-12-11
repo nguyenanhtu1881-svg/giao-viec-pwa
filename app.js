@@ -24,7 +24,29 @@ async function init(){
   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
   const {data:{session}}=await supabaseClient.auth.getSession();
   if(session) await enterApp(session.user);
-  supabaseClient.auth.onAuthStateChange(async (_event,session)=>{if(session && !currentUser) await enterApp(session.user); else if(!session){currentUser=null;profile=null;if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);taskAssignmentChannel=null;if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);vehicleIntakeChannel=null;show("appView",false);show("authView",true);show("logoutBtn",false)}});
+  // Supabase invokes this callback while holding its auth lock. Defer profile
+  // queries until after the callback returns to avoid an auth-lock deadlock.
+  supabaseClient.auth.onAuthStateChange((_event,session)=>{
+    if(session&&!currentUser){
+      const userId=session.user.id;
+      setTimeout(async()=>{
+        try{
+          const {data:{session:latestSession}}=await supabaseClient.auth.getSession();
+          if(latestSession?.user?.id===userId&&!currentUser)await enterApp(latestSession.user);
+        }catch(error){
+          console.error("Could not initialize the signed-in session",error);
+          msg("authMessage","Không thể tải phiên đăng nhập. Vui lòng thử đăng nhập lại.");
+        }
+      },0);
+    }else if(!session){
+      currentUser=null;profile=null;
+      if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);
+      taskAssignmentChannel=null;
+      if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
+      vehicleIntakeChannel=null;
+      show("appView",false);show("authView",true);show("logoutBtn",false);
+    }
+  });
 }
 $("signupForm").addEventListener("submit", async e => {
   e.preventDefault();
