@@ -55,6 +55,33 @@ Deno.serve(async (request) => {
     }
   }
 
+  if (body.action === "register-subscription") {
+    const subscription = body.subscription;
+    if (!subscription || typeof subscription !== "object" || Array.isArray(subscription)) {
+      return json({ error: "Invalid push subscription" }, 400);
+    }
+    const value = subscription as Record<string, unknown>;
+    const keys = value.keys as Record<string, unknown> | undefined;
+    if (
+      typeof value.endpoint !== "string" ||
+      !value.endpoint.startsWith("https://") ||
+      typeof keys?.p256dh !== "string" ||
+      typeof keys?.auth !== "string"
+    ) {
+      return json({ error: "Invalid push subscription" }, 400);
+    }
+    const { error } = await admin.from("push_subscriptions").upsert({
+      endpoint: value.endpoint,
+      profile_id: user.id,
+      subscription: value,
+    }, { onConflict: "endpoint" });
+    if (error) {
+      console.error("Push subscription registration failed", error);
+      return json({ error: "Could not register push subscription" }, 500);
+    }
+    return json({ registered: true });
+  }
+
   if (profile.role !== "admin") return json({ error: "Admin access required" }, 403);
   let recipientIds: string[] = [];
   let title = "Giao Việc";
