@@ -645,6 +645,7 @@ $("intakeForm").addEventListener("submit",async e=>{
   if(!/^\d{2}[A-Z]{1,2}-?\d{4,5}$/.test(plate)){msg("intakeMessage","Kiểm tra định dạng biển số, ví dụ 50H-00123.");return}
 
   submitButton.disabled=true;
+  let uploadedPath=null;
   try{
     // Re-check the station mapping before uploading so a reassignment made
     // while this advisor was signed in does not create an orphaned image.
@@ -667,6 +668,7 @@ $("intakeForm").addEventListener("submit",async e=>{
     const path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
     const {error:uploadError}=await supabaseClient.storage.from("vehicle-intakes").upload(path,file,{contentType:file.type,upsert:false});
     if(uploadError){msg("intakeMessage","Tải ảnh thất bại: "+uploadError.message);return}
+    uploadedPath=path;
     const record={plate_number:plate,customer_name:$("intakeCustomer").value.trim()||null,vehicle_model:$("intakeModel").value.trim()||null,chassis_number:$("intakeChassis").value.trim()||null,document_type:$("intakeDocumentType").value,image_path:path,station_no:stationNo,received_by:currentUser.id,ocr_text:lastOcrText.trim()||null,admin_notes:$("intakeNotes").value.trim()||null};
     const {error}=await supabaseClient.from("vehicle_intakes").insert(record).select("id").single();
     if(error){
@@ -678,10 +680,39 @@ $("intakeForm").addEventListener("submit",async e=>{
       return;
     }
 
+    uploadedPath=null;
     form.reset();lastOcrText="";toast("Đã lưu tiếp nhận xe.");msg("intakeMessage","Đã lưu hồ sơ.",false);await loadIntakes();
   }catch(error){
-    console.error(error);
-    msg("intakeMessage","Có lỗi khi lưu hồ sơ. Vui lòng thử lại.");
+    console.error("Vehicle intake submission failed",error);
+    if(uploadedPath){
+      // A network failure can occur after the database accepted the insert.
+      // Check by the unique image path before deciding whether it is safe to remove the uploaded file.
+      try{
+        const {data:existing,error:checkError}=await supabaseClient.from("vehicle_intakes")
+          .select("id").eq("image_path",uploadedPath).maybeSingle();
+        if(checkError){
+          console.error("Could not verify intake after network failure; preserving image",checkError);
+          msg("intakeMessage","Chưa xác minh được hồ sơ đã lưu hay chưa. Ảnh được giữ nguyên để tránh mất dữ liệu; vui lòng tải lại lịch sử hoặc báo quản lý kiểm tra trước khi gửi lại.");
+          return;
+        }
+        if(existing){
+          uploadedPath=null;
+          form.reset();lastOcrText="";
+          toast("Hồ sơ đã được lưu.");
+          msg("intakeMessage","Hồ sơ đã được lưu thành công.",false);
+          await loadIntakes();
+          return;
+        }
+        const {error:cleanupError}=await supabaseClient.storage.from("vehicle-intakes").remove([uploadedPath]);
+        uploadedPath=null;
+        if(cleanupError)console.error("Could not remove orphan intake image",cleanupError);
+      }catch(cleanupError){
+        console.error("Could not reconcile uploaded intake image",cleanupError);
+        msg("intakeMessage","Không xác minh được kết quả lưu hồ sơ. Ảnh tạm được giữ lại để tránh mất dữ liệu; vui lòng báo quản lý kiểm tra.");
+        return;
+      }
+    }
+    msg("intakeMessage","Có lỗi khi lưu hồ sơ. Vui lòng kiểm tra lịch sử trước khi gửi lại.");
   }finally{
     // Keep the entire intake form locked if the station mapping was revoked.
     submitButton.disabled=!stationNo;
