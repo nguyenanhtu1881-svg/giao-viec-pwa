@@ -19,6 +19,7 @@ async function createIntakeImageUrls(rows){
   }));
 }
 let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], taskHistory = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", taskAssignmentChannel = null, vehicleIntakeChannel = null, taskLoadSequence = 0, intakeLoadSequence = 0, techVehicleLoadSequence = 0;
+const vehicleProgressUpdates = new Set();
 
 const statusText = {todo:"Chưa làm", doing:"Đang làm", paused:"Tạm dừng", done:"Hoàn thành"};
 function currentTaskAssignment(task){return (task.assignments||[]).find(a=>a.employee_id===currentUser?.id)}
@@ -498,12 +499,13 @@ async function loadTechVehicles(){
     const assignment=(r.assignments||[]).find(a=>a.technician_id===currentUser.id);
     const status=assignment?.status||"assigned";
     let actions="";
+    const progressBusy=vehicleProgressUpdates.has(r.id);
     if(r.status==="closed"&&r.admin_closed_at&&status!=="completed"){
-      actions='<button class="btn btn-primary" type="button" data-intake-progress="'+r.id+'" data-progress-status="completed">Xác nhận hoàn thành</button>';
+      actions='<button class="btn btn-primary" type="button" data-intake-progress="'+r.id+'" data-progress-status="completed" '+(progressBusy?"disabled":"")+(progressBusy?' aria-busy="true"':'')+'>Xác nhận hoàn thành</button>';
     }else if(r.status!=="closed"){
-      if(status==="assigned")actions='<button class="btn btn-primary" type="button" data-intake-progress="'+r.id+'" data-progress-status="in_progress">Bắt đầu làm</button>';
-      if(status==="in_progress")actions='<button class="btn btn-light" type="button" data-intake-progress="'+r.id+'" data-progress-status="paused">Tạm dừng</button><button class="btn btn-primary" type="button" data-intake-progress="'+r.id+'" data-progress-status="completed">Hoàn thành</button>';
-      if(status==="paused")actions='<button class="btn btn-light" type="button" data-intake-progress="'+r.id+'" data-progress-status="in_progress">Tiếp tục</button><button class="btn btn-primary" type="button" data-intake-progress="'+r.id+'" data-progress-status="completed">Hoàn thành</button>';
+      if(status==="assigned")actions='<button class="btn btn-primary" type="button" data-intake-progress="'+r.id+'" data-progress-status="in_progress" '+(progressBusy?"disabled":"")+(progressBusy?' aria-busy="true"':'')+'>Bắt đầu làm</button>';
+      if(status==="in_progress")actions='<button class="btn btn-light" type="button" data-intake-progress="'+r.id+'" data-progress-status="paused" '+(progressBusy?"disabled":"")+(progressBusy?' aria-busy="true"':'')+'>Tạm dừng</button><button class="btn btn-primary" type="button" data-intake-progress="'+r.id+'" data-progress-status="completed" '+(progressBusy?"disabled":"")+(progressBusy?' aria-busy="true"':'')+'>Hoàn thành</button>';
+      if(status==="paused")actions='<button class="btn btn-light" type="button" data-intake-progress="'+r.id+'" data-progress-status="in_progress" '+(progressBusy?"disabled":"")+(progressBusy?' aria-busy="true"':'')+'>Tiếp tục</button><button class="btn btn-primary" type="button" data-intake-progress="'+r.id+'" data-progress-status="completed" '+(progressBusy?"disabled":"")+(progressBusy?' aria-busy="true"':'')+'>Hoàn thành</button>';
     }
     const intakeLabel=r.status==="closed"?(r.admin_closed_at?"Đóng bởi Admin":"Đã hoàn thành"):r.status==="assigned"?"Đã phân công":"Mới tiếp nhận";
     return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(r.plate_number||"Chưa có biển số")+'</div><span class="pill '+esc(r.status)+'">'+esc(intakeLabel)+'</span></div>'+
@@ -523,12 +525,19 @@ async function loadTechVehicles(){
 }
 
 async function updateVehicleTechnicianStatus(intakeId,status,control=null){
+  if(vehicleProgressUpdates.has(intakeId))return;
   let pauseReason=null;
   if(status==="paused"){
     pauseReason=window.prompt("Nhập lý do tạm dừng:");
     if(!pauseReason?.trim()){toast("Cần ghi lý do để tạm dừng.");return}
   }
-  if(control)control.disabled=true;
+  vehicleProgressUpdates.add(intakeId);
+  const disableIntakeControls=disabled=>{
+    document.querySelectorAll("[data-intake-progress]").forEach(button=>{
+      if(button.dataset.intakeProgress===intakeId)button.disabled=disabled;
+    });
+  };
+  disableIntakeControls(true);
   try{
     const {error}=await supabaseClient.rpc("update_vehicle_intake_technician_status",{
       p_vehicle_intake_id:intakeId,
@@ -537,12 +546,13 @@ async function updateVehicleTechnicianStatus(intakeId,status,control=null){
     });
     if(error){toast(error.message||"Chưa cập nhật được tiến độ xe.");console.error(error);return}
     toast("Đã cập nhật tiến độ xe.");
-    await loadTechVehicles();
   }catch(error){
     console.error(error);
     toast("Mất kết nối khi cập nhật tiến độ xe. Vui lòng tải lại.");
   }finally{
+    vehicleProgressUpdates.delete(intakeId);
     if(control)control.disabled=false;
+    await loadTechVehicles();
   }
 }
 
