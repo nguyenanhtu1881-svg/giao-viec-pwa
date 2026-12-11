@@ -82,7 +82,7 @@ $("signupForm").addEventListener("submit", async e => {
     msg("signupMessage","Đăng ký chưa thành công: "+(error?.message||"Lỗi kết nối. Vui lòng thử lại."));
   }finally{button.disabled=false}
 });
-$("loginForm").addEventListener$("loginForm").addEventListener("submit",async e=>{
+$("loginForm").addEventListener("submit",async e=>{
   e.preventDefault();if(!supabaseClient)return;
   const form=$("loginForm"),button=form.querySelector('button[type="submit"]');
   button.disabled=true;msg("authMessage","Đang đăng nhập...",false);
@@ -94,7 +94,7 @@ $("loginForm").addEventListener$("loginForm").addEventListener("submit",async e=
     msg("authMessage","Không đăng nhập được: "+(error?.message||"Lỗi kết nối. Vui lòng thử lại."));
   }finally{button.disabled=false}
 });
-async function removeCurrentPushSubscriptionasync function removeCurrentPushSubscription(userId){
+async function removeCurrentPushSubscription(userId){
   if(!userId||!("serviceWorker" in navigator)||!("PushManager" in window))return;
   try{
     const registration=await navigator.serviceWorker.ready;
