@@ -18,7 +18,7 @@ async function createIntakeImageUrls(rows){
     }
   }));
 }
-let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], taskHistory = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", taskAssignmentChannel = null, vehicleIntakeChannel = null, intakeLoadSequence = 0, techVehicleLoadSequence = 0;
+let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], taskHistory = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", taskAssignmentChannel = null, vehicleIntakeChannel = null, taskLoadSequence = 0, intakeLoadSequence = 0, techVehicleLoadSequence = 0;
 
 const statusText = {todo:"Chưa làm", doing:"Đang làm", paused:"Tạm dừng", done:"Hoàn thành"};
 function currentTaskAssignment(task){return (task.assignments||[]).find(a=>a.employee_id===currentUser?.id)}
@@ -157,27 +157,41 @@ async function loadEmployees(){
   $("assignee").innerHTML='<option value="">Chọn nhân viên</option>'+employees.map(x=>`<option value="${x.id}">${esc(x.full_name||x.email||"Nhân viên")}</option>`).join("");
 }
 async function loadTasks(){
+  if(!profile||!currentUser)return;
+  const loadSequence=++taskLoadSequence,userId=currentUser.id;
   $("taskList").innerHTML='<div class="empty">Đang tải công việc...</div>';
-  // Admins must also see legacy tasks that predate the per-assignee table.
-  // Employees keep the inner join so only their own assigned tasks are returned.
-  const assignmentRelation=profile.role==="admin"
-    ? "assignments:task_assignees(employee_id,status,pause_reason,started_at,completed_at,profile:profiles!task_assignees_employee_id_fkey(full_name,email))"
-    : "assignments:task_assignees!inner(employee_id,status,pause_reason,started_at,completed_at,profile:profiles!task_assignees_employee_id_fkey(full_name,email))";
-  let q=supabaseClient.from("tasks").select("id,title,notes,status,pause_reason,due_at,priority,created_at,updated_at,assignee_id,created_by,assignee:profiles!tasks_assignee_id_fkey(full_name,email),"+assignmentRelation+",creator:profiles!tasks_created_by_fkey(full_name)").order("due_at",{ascending:true});
-  if(profile.role!=="admin")q=q.eq("assignments.employee_id",currentUser.id);
-  const {data,error}=await q;
-  if(error){$("taskList").innerHTML='<div class="empty">Không tải được dữ liệu. Kiểm tra cấu hình cơ sở dữ liệu.</div>';console.error(error);return}
-  tasks=data||[];
-  if(tasks.length){
-    let historyQuery=supabaseClient.from("task_status_history")
-      .select("task_id,changed_by,new_status,reason,changed_at,employee:profiles!task_status_history_changed_by_fkey(full_name,email)")
-      .in("task_id",tasks.map(task=>task.id)).order("changed_at",{ascending:false});
-    if(profile.role!=="admin")historyQuery=historyQuery.eq("changed_by",currentUser.id);
-    const {data:history,error:historyError}=await historyQuery;
-    taskHistory=historyError?[]:(history||[]);
-    if(historyError)console.warn("Task history unavailable",historyError);
-  }else taskHistory=[];
-  renderTasks();
+  try{
+    // Admins must also see legacy tasks that predate the per-assignee table.
+    // Employees keep the inner join so only their own assigned tasks are returned.
+    const assignmentRelation=profile.role==="admin"
+      ? "assignments:task_assignees(employee_id,status,pause_reason,started_at,completed_at,profile:profiles!task_assignees_employee_id_fkey(full_name,email))"
+      : "assignments:task_assignees!inner(employee_id,status,pause_reason,started_at,completed_at,profile:profiles!task_assignees_employee_id_fkey(full_name,email))";
+    let q=supabaseClient.from("tasks").select("id,title,notes,status,pause_reason,due_at,priority,created_at,updated_at,assignee_id,created_by,assignee:profiles!tasks_assignee_id_fkey(full_name,email),"+assignmentRelation+",creator:profiles!tasks_created_by_fkey(full_name)").order("due_at",{ascending:true});
+    if(profile.role!=="admin")q=q.eq("assignments.employee_id",userId);
+    const {data,error}=await q;
+    if(loadSequence!==taskLoadSequence||currentUser?.id!==userId)return;
+    if(error)throw error;
+    const nextTasks=data||[];
+    let nextHistory=[];
+    if(nextTasks.length){
+      let historyQuery=supabaseClient.from("task_status_history")
+        .select("task_id,changed_by,new_status,reason,changed_at,employee:profiles!task_status_history_changed_by_fkey(full_name,email)")
+        .in("task_id",nextTasks.map(task=>task.id)).order("changed_at",{ascending:false});
+      if(profile.role!=="admin")historyQuery=historyQuery.eq("changed_by",userId);
+      const {data:history,error:historyError}=await historyQuery;
+      if(loadSequence!==taskLoadSequence||currentUser?.id!==userId)return;
+      nextHistory=historyError?[]:(history||[]);
+      if(historyError)console.warn("Task history unavailable",historyError);
+    }
+    if(loadSequence!==taskLoadSequence||currentUser?.id!==userId)return;
+    tasks=nextTasks;
+    taskHistory=nextHistory;
+    renderTasks();
+  }catch(error){
+    if(loadSequence!==taskLoadSequence||currentUser?.id!==userId)return;
+    console.error("Task list load failed",error);
+    $("taskList").innerHTML='<div class="empty">Không tải được công việc do lỗi kết nối hoặc quyền truy cập. Vui lòng thử tải lại.</div>';
+  }
 }
 function renderTasks(){
   const todo=tasks.filter(t=>taskStatusForViewer(t)==="todo").length,doing=tasks.filter(t=>taskStatusForViewer(t)==="doing").length,late=tasks.filter(isLate).length;
