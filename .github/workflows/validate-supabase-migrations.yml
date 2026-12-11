@@ -122,7 +122,7 @@ jobs:
                   else:
                       section[setting] = f"{key} = {value}"
               lines[db_start + 1:db_end] = section
-          path.write_text("\\n".join(lines) + "\\n")
+          path.write_text("\n".join(lines) + "\n")
           PY
           rm -f supabase/config.jsonc.bak supabase/config.json.bak
 
