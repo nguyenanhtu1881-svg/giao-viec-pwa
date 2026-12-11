@@ -6,6 +6,18 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("DAN_") && !SUPABASE_ANON_KEY.includes("DAN_");
 const $ = (id) => document.getElementById(id);
 function base64UrlToUint8Array(value){const pad="=".repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...raw].map(x=>x.charCodeAt(0)))}
+async function createIntakeImageUrls(rows){
+  return Promise.all(rows.map(async row=>{
+    try{
+      const {data,error}=await supabaseClient.storage.from("vehicle-intakes").createSignedUrl(row.image_path,600);
+      if(error){console.warn("Vehicle intake image unavailable",row.id,error);return null}
+      return data?.signedUrl||null;
+    }catch(error){
+      console.warn("Could not load vehicle intake image URL",row.id,error);
+      return null;
+    }
+  }));
+}
 let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], taskHistory = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", taskAssignmentChannel = null, vehicleIntakeChannel = null, intakeLoadSequence = 0, techVehicleLoadSequence = 0;
 
 const statusText = {todo:"Chưa làm", doing:"Đang làm", paused:"Tạm dừng", done:"Hoàn thành"};
@@ -456,7 +468,7 @@ async function loadTechVehicles(){
   if(loadSequence!==techVehicleLoadSequence)return;
   if(error){host.innerHTML='<div class="empty">Không tải được danh sách xe được giao.</div>';console.error(error);return}
   if(!data?.length){host.innerHTML='<div class="empty">Chưa có xe nào được phân công.</div>';return}
-  const signed=await Promise.all(data.map(row=>supabaseClient.storage.from("vehicle-intakes").createSignedUrl(row.image_path,600)));
+  const signed=await createIntakeImageUrls(data);
   if(loadSequence!==techVehicleLoadSequence)return;
   const labels={assigned:"Chờ bắt đầu",in_progress:"Đang làm",paused:"Tạm dừng",completed:"Hoàn thành"};
   host.innerHTML=data.map((r,i)=>{
@@ -476,7 +488,7 @@ async function loadTechVehicles(){
       '<div class="task-meta"><span>'+esc(r.customer_name||"")+'</span><span>'+esc(r.vehicle_model||"")+'</span></div>'+
       (status==="paused"&&assignment?.pause_reason?'<div class="task-notes"><strong>Lý do tạm dừng:</strong> '+esc(assignment.pause_reason)+'</div>':"")+
       (r.admin_closed_at&&r.admin_close_reason?'<div class="task-notes"><strong>Ghi chú đóng hồ sơ:</strong> '+esc(r.admin_close_reason)+'</div>':"")+
-      (signed[i].data?.signedUrl?'<a href="'+esc(signed[i].data.signedUrl)+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':"")+
+      (signed[i]?'<a href="'+esc(signed[i])+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':'<small>Ảnh tạm thời không khả dụng.</small>')+
       (actions?'<div class="task-actions">'+actions+'</div>':"")+'</article>';
   }).join("");
   host.querySelectorAll("[data-intake-progress]").forEach(button=>button.addEventListener("click",()=>updateVehicleTechnicianStatus(button.dataset.intakeProgress,button.dataset.progressStatus,button)));
@@ -718,7 +730,7 @@ async function loadIntakes(){
   const eventsByIntake={};
   (events.data||[]).forEach(ev=>(eventsByIntake[ev.vehicle_intake_id]??=[]).push(ev));
 
-  const signed=await Promise.all(data.map(row=>supabaseClient.storage.from("vehicle-intakes").createSignedUrl(row.image_path,600)));
+  const signed=await createIntakeImageUrls(data);
   if(loadSequence!==intakeLoadSequence)return;
   const statusLabels={assigned:"Chờ bắt đầu",in_progress:"Đang làm",paused:"Tạm dừng",completed:"Hoàn thành",cancelled:"Đã gỡ"};
   const eventLabels={assigned:"Phân công",unassigned:"Gỡ phân công",started:"Bắt đầu",paused:"Tạm dừng",resumed:"Tiếp tục",completed:"Hoàn thành",admin_closed:"Admin đóng ngoại lệ"};
@@ -750,7 +762,7 @@ async function loadIntakes(){
     return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(r.plate_number||"Chưa có biển số")+'</div><span class="pill '+esc(r.status)+'">'+esc(intakeLabel)+'</span></div>'+
       '<div class="task-meta"><span>Vị trí '+r.station_no+'</span><span>'+esc(fmtDate(r.received_at))+'</span><span>'+esc(r.document_type==="quotation"?"Báo giá":"Phiếu kiểm tra")+'</span></div>'+
       '<div class="task-meta"><span>'+esc(r.customer_name||"")+'</span><span>'+esc(r.vehicle_model||"")+'</span></div>'+
-      (signed[i].data?.signedUrl?'<a href="'+esc(signed[i].data.signedUrl)+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':"")+
+      (signed[i]?'<a href="'+esc(signed[i])+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':'<small>Ảnh tạm thời không khả dụng.</small>')+
       '<div class="task-meta">Tiến độ kỹ thuật viên: '+techLine+'</div>'+
       (isAdmin&&r.admin_close_reason?'<div class="task-notes"><strong>Lý do Admin đóng:</strong> '+esc(r.admin_close_reason)+'</div>':"")+
       history+adminControls+'</article>';
