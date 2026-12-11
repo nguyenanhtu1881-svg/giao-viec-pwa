@@ -401,14 +401,52 @@ async function loadAdvisorSetup(){
 $("stationForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const employeeId=$("stationEmployee").value, station=Number($("stationNumber").value);
+  if(!employeeId || !Number.isInteger(station) || station<1 || station>4){
+    msg("stationMessage","Vui lòng chọn nhân viên và vị trí từ 1 đến 4.");return;
+  }
   msg("stationMessage","Đang lưu phân công...",false);
-  const old=await supabaseClient.from("intake_station_users").delete().eq("profile_id",employeeId);
-  if(old.error){msg("stationMessage","Không cập nhật được vị trí cũ. Cần tài khoản quản lý chính.");return}
-  const {error}=await supabaseClient.from("intake_station_users").upsert({profile_id:employeeId,station_no:station},{onConflict:"station_no"});
-  if(error){msg("stationMessage","Không lưu được. Cần tài khoản quản lý chính và vị trí có thể đang được sử dụng.");return}
+
+  // Keep the previous assignment and role so a failed change can be rolled back.
+  const [{data:previousStation,error:stationReadError},{data:previousProfile,error:profileReadError}]=await Promise.all([
+    supabaseClient.from("intake_station_users").select("profile_id,station_no").eq("profile_id",employeeId).maybeSingle(),
+    supabaseClient.from("profiles").select("work_role").eq("id",employeeId).maybeSingle()
+  ]);
+  if(stationReadError || profileReadError || !previousProfile){
+    msg("stationMessage","Không đọc được thông tin hiện tại. Chưa thay đổi phân công.");return;
+  }
+  const restorePreviousStation=async()=>{
+    if(previousStation){
+      const {error}=await supabaseClient.from("intake_station_users").upsert(previousStation,{onConflict:"profile_id"});
+      if(error) console.error("Không khôi phục được vị trí tiếp nhận trước đó:",error);
+      return !error;
+    }
+    return true;
+  };
+
+  const {error:removeError}=await supabaseClient.from("intake_station_users").delete().eq("profile_id",employeeId);
+  if(removeError){msg("stationMessage","Không thể gỡ vị trí cũ. Chưa thay đổi phân công.");return;}
+
+  const {error:assignError}=await supabaseClient.from("intake_station_users").insert({profile_id:employeeId,station_no:station});
+  if(assignError){
+    const restored=await restorePreviousStation();
+    msg("stationMessage",restored
+      ?"Không lưu được vị trí mới (có thể vị trí đang được sử dụng). Phân công cũ đã được giữ nguyên."
+      :"Không lưu được vị trí mới và khôi phục tự động chưa thành công. Vui lòng kiểm tra lại phân công.");
+    return;
+  }
+
   const {error:roleError}=await supabaseClient.from("profiles").update({work_role:"intake"}).eq("id",employeeId);
-  if(roleError){msg("stationMessage","Đã gán vị trí nhưng chưa đổi được vai trò. Kiểm tra quyền quản lý chính.");return}
-  msg("stationMessage","Đã gán vị trí tiếp nhận.",false); await loadAdvisorSetup(); await loadIntakes();
+  if(roleError){
+    await supabaseClient.from("intake_station_users").delete().eq("profile_id",employeeId);
+    const restored=await restorePreviousStation();
+    msg("stationMessage",restored
+      ?"Không cập nhật được vai trò nhân viên; phân công vị trí trước đó đã được khôi phục."
+      :"Không cập nhật được vai trò và khôi phục phân công chưa thành công. Vui lòng kiểm tra lại.");
+    return;
+  }
+  msg("stationMessage","Đã gán vị trí tiếp nhận.",false);
+  await loadAdvisorSetup();
+  await loadIntakes();
 });
 $("intakeImage").addEventListener("change",()=>{lastOcrText="";const f=$("intakeImage").files[0];if(f&&f.size>8*1024*1024){$("intakeImage").value="";msg("intakeMessage","Ảnh vượt quá giới hạn 8 MB.");}});
 $("ocrButton").addEventListener("click",async()=>{
