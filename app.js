@@ -162,7 +162,7 @@ async function loadTasks(){
   const assignmentRelation=profile.role==="admin"
     ? "assignments:task_assignees(employee_id,status,pause_reason,started_at,completed_at,profile:profiles!task_assignees_employee_id_fkey(full_name,email))"
     : "assignments:task_assignees!inner(employee_id,status,pause_reason,started_at,completed_at,profile:profiles!task_assignees_employee_id_fkey(full_name,email))";
-  let q=supabaseClient.from("tasks").select("id,title,notes,status,pause_reason,due_at,priority,created_at,assignee_id,created_by,assignee:profiles!tasks_assignee_id_fkey(full_name,email),"+assignmentRelation+",creator:profiles!tasks_created_by_fkey(full_name)").order("due_at",{ascending:true});
+  let q=supabaseClient.from("tasks").select("id,title,notes,status,pause_reason,due_at,priority,created_at,updated_at,assignee_id,created_by,assignee:profiles!tasks_assignee_id_fkey(full_name,email),"+assignmentRelation+",creator:profiles!tasks_created_by_fkey(full_name)").order("due_at",{ascending:true});
   if(profile.role!=="admin")q=q.eq("assignments.employee_id",currentUser.id);
   const {data,error}=await q;
   if(error){$("taskList").innerHTML='<div class="empty">Không tải được dữ liệu. Kiểm tra cấu hình cơ sở dữ liệu.</div>';console.error(error);return}
@@ -187,7 +187,7 @@ function renderTasks(){
     const lateNow=isLate(t), own=currentTaskAssignment(t), status=taskStatusForViewer(t);
     const who=(t.assignments||[]).map(a=>a.profile?.full_name||a.profile?.email).filter(Boolean).join(", ")||t.assignee?.full_name||t.assignee?.email||"Nhân viên";
     const progress=profile.role==="admin"
-      ? `<div class="task-progress-list"><strong>Tiến độ từng người</strong>${(t.assignments||[]).map(a=>`<div class="task-progress-item"><span>${esc(a.profile?.full_name||a.profile?.email||"Nhân viên")}</span><span class="pill ${esc(a.status||"todo")}">${esc(statusText[a.status]||"Chưa làm")}</span>${a.status==="paused"&&a.pause_reason?`<small>${esc(a.pause_reason)}</small>`:""}</div>`).join("")||"<small>Chưa có nhân viên được giao.</small>"}</div>`
+      ? `<div class="task-progress-list"><strong>Tiến độ từng người</strong>${(t.assignments||[]).map(a=>`<div class="task-progress-item"><span>${esc(a.profile?.full_name||a.profile?.email||"Nhân viên")}</span><span class="pill ${esc(a.status||"todo")}">${esc(statusText[a.status]||"Chưa làm")}</span>${a.status==="paused"&&a.pause_reason?`<small>${esc(a.pause_reason)}</small>`:""}</div>`).join("")||"<small>Chưa có phân công chi tiết.</small>"}${!(t.assignments||[]).length&&t.assignee_id?`<button class="btn btn-light" type="button" data-restore-task-assignee="${esc(t.id)}">Khôi phục phân công cũ cho ${esc(t.assignee?.full_name||t.assignee?.email||"nhân viên")}</button>`:""}</div>`
       : (own?.status==="paused"&&own.pause_reason?`<div class="task-notes"><strong>Lý do tạm dừng:</strong> ${esc(own.pause_reason)}</div>`:"");
     const history=(taskHistory.filter(event=>event.task_id===t.id).slice(0,6).map(event=>`<div class="task-history-item"><span>${esc(event.employee?.full_name||event.employee?.email||"Nhân viên")} · ${esc(statusText[event.new_status]||event.new_status)}</span><small>${esc(fmtDate(event.changed_at))}${event.reason?" · "+esc(event.reason):""}</small></div>`).join(""));
     let actions="";
@@ -205,6 +205,35 @@ function renderTasks(){
       ${actions?`<div class="task-actions">${actions}</div>`:""}</article>`
   }).join("");
   document.querySelectorAll("[data-status-id]").forEach(el=>el.addEventListener("click",()=>updateStatus(el.dataset.statusId,el.dataset.nextStatus,el)));
+  document.querySelectorAll("[data-restore-task-assignee]").forEach(button=>button.addEventListener("click",async()=>{
+    const task=tasks.find(item=>item.id===button.dataset.restoreTaskAssignee);
+    if(!task||profile?.role!=="admin"||!task.assignee_id||task.assignments?.length)return;
+    button.disabled=true;
+    try{
+      const status=["todo","doing","paused","done"].includes(task.status)?task.status:"todo";
+      const timestamp=task.updated_at||task.created_at||new Date().toISOString();
+      const assignment={
+        task_id:task.id,
+        employee_id:task.assignee_id,
+        status,
+        pause_reason:status==="paused"?(task.pause_reason?.trim()||"Lý do tạm dừng chưa được lưu trong dữ liệu cũ."):null,
+        started_at:status==="todo"?null:timestamp,
+        completed_at:status==="done"?timestamp:null
+      };
+      const {error}=await supabaseClient.from("task_assignees").insert(assignment);
+      if(error)throw error;
+      toast("Đã khôi phục phân công cũ và giữ trạng thái hiện tại.");
+      await loadTasks();
+    }catch(error){
+      console.error("Legacy task assignment restore failed",error);
+      toast(error?.code==="23505"
+        ?"Phân công đã được khôi phục ở thiết bị khác. Đang tải lại..."
+        :"Chưa khôi phục được phân công. Vui lòng tải lại và kiểm tra quyền quản lý.");
+      await loadTasks();
+    }finally{
+      button.disabled=false;
+    }
+  }));
 }
 async function updateStatus(id,status,control=null){
   let pauseReason=null;
