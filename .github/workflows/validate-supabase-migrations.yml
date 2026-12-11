@@ -107,7 +107,22 @@ jobs:
               else:
                   section[enabled] = "enabled = false"
               lines[start + 1:end] = section
-          path.write_text("\n".join(lines) + "\n")
+          # Use non-default host ports to avoid collisions with services on the runner.
+          try:
+              db_start = lines.index("[db]")
+          except ValueError:
+              lines.extend(["", "[db]", "port = 55432", "shadow_port = 55430"])
+          else:
+              db_end = next((i for i in range(db_start + 1, len(lines)) if lines[i].startswith("[")), len(lines))
+              section = lines[db_start + 1:db_end]
+              for key, value in (("port", "55432"), ("shadow_port", "55430")):
+                  setting = next((i for i, line in enumerate(section) if line.strip().startswith(f"{key} =")), None)
+                  if setting is None:
+                      section.append(f"{key} = {value}")
+                  else:
+                      section[setting] = f"{key} = {value}"
+              lines[db_start + 1:db_end] = section
+          path.write_text("\\n".join(lines) + "\\n")
           PY
           rm -f supabase/config.jsonc.bak supabase/config.json.bak
 
