@@ -16,10 +16,11 @@ const errorText = (error: unknown) =>
 Deno.serve(async (request) => {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-  const token = request.headers.get("x-intake-cleanup-token");
-  if (!token) return json({ error: "Unauthorized" }, 401);
+  try {
+    const token = request.headers.get("x-intake-cleanup-token");
+    if (!token) return json({ error: "Unauthorized" }, 401);
 
-  const { data: allowed, error: authError } = await admin.rpc("verify_vehicle_cleanup_token", { p_token: token });
+    const { data: allowed, error: authError } = await admin.rpc("verify_vehicle_cleanup_token", { p_token: token });
   if (authError || allowed !== true) return json({ error: "Unauthorized" }, 401);
 
   const cutoff = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString();
@@ -60,13 +61,22 @@ Deno.serve(async (request) => {
       const message = errorText(error);
       failures.push({ id: row.vehicle_intake_id, error: message });
 
-      await admin.rpc("release_vehicle_intake_cleanup_claim", {
-        p_vehicle_intake_id: row.vehicle_intake_id,
-        p_claim_token: row.claim_token,
-        p_error: message,
-      });
+      try {
+        const { error: releaseError } = await admin.rpc("release_vehicle_intake_cleanup_claim", {
+          p_vehicle_intake_id: row.vehicle_intake_id,
+          p_claim_token: row.claim_token,
+          p_error: message,
+        });
+        if (releaseError) console.error("Could not release vehicle cleanup claim", row.vehicle_intake_id, releaseError);
+      } catch (releaseError) {
+        console.error("Could not release vehicle cleanup claim after network failure", row.vehicle_intake_id, releaseError);
+      }
     }
   }
 
-  return json({ removed, failed: failures.length, failures, cutoff });
+    return json({ removed, failed: failures.length, failures, cutoff });
+  } catch (error) {
+    console.error("Vehicle intake cleanup request failed", error);
+    return json({ error: "Vehicle intake cleanup could not be completed" }, 500);
+  }
 });
