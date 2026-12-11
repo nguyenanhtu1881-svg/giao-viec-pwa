@@ -93,7 +93,38 @@ $("loginForm").addEventListener("submit",async e=>{
   const {error}=await supabaseClient.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
   if(error)msg("authMessage","Không đăng nhập được: "+error.message);
 });
-$("logoutBtn").addEventListener("click",async()=>{await supabaseClient.auth.signOut();currentUser=null;profile=null;if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);taskAssignmentChannel=null;if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);vehicleIntakeChannel=null;show("appView",false);show("authView",true);show("logoutBtn",false)});
+async function removeCurrentPushSubscription(userId){
+  if(!userId||!("serviceWorker" in navigator)||!("PushManager" in window))return;
+  try{
+    const registration=await navigator.serviceWorker.ready;
+    const subscription=await registration.pushManager.getSubscription();
+    if(!subscription)return;
+    const {error}=await supabaseClient.from("push_subscriptions").delete()
+      .eq("endpoint",subscription.endpoint).eq("profile_id",userId);
+    if(error)throw error;
+  }catch(error){
+    // Keep logout available, but record that this device may still be linked
+    // to the previous account until the subscription is synchronized again.
+    console.warn("Could not unlink this device push subscription on sign-out",error);
+  }
+}
+$("logoutBtn").addEventListener("click",async()=>{
+  const button=$("logoutBtn");button.disabled=true;
+  try{
+    if(currentUser)await removeCurrentPushSubscription(currentUser.id);
+    const {error}=await supabaseClient.auth.signOut();
+    if(error)throw error;
+    currentUser=null;profile=null;
+    if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);
+    taskAssignmentChannel=null;
+    if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
+    vehicleIntakeChannel=null;
+    show("appView",false);show("authView",true);show("logoutBtn",false);
+  }catch(error){
+    console.error("Sign-out failed",error);
+    toast("Chưa đăng xuất được. Vui lòng thử lại.");
+  }finally{button.disabled=false}
+});
 async function enterApp(user){
   currentUser=user;
   const {data,error}=await supabaseClient.from("profiles").select("id,full_name,role,active,work_role").eq("id",user.id).maybeSingle();
