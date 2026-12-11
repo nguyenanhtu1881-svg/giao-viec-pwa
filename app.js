@@ -554,11 +554,34 @@ $("intakeForm").addEventListener("submit",async e=>{
   }
 });
 $("technicianForm").addEventListener("submit",async e=>{
-  e.preventDefault();const id=$("technicianEmployee").value;
+  e.preventDefault();
+  if(profile?.role!=="admin")return;
+  const form=$("technicianForm"),button=form.querySelector('button[type="submit"]');
+  const id=$("technicianEmployee").value;
+  if(!id){msg("technicianMessage","Vui lòng chọn nhân viên cần gán vai trò.");return}
+  button.disabled=true;
   msg("technicianMessage","Đang cập nhật vai trò...",false);
-  const {error}=await supabaseClient.from("profiles").update({work_role:"technician"}).eq("id",id);
-  if(error){msg("technicianMessage","Không cập nhật được. Cần tài khoản quản lý chính.");return}
-  msg("technicianMessage","Đã gán vai trò kỹ thuật viên.",false);await loadAdvisorSetup();await loadIntakes();
+  try{
+    const {data:target,error:readError}=await supabaseClient
+      .from("profiles").select("id,role,active,work_role").eq("id",id).maybeSingle();
+    if(readError||!target)throw new Error("Không đọc được hồ sơ nhân viên. Vui lòng tải lại danh sách.");
+    if(target.role!=="employee"||!target.active)throw new Error("Chỉ được gán vai trò cho nhân viên đang hoạt động.");
+    if(target.work_role==="technician"){
+      msg("technicianMessage","Nhân viên này đã được gán vai trò kỹ thuật viên.",false);
+      return;
+    }
+    const {error}=await supabaseClient.from("profiles")
+      .update({work_role:"technician"}).eq("id",id);
+    if(error)throw new Error("Không cập nhật được. Vui lòng kiểm tra quyền quản lý chính.");
+    msg("technicianMessage","Đã gán vai trò kỹ thuật viên.",false);
+    await loadAdvisorSetup();
+    await loadIntakes();
+  }catch(error){
+    console.error("Technician role assignment failed",error);
+    msg("technicianMessage",error?.message||"Có lỗi khi cập nhật vai trò. Vui lòng thử lại.");
+  }finally{
+    button.disabled=false;
+  }
 });
 
 async function loadIntakes(){
