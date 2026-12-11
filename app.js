@@ -500,13 +500,24 @@ async function loadIntakes(){
   if(!data?.length){host.innerHTML='<div class="empty">Chưa có xe nào được tiếp nhận.</div>';return}
 
   const isAdmin=profile.role==="admin";
-  const techRes=isAdmin
-    ? await supabaseClient.from("profiles").select("id,full_name,active").eq("work_role","technician").order("full_name")
-    : {data:[]};
-  const assignments=await supabaseClient.from("vehicle_intake_technicians")
-    .select("vehicle_intake_id,technician_id,status,pause_reason,started_at,completed_at,unassigned_at,profile:profiles!vehicle_intake_technicians_technician_id_fkey(full_name,active)")
-    .in("vehicle_intake_id",data.map(row=>row.id))
-    .is("unassigned_at",null);
+  const [techRes,assignments]=await Promise.all([
+    isAdmin
+      ? supabaseClient.from("profiles").select("id,full_name,active").eq("work_role","technician").order("full_name")
+      : Promise.resolve({data:[],error:null}),
+    supabaseClient.from("vehicle_intake_technicians")
+      .select("vehicle_intake_id,technician_id,status,pause_reason,started_at,completed_at,unassigned_at,profile:profiles!vehicle_intake_technicians_technician_id_fkey(full_name,active)")
+      .in("vehicle_intake_id",data.map(row=>row.id))
+      .is("unassigned_at",null)
+  ]);
+
+  // Never render an empty technician picker when its source query failed:
+  // saving that empty picker could unintentionally remove every assignment.
+  if(assignments.error || (isAdmin && techRes.error)){
+    host.innerHTML='<div class="empty">Không tải được danh sách kỹ thuật viên hoặc phân công hiện tại. Để tránh ghi đè nhầm, chức năng phân công đang tạm khóa. Vui lòng tải lại.</div>';
+    console.error("Intake assignment data unavailable",assignments.error||techRes.error);
+    return;
+  }
+
   const byIntake={};
   (assignments.data||[]).forEach(a=>(byIntake[a.vehicle_intake_id]??=[]).push(a));
 
@@ -515,7 +526,8 @@ async function loadIntakes(){
         .select("vehicle_intake_id,event_type,previous_status,new_status,reason,created_at,actor:profiles!vehicle_intake_technician_events_actor_id_fkey(full_name),technician:profiles!vehicle_intake_technician_events_technician_id_fkey(full_name)")
         .in("vehicle_intake_id",data.map(row=>row.id))
         .order("created_at",{ascending:false})
-    : {data:[]};
+    : {data:[],error:null};
+  if(events.error) console.warn("Vehicle intake event history unavailable",events.error);
   const eventsByIntake={};
   (events.data||[]).forEach(ev=>(eventsByIntake[ev.vehicle_intake_id]??=[]).push(ev));
 
