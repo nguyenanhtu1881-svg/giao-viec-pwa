@@ -157,7 +157,12 @@ async function loadEmployees(){
 }
 async function loadTasks(){
   $("taskList").innerHTML='<div class="empty">Đang tải công việc...</div>';
-  let q=supabaseClient.from("tasks").select("id,title,notes,status,pause_reason,due_at,priority,created_at,assignee_id,created_by,assignee:profiles!tasks_assignee_id_fkey(full_name,email),assignments:task_assignees!inner(employee_id,status,pause_reason,started_at,completed_at,profile:profiles!task_assignees_employee_id_fkey(full_name,email)),creator:profiles!tasks_created_by_fkey(full_name)").order("due_at",{ascending:true});
+  // Admins must also see legacy tasks that predate the per-assignee table.
+  // Employees keep the inner join so only their own assigned tasks are returned.
+  const assignmentRelation=profile.role==="admin"
+    ? "assignments:task_assignees(employee_id,status,pause_reason,started_at,completed_at,profile:profiles!task_assignees_employee_id_fkey(full_name,email))"
+    : "assignments:task_assignees!inner(employee_id,status,pause_reason,started_at,completed_at,profile:profiles!task_assignees_employee_id_fkey(full_name,email))";
+  let q=supabaseClient.from("tasks").select("id,title,notes,status,pause_reason,due_at,priority,created_at,assignee_id,created_by,assignee:profiles!tasks_assignee_id_fkey(full_name,email),"+assignmentRelation+",creator:profiles!tasks_created_by_fkey(full_name)").order("due_at",{ascending:true});
   if(profile.role!=="admin")q=q.eq("assignments.employee_id",currentUser.id);
   const {data,error}=await q;
   if(error){$("taskList").innerHTML='<div class="empty">Không tải được dữ liệu. Kiểm tra cấu hình cơ sở dữ liệu.</div>';console.error(error);return}
