@@ -465,21 +465,54 @@ $("ocrButton").addEventListener("click",async()=>{
   finally{$("ocrButton").disabled=false;$("ocrButton").textContent="Đọc biển số từ ảnh"}
 });
 $("intakeForm").addEventListener("submit",async e=>{
-  e.preventDefault();const file=$("intakeImage").files[0];
-  if(!stationNo){msg("intakeMessage","Tài khoản chưa được gán vị trí tiếp nhận.");return}
+  e.preventDefault();
+  const form=$("intakeForm"),submitButton=form.querySelector('button[type="submit"]'),file=$("intakeImage").files[0];
+  if(submitButton.disabled)return;
   if(!file||file.size>8*1024*1024){msg("intakeMessage","Chọn một ảnh hợp lệ, tối đa 8 MB.");return}
   const plate=$("intakePlate").value.trim().toUpperCase();
   if(!/^\d{2}[A-Z]{1,2}-?\d{4,5}$/.test(plate)){msg("intakeMessage","Kiểm tra định dạng biển số, ví dụ 50H-00123.");return}
-  msg("intakeMessage","Đang tải ảnh và lưu hồ sơ...",false);
-  const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
-  const path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
-  const {error:uploadError}=await supabaseClient.storage.from("vehicle-intakes").upload(path,file,{contentType:file.type,upsert:false});
-  if(uploadError){msg("intakeMessage","Tải ảnh thất bại: "+uploadError.message);return}
-  const record={plate_number:plate,customer_name:$("intakeCustomer").value.trim()||null,vehicle_model:$("intakeModel").value.trim()||null,chassis_number:$("intakeChassis").value.trim()||null,document_type:$("intakeDocumentType").value,image_path:path,station_no:stationNo,received_by:currentUser.id,ocr_text:lastOcrText.trim()||null,admin_notes:$("intakeNotes").value.trim()||null};
-  const {data,error}=await supabaseClient.from("vehicle_intakes").insert(record).select("id").single();
-  if(error){await supabaseClient.storage.from("vehicle-intakes").remove([path]);msg("intakeMessage","Không lưu được hồ sơ: "+error.message);return}
-  
-  $("intakeForm").reset();lastOcrText="";toast("Đã lưu tiếp nhận xe.");msg("intakeMessage","Đã lưu hồ sơ.",false);await loadIntakes();
+
+  submitButton.disabled=true;
+  try{
+    // Re-check the station mapping before uploading so a reassignment made
+    // while this advisor was signed in does not create an orphaned image.
+    const {data:station,error:stationError}=await supabaseClient
+      .from("intake_station_users").select("station_no").eq("profile_id",currentUser.id).maybeSingle();
+    if(stationError||!station?.station_no){
+      stationNo=null;
+      $("stationBadge").textContent="Chưa được gán vị trí";
+      form.querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=true);
+      msg("intakeMessage","Vị trí tiếp nhận đã bị gỡ hoặc không thể xác minh. Vui lòng liên hệ quản lý.");
+      return;
+    }
+    stationNo=station.station_no;
+    $("stationBadge").textContent="VỊ TRÍ "+stationNo;
+    form.querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=false);
+    submitButton.disabled=true;
+
+    msg("intakeMessage","Đang tải ảnh và lưu hồ sơ...",false);
+    const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+    const path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
+    const {error:uploadError}=await supabaseClient.storage.from("vehicle-intakes").upload(path,file,{contentType:file.type,upsert:false});
+    if(uploadError){msg("intakeMessage","Tải ảnh thất bại: "+uploadError.message);return}
+    const record={plate_number:plate,customer_name:$("intakeCustomer").value.trim()||null,vehicle_model:$("intakeModel").value.trim()||null,chassis_number:$("intakeChassis").value.trim()||null,document_type:$("intakeDocumentType").value,image_path:path,station_no:stationNo,received_by:currentUser.id,ocr_text:lastOcrText.trim()||null,admin_notes:$("intakeNotes").value.trim()||null};
+    const {error}=await supabaseClient.from("vehicle_intakes").insert(record).select("id").single();
+    if(error){
+      const {error:cleanupError}=await supabaseClient.storage.from("vehicle-intakes").remove([path]);
+      if(cleanupError)console.error("Could not remove the uploaded image after intake insert failed",cleanupError);
+      msg("intakeMessage",cleanupError
+        ?"Không lưu được hồ sơ và ảnh tạm chưa xóa được. Vui lòng báo quản lý để xử lý ảnh tồn."
+        :"Không lưu được hồ sơ: "+error.message);
+      return;
+    }
+
+    form.reset();lastOcrText="";toast("Đã lưu tiếp nhận xe.");msg("intakeMessage","Đã lưu hồ sơ.",false);await loadIntakes();
+  }catch(error){
+    console.error(error);
+    msg("intakeMessage","Có lỗi khi lưu hồ sơ. Vui lòng thử lại.");
+  }finally{
+    submitButton.disabled=false;
+  }
 });
 $("technicianForm").addEventListener("submit",async e=>{
   e.preventDefault();const id=$("technicianEmployee").value;
