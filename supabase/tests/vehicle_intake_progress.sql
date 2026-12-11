@@ -593,7 +593,7 @@ $$;
 -- A task created by an older client may have tasks.assignee_id but no
 -- task_assignees row. Admin recovery must preserve its shared progress state.
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
-do $
+do $legacy_task_recovery$
 declare
   v_legacy_task_id uuid;
   v_status text;
@@ -636,7 +636,7 @@ begin
     raise exception 'Recovered legacy task did not continue through individual progress.';
   end if;
 end
-$;
+$legacy_task_recovery$;
 
 reset role;
 rollback;
