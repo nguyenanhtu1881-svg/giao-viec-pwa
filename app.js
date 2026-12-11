@@ -369,23 +369,31 @@ async function loadTechVehicles(){
       (signed[i].data?.signedUrl?'<a href="'+esc(signed[i].data.signedUrl)+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':"")+
       (actions?'<div class="task-actions">'+actions+'</div>':"")+'</article>';
   }).join("");
-  host.querySelectorAll("[data-intake-progress]").forEach(button=>button.addEventListener("click",()=>updateVehicleTechnicianStatus(button.dataset.intakeProgress,button.dataset.progressStatus)));
+  host.querySelectorAll("[data-intake-progress]").forEach(button=>button.addEventListener("click",()=>updateVehicleTechnicianStatus(button.dataset.intakeProgress,button.dataset.progressStatus,button)));
 }
 
-async function updateVehicleTechnicianStatus(intakeId,status){
+async function updateVehicleTechnicianStatus(intakeId,status,control=null){
   let pauseReason=null;
   if(status==="paused"){
     pauseReason=window.prompt("Nhập lý do tạm dừng:");
     if(!pauseReason?.trim()){toast("Cần ghi lý do để tạm dừng.");return}
   }
-  const {error}=await supabaseClient.rpc("update_vehicle_intake_technician_status",{
-    p_vehicle_intake_id:intakeId,
-    p_status:status,
-    p_pause_reason:pauseReason
-  });
-  if(error){toast(error.message||"Chưa cập nhật được tiến độ xe.");console.error(error);return}
-  toast("Đã cập nhật tiến độ xe.");
-  await loadTechVehicles();
+  if(control)control.disabled=true;
+  try{
+    const {error}=await supabaseClient.rpc("update_vehicle_intake_technician_status",{
+      p_vehicle_intake_id:intakeId,
+      p_status:status,
+      p_pause_reason:pauseReason
+    });
+    if(error){toast(error.message||"Chưa cập nhật được tiến độ xe.");console.error(error);return}
+    toast("Đã cập nhật tiến độ xe.");
+    await loadTechVehicles();
+  }catch(error){
+    console.error(error);
+    toast("Mất kết nối khi cập nhật tiến độ xe. Vui lòng tải lại.");
+  }finally{
+    if(control)control.disabled=false;
+  }
 }
 
 $("refreshStaffBtn")?.addEventListener("click",loadStaff);
