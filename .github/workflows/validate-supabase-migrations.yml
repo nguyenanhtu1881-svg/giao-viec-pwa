@@ -35,6 +35,22 @@ jobs:
           node-version: 22
       - name: Check browser JavaScript syntax
         run: node --check app.js
+      - name: Check app.js DOM references
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const html = readFileSync("index.html", "utf8");
+          const used = [...app.matchAll(/\\$\\("([^"]+)"\\)/g)].map((match) => match[1]);
+          const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map((match) => match[1]);
+          const missing = [...new Set(used.filter((id) => !ids.includes(id)))];
+          const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
+          if (missing.length || duplicates.length) {
+            console.error({ missing, duplicates });
+            process.exit(1);
+          }
+          console.log(`Checked ${new Set(used).size} app.js DOM references; all IDs exist and are unique.`);
+          NODE
       - name: Check service worker syntax
         run: node --check sw.js
       - name: Set up Deno
