@@ -479,19 +479,20 @@ async function loadStaff(){
   }
 }
 async function loadTechVehicles(){
-  const loadSequence=++techVehicleLoadSequence;
+  const loadSequence=++techVehicleLoadSequence,userId=currentUser?.id;
   const host=$("technicianVehicles");if(!host)return;host.innerHTML='<div class="empty">Đang tải xe...</div>';
+  try{
   const {data,error}=await supabaseClient.from("vehicle_intakes")
     .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_closed_at,admin_close_reason,assignments:vehicle_intake_technicians!inner(technician_id,status,pause_reason,started_at,completed_at,unassigned_at)")
     .eq("assignments.technician_id",currentUser.id)
     .is("assignments.unassigned_at",null)
     .order("received_at",{ascending:false})
     .limit(100);
-  if(loadSequence!==techVehicleLoadSequence)return;
+  if(loadSequence!==techVehicleLoadSequence||currentUser?.id!==userId)return;
   if(error){host.innerHTML='<div class="empty">Không tải được danh sách xe được giao.</div>';console.error(error);return}
   if(!data?.length){host.innerHTML='<div class="empty">Chưa có xe nào được phân công.</div>';return}
   const signed=await createIntakeImageUrls(data);
-  if(loadSequence!==techVehicleLoadSequence)return;
+  if(loadSequence!==techVehicleLoadSequence||currentUser?.id!==userId)return;
   const labels={assigned:"Chờ bắt đầu",in_progress:"Đang làm",paused:"Tạm dừng",completed:"Hoàn thành"};
   host.innerHTML=data.map((r,i)=>{
     const assignment=(r.assignments||[]).find(a=>a.technician_id===currentUser.id);
@@ -514,6 +515,11 @@ async function loadTechVehicles(){
       (actions?'<div class="task-actions">'+actions+'</div>':"")+'</article>';
   }).join("");
   host.querySelectorAll("[data-intake-progress]").forEach(button=>button.addEventListener("click",()=>updateVehicleTechnicianStatus(button.dataset.intakeProgress,button.dataset.progressStatus,button)));
+  }catch(error){
+    if(loadSequence!==techVehicleLoadSequence||currentUser?.id!==userId)return;
+    console.error("Technician vehicle list load failed",error);
+    host.innerHTML='<div class="empty">Không tải được danh sách xe do lỗi kết nối. Vui lòng thử tải lại.</div>';
+  }
 }
 
 async function updateVehicleTechnicianStatus(intakeId,status,control=null){
@@ -713,14 +719,15 @@ $("technicianForm").addEventListener("submit",async e=>{
 });
 
 async function loadIntakes(){
-  const loadSequence=++intakeLoadSequence;
+  const loadSequence=++intakeLoadSequence,userId=currentUser?.id;
   const host=$("intakeHistory");if(!host)return;host.innerHTML='<div class="empty">Đang tải lịch sử...</div>';
+  try{
   let q=supabaseClient.from("vehicle_intakes")
     .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by,closed_at,admin_closed_at,admin_close_reason")
     .order("received_at",{ascending:false}).limit(100);
   if(profile.role!=="admin"&&profile.work_role==="intake")q=q.eq("received_by",currentUser.id);
   const {data,error}=await q;
-  if(loadSequence!==intakeLoadSequence)return;
+  if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
   if(error){host.innerHTML='<div class="empty">Không tải được lịch sử tiếp nhận.</div>';console.error(error);return}
   if(!data?.length){host.innerHTML='<div class="empty">Chưa có xe nào được tiếp nhận.</div>';return}
 
@@ -734,7 +741,7 @@ async function loadIntakes(){
       .in("vehicle_intake_id",data.map(row=>row.id))
       .is("unassigned_at",null)
   ]);
-  if(loadSequence!==intakeLoadSequence)return;
+  if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
 
   // Never render an empty technician picker when its source query failed:
   // saving that empty picker could unintentionally remove every assignment.
@@ -753,13 +760,13 @@ async function loadIntakes(){
         .in("vehicle_intake_id",data.map(row=>row.id))
         .order("created_at",{ascending:false})
     : {data:[],error:null};
-  if(loadSequence!==intakeLoadSequence)return;
+  if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
   if(events.error) console.warn("Vehicle intake event history unavailable",events.error);
   const eventsByIntake={};
   (events.data||[]).forEach(ev=>(eventsByIntake[ev.vehicle_intake_id]??=[]).push(ev));
 
   const signed=await createIntakeImageUrls(data);
-  if(loadSequence!==intakeLoadSequence)return;
+  if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
   const statusLabels={assigned:"Chờ bắt đầu",in_progress:"Đang làm",paused:"Tạm dừng",completed:"Hoàn thành",cancelled:"Đã gỡ"};
   const eventLabels={assigned:"Phân công",unassigned:"Gỡ phân công",started:"Bắt đầu",paused:"Tạm dừng",resumed:"Tiếp tục",completed:"Hoàn thành",admin_closed:"Admin đóng ngoại lệ"};
 
@@ -849,6 +856,11 @@ async function loadIntakes(){
       btn.disabled=false;
     }
   }));
+  }catch(error){
+    if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
+    console.error("Vehicle intake history load failed",error);
+    host.innerHTML='<div class="empty">Không tải được lịch sử tiếp nhận do lỗi kết nối. Vui lòng thử tải lại.</div>';
+  }
 }
 
 $("refreshIntakesBtn")?.addEventListener("click",loadIntakes);
