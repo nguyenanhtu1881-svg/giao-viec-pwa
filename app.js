@@ -607,7 +607,7 @@ $("intakeForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const form=$("intakeForm"),submitButton=form.querySelector('button[type="submit"]'),file=$("intakeImage").files[0];
   if(submitButton.disabled)return;
-  if(!file||file.size>8*1024*1024){msg("intakeMessage","Chọn một ảnh hợp lệ, tối đa 8 MB.");return}
+  if(!file||file.size>8*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type)){msg("intakeMessage","Chọn ảnh JPG, PNG hoặc WebP hợp lệ, tối đa 8 MB.");return}
   const plate=$("intakePlate").value.trim().toUpperCase();
   if(!/^\d{2}[A-Z]{1,2}-?\d{4,5}$/.test(plate)){msg("intakeMessage","Kiểm tra định dạng biển số, ví dụ 50H-00123.");return}
 
@@ -650,7 +650,8 @@ $("intakeForm").addEventListener("submit",async e=>{
     console.error(error);
     msg("intakeMessage","Có lỗi khi lưu hồ sơ. Vui lòng thử lại.");
   }finally{
-    submitButton.disabled=false;
+    // Keep the entire intake form locked if the station mapping was revoked.
+    submitButton.disabled=!stationNo;
   }
 });
 $("technicianForm").addEventListener("submit",async e=>{
