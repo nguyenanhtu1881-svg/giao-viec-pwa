@@ -400,11 +400,12 @@ async function setupVehicleIntakeRealtime(userId){
 
 async function loadPositionSlots(){
   const host=$("positionSlots");if(!host)return;host.innerHTML='<div class="empty">Đang tải...</div>';
-  const [{data:slots,error},{data:profiles, error:profileError}]=await Promise.all([
-    supabaseClient.from("staff_position_slots").select("slot_key,slot_label,account_role,work_role,profile_id,sort_order").order("sort_order"),
-    supabaseClient.from("profiles").select("id,full_name,email,role,work_role").eq("active",true)
-  ]);
-  if(error||profileError){host.innerHTML='<div class="empty">Không tải được vị trí mẫu hoặc hồ sơ nhân viên.</div>';return}
+  try{
+    const [{data:slots,error},{data:profiles,error:profileError}]=await Promise.all([
+      supabaseClient.from("staff_position_slots").select("slot_key,slot_label,account_role,work_role,profile_id,sort_order").order("sort_order"),
+      supabaseClient.from("profiles").select("id,full_name,email,role,work_role").eq("active",true)
+    ]);
+    if(error||profileError)throw error||profileError;
   const used=new Set((slots||[]).map(s=>s.profile_id).filter(Boolean));
   host.innerHTML=(slots||[]).map(slot=>{
     const candidates=(profiles||[]).filter(p=>p.role===slot.account_role&&(!used.has(p.id)||p.id===slot.profile_id));
@@ -427,13 +428,19 @@ async function loadPositionSlots(){
         :"Không lưu được vị trí do lỗi kết nối hoặc quyền truy cập. Vui lòng thử lại.");
     }finally{button.disabled=false;button.textContent="Lưu vị trí"}
   }));
+
+  }catch(error){
+    console.error("Position slots load failed",error);
+    host.innerHTML='<div class="empty">Không tải được vị trí mẫu do lỗi kết nối hoặc quyền truy cập. Vui lòng thử tải lại.</div>';
+  }
 }
 $("refreshPositionsBtn")?.addEventListener("click",loadPositionSlots);
 
 async function loadStaff(){
   const host=$("staffList");if(!host)return;host.innerHTML='<div class="empty">Đang tải...</div>';
-  const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email,role,active,work_role").order("created_at",{ascending:false});
-  if(error){host.innerHTML='<div class="empty">Không tải được tài khoản. Chỉ quản lý chính được xem và cập nhật hồ sơ.</div>';return}
+  try{
+    const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email,role,active,work_role").order("created_at",{ascending:false});
+    if(error)throw error;
   if(!data?.length){host.innerHTML='<div class="empty">Chưa có tài khoản đăng ký.</div>';return}
   const option=(value,current,label)=>'<option value="'+value+'" '+(current===value?'selected':'')+'>'+label+'</option>';
   host.innerHTML=data.map(p=>'<article class="task-card staff-card"><div class="task-top"><div><div class="task-title">'+esc(p.full_name||"Chưa có tên")+'</div><div class="task-meta">'+esc(p.email||"")+'</div></div><span class="pill '+(p.active?"done":"todo")+'">'+(p.active?"Đang hoạt động":"Chờ kích hoạt")+'</span></div><div class="two-col"><label>Trạng thái<select data-active="'+esc(p.id)+'">'+option("true",String(p.active),"Đang hoạt động")+option("false",String(p.active),"Chờ kích hoạt")+'</select></label><label>Quyền<select data-role="'+esc(p.id)+'">'+option("employee",p.role,"Nhân viên")+option("admin",p.role,"Admin")+'</select></label><label>Vị trí công việc<select data-work-role="'+esc(p.id)+'">'+option("unassigned",p.work_role,"Chưa phân loại")+option("intake",p.work_role,"Cố vấn dịch vụ")+option("technician",p.work_role,"Kỹ thuật viên")+option("manager",p.work_role,"Quản lý")+'</select></label><button class="btn btn-light" type="button" data-save-staff="'+esc(p.id)+'">Lưu thay đổi</button></div></article>').join("");
@@ -466,6 +473,10 @@ async function loadStaff(){
       button.disabled=false;button.textContent="Lưu thay đổi";
     }
   }));
+  }catch(error){
+    console.error("Staff list load failed",error);
+    host.innerHTML='<div class="empty">Không tải được tài khoản do lỗi kết nối hoặc quyền truy cập. Vui lòng thử tải lại.</div>';
+  }
 }
 async function loadTechVehicles(){
   const loadSequence=++techVehicleLoadSequence;
@@ -533,11 +544,16 @@ $("refreshStaffBtn")?.addEventListener("click",loadStaff);
 $("refreshTechVehiclesBtn")?.addEventListener("click",loadTechVehicles);
 
 async function loadAdvisorSetup(){
-  const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email,work_role").eq("active",true).eq("role","employee").order("full_name");
-  if(error){msg("stationMessage","Không tải được danh sách nhân viên.");return}
-  employees=data||[];
-  $("stationEmployee").innerHTML='<option value="">Chọn nhân viên</option>'+employees.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.full_name||p.email||"Nhân viên")+' · '+esc(p.work_role||"unassigned")+'</option>').join("");
-  $("technicianEmployee").innerHTML='<option value="">Chọn kỹ thuật viên</option>'+employees.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.full_name||p.email||"Nhân viên")+' · '+esc(p.work_role||"unassigned")+'</option>').join("");
+  try{
+    const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email,work_role").eq("active",true).eq("role","employee").order("full_name");
+    if(error)throw error;
+    employees=data||[];
+    $("stationEmployee").innerHTML='<option value="">Chọn nhân viên</option>'+employees.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.full_name||p.email||"Nhân viên")+' · '+esc(p.work_role||"unassigned")+'</option>').join("");
+    $("technicianEmployee").innerHTML='<option value="">Chọn kỹ thuật viên</option>'+employees.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.full_name||p.email||"Nhân viên")+' · '+esc(p.work_role||"unassigned")+'</option>').join("");
+  }catch(error){
+    console.error("Advisor setup load failed",error);
+    msg("stationMessage","Không tải được danh sách nhân viên do lỗi kết nối hoặc quyền truy cập.");
+  }
 }
 $("stationForm").addEventListener("submit",async e=>{
   e.preventDefault();
