@@ -666,9 +666,10 @@ $("intakeForm").addEventListener("submit",async e=>{
     msg("intakeMessage","Đang tải ảnh và lưu hồ sơ...",false);
     const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
     const path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
-    const {error:uploadError}=await supabaseClient.storage.from("vehicle-intakes").upload(path,file,{contentType:file.type,upsert:false});
-    if(uploadError){msg("intakeMessage","Tải ảnh thất bại: "+uploadError.message);return}
+    // Set the path before awaiting upload so a lost network response can still be reconciled.
     uploadedPath=path;
+    const {error:uploadError}=await supabaseClient.storage.from("vehicle-intakes").upload(path,file,{contentType:file.type,upsert:false});
+    if(uploadError){uploadedPath=null;msg("intakeMessage","Tải ảnh thất bại: "+uploadError.message);return}
     const record={plate_number:plate,customer_name:$("intakeCustomer").value.trim()||null,vehicle_model:$("intakeModel").value.trim()||null,chassis_number:$("intakeChassis").value.trim()||null,document_type:$("intakeDocumentType").value,image_path:path,station_no:stationNo,received_by:currentUser.id,ocr_text:lastOcrText.trim()||null,admin_notes:$("intakeNotes").value.trim()||null};
     const {error}=await supabaseClient.from("vehicle_intakes").insert(record).select("id").single();
     if(error){
