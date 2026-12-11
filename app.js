@@ -669,7 +669,15 @@ $("intakeForm").addEventListener("submit",async e=>{
     // Set the path before awaiting upload so a lost network response can still be reconciled.
     uploadedPath=path;
     const {error:uploadError}=await supabaseClient.storage.from("vehicle-intakes").upload(path,file,{contentType:file.type,upsert:false});
-    if(uploadError){uploadedPath=null;msg("intakeMessage","Tải ảnh thất bại: "+uploadError.message);return}
+    if(uploadError){
+      const {error:cleanupUploadError}=await supabaseClient.storage.from("vehicle-intakes").remove([path]);
+      if(cleanupUploadError){
+        console.error("Could not clean up image after upload error",cleanupUploadError);
+        msg("intakeMessage","Tải ảnh thất bại và ảnh tạm chưa xóa được. Vui lòng báo quản lý kiểm tra.");
+      }else msg("intakeMessage","Tải ảnh thất bại: "+uploadError.message);
+      uploadedPath=null;
+      return;
+    }
     const record={plate_number:plate,customer_name:$("intakeCustomer").value.trim()||null,vehicle_model:$("intakeModel").value.trim()||null,chassis_number:$("intakeChassis").value.trim()||null,document_type:$("intakeDocumentType").value,image_path:path,station_no:stationNo,received_by:currentUser.id,ocr_text:lastOcrText.trim()||null,admin_notes:$("intakeNotes").value.trim()||null};
     const {error}=await supabaseClient.from("vehicle_intakes").insert(record).select("id").single();
     if(error){
