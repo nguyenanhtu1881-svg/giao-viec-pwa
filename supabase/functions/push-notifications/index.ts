@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import webpush from "npm:web-push@3.6.7";
+import { isValidPushSubscription } from "./validation.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const publishableKeys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}");
@@ -8,39 +9,6 @@ const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
 const publicApiKey = publishableKeys.default ?? Deno.env.get("SUPABASE_ANON_KEY")!;
 const serviceKey = secretKeys.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
-const isTrustedPushEndpoint = (endpoint: unknown): endpoint is string => {
-  if (typeof endpoint !== "string" || endpoint.length > 2048) return false;
-  try {
-    const parsed = new URL(endpoint);
-    const host = parsed.hostname.toLowerCase();
-    const trustedHost = host === "fcm.googleapis.com" ||
-      host === "android.googleapis.com" ||
-      host === "web.push.apple.com" ||
-      host === "push.services.mozilla.com" ||
-      host.endsWith(".push.services.mozilla.com") ||
-      host.endsWith(".notify.windows.com");
-    return parsed.protocol === "https:" &&
-      !parsed.username && !parsed.password &&
-      (!parsed.port || parsed.port === "443") &&
-      trustedHost;
-  } catch {
-    return false;
-  }
-};
-
-const isValidPushSubscription = (value: unknown): value is Record<string, unknown> => {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const subscription = value as Record<string, unknown>;
-  const keys = subscription.keys;
-  if (!keys || typeof keys !== "object" || Array.isArray(keys)) return false;
-  const keySet = keys as Record<string, unknown>;
-  return isTrustedPushEndpoint(subscription.endpoint) &&
-    typeof keySet.p256dh === "string" &&
-    /^[A-Za-z0-9_-]{80,100}$/.test(keySet.p256dh) &&
-    typeof keySet.auth === "string" &&
-    /^[A-Za-z0-9_-]{16,32}$/.test(keySet.auth);
-};
-
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { ...corsHeaders, "Content-Type": "application/json" },
