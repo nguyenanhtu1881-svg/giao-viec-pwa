@@ -89,7 +89,7 @@ select public.replace_vehicle_intake_technicians(
 -- without causing recursive RLS evaluation between the two tables.
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000005',true);
 
-do $
+do $$
 declare
   v_assignments integer;
   v_own_vehicles integer;
@@ -468,7 +468,7 @@ where id in (
   '10000000-0000-0000-0000-000000000007'
 );
 
-do $
+do $$
 declare
   v_token5 uuid;
   v_token6 uuid;
