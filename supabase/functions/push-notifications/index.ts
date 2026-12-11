@@ -8,6 +8,39 @@ const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
 const publicApiKey = publishableKeys.default ?? Deno.env.get("SUPABASE_ANON_KEY")!;
 const serviceKey = secretKeys.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
+const isTrustedPushEndpoint = (endpoint: unknown): endpoint is string => {
+  if (typeof endpoint !== "string" || endpoint.length > 2048) return false;
+  try {
+    const parsed = new URL(endpoint);
+    const host = parsed.hostname.toLowerCase();
+    const trustedHost = host === "fcm.googleapis.com" ||
+      host === "android.googleapis.com" ||
+      host === "web.push.apple.com" ||
+      host === "push.services.mozilla.com" ||
+      host.endsWith(".push.services.mozilla.com") ||
+      host.endsWith(".notify.windows.com");
+    return parsed.protocol === "https:" &&
+      !parsed.username && !parsed.password &&
+      (!parsed.port || parsed.port === "443") &&
+      trustedHost;
+  } catch {
+    return false;
+  }
+};
+
+const isValidPushSubscription = (value: unknown): value is Record<string, unknown> => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const subscription = value as Record<string, unknown>;
+  const keys = subscription.keys;
+  if (!keys || typeof keys !== "object" || Array.isArray(keys)) return false;
+  const keySet = keys as Record<string, unknown>;
+  return isTrustedPushEndpoint(subscription.endpoint) &&
+    typeof keySet.p256dh === "string" &&
+    /^[A-Za-z0-9_-]{80,100}$/.test(keySet.p256dh) &&
+    typeof keySet.auth === "string" &&
+    /^[A-Za-z0-9_-]{16,32}$/.test(keySet.auth);
+};
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -57,21 +90,12 @@ Deno.serve(async (request) => {
 
   if (body.action === "register-subscription") {
     const subscription = body.subscription;
-    if (!subscription || typeof subscription !== "object" || Array.isArray(subscription)) {
-      return json({ error: "Invalid push subscription" }, 400);
+    if (!isValidPushSubscription(subscription)) {
+      return json({ error: "Invalid or unsupported push subscription endpoint" }, 400);
     }
-    const value = subscription as Record<string, unknown>;
-    const keys = value.keys as Record<string, unknown> | undefined;
-    if (
-      typeof value.endpoint !== "string" ||
-      !value.endpoint.startsWith("https://") ||
-      typeof keys?.p256dh !== "string" ||
-      typeof keys?.auth !== "string"
-    ) {
-      return json({ error: "Invalid push subscription" }, 400);
-    }
+    const value = subscription;
     const { error } = await admin.from("push_subscriptions").upsert({
-      endpoint: value.endpoint,
+      endpoint: value.endpoint as string,
       profile_id: user.id,
       subscription: value,
     }, { onConflict: "endpoint" });
@@ -124,7 +148,14 @@ Deno.serve(async (request) => {
 
   let sent = 0;
   let expired = 0;
+  let invalid = 0;
   await Promise.all(subscriptions.map(async (item) => {
+    if (!isValidPushSubscription(item.subscription)) {
+      const { error } = await admin.from("push_subscriptions").delete().eq("endpoint", item.endpoint);
+      if (error) console.error("Could not remove invalid push subscription", error);
+      else invalid += 1;
+      return;
+    }
     try {
       await webpush.sendNotification(item.subscription, JSON.stringify({ title, body: message, url: "./" }), { TTL: 86400 });
       sent += 1;
@@ -138,5 +169,5 @@ Deno.serve(async (request) => {
       }
     }
   }));
-  return json({ sent, expired });
+  return json({ sent, expired, invalid });
 });
