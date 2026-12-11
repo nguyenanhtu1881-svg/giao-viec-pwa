@@ -63,49 +63,38 @@ async function init(){
 $("signupForm").addEventListener("submit", async e => {
   e.preventDefault();
   if (!supabaseClient) return;
-
-  const full_name = $("signupName").value.trim();
-  const email = $("signupEmail").value.trim();
-  const password = $("signupPassword").value;
-
-  if (!full_name) {
-    msg("signupMessage", "Vui lòng nhập họ và tên.");
-    return;
-  }
-
-  msg("signupMessage", "Đang tạo tài khoản...", false);
-
-  const { data, error } = await supabaseClient.auth.signUp({
-    email,
-    password,
-    options: {
-      data: { full_name }
+  const form=$("signupForm"),button=form.querySelector('button[type="submit"]');
+  const full_name=$("signupName").value.trim(),email=$("signupEmail").value.trim(),password=$("signupPassword").value;
+  if(!full_name){msg("signupMessage","Vui lòng nhập họ và tên.");return}
+  button.disabled=true;
+  msg("signupMessage","Đang tạo tài khoản...",false);
+  try{
+    const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name}}});
+    if(error)throw error;
+    if(data.session){
+      const {error:signOutError}=await supabaseClient.auth.signOut();
+      if(signOutError)console.warn("Could not end the temporary signup session",signOutError);
     }
-  });
-
-  if (error) {
-    msg("signupMessage", "Đăng ký chưa thành công: " + error.message);
-    return;
-  }
-
-  if (data.session) {
-    await supabaseClient.auth.signOut();
-  }
-
-  $("signupForm").reset();
-  msg(
-    "signupMessage",
-    "Đăng ký thành công. Vui lòng chờ quản lý kích hoạt tài khoản.",
-    false
-  );
+    form.reset();
+    msg("signupMessage","Đăng ký thành công. Vui lòng chờ quản lý kích hoạt tài khoản.",false);
+  }catch(error){
+    console.error("Signup failed",error);
+    msg("signupMessage","Đăng ký chưa thành công: "+(error?.message||"Lỗi kết nối. Vui lòng thử lại."));
+  }finally{button.disabled=false}
 });
-$("loginForm").addEventListener("submit",async e=>{
-  e.preventDefault(); if(!supabaseClient)return;
-  msg("authMessage","Đang đăng nhập...",false);
-  const {error}=await supabaseClient.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
-  if(error)msg("authMessage","Không đăng nhập được: "+error.message);
+$("loginForm").addEventListener$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();if(!supabaseClient)return;
+  const form=$("loginForm"),button=form.querySelector('button[type="submit"]');
+  button.disabled=true;msg("authMessage","Đang đăng nhập...",false);
+  try{
+    const {error}=await supabaseClient.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+    if(error)throw error;
+  }catch(error){
+    console.error("Login failed",error);
+    msg("authMessage","Không đăng nhập được: "+(error?.message||"Lỗi kết nối. Vui lòng thử lại."));
+  }finally{button.disabled=false}
 });
-async function removeCurrentPushSubscription(userId){
+async function removeCurrentPushSubscriptionasync function removeCurrentPushSubscription(userId){
   if(!userId||!("serviceWorker" in navigator)||!("PushManager" in window))return;
   try{
     const registration=await navigator.serviceWorker.ready;
@@ -412,9 +401,17 @@ async function loadPositionSlots(){
   host.querySelectorAll("[data-save-position]").forEach(button=>button.addEventListener("click",async()=>{
     const key=button.dataset.savePosition,profileId=host.querySelector('[data-position-profile="'+key+'"]').value||null;
     button.disabled=true;button.textContent="Đang lưu...";
-    const {error}=await supabaseClient.from("staff_position_slots").update({profile_id:profileId}).eq("slot_key",key);
-    if(error){msg("positionMessage","Không lưu được. Mỗi tài khoản chỉ liên kết với một vị trí.");button.disabled=false;button.textContent="Lưu vị trí";return}
-    msg("positionMessage","Đã lưu vị trí mẫu.",false);await loadPositionSlots();
+    try{
+      const {error}=await supabaseClient.from("staff_position_slots").update({profile_id:profileId}).eq("slot_key",key);
+      if(error)throw error;
+      msg("positionMessage","Đã lưu vị trí mẫu.",false);
+      await loadPositionSlots();
+    }catch(error){
+      console.error("Position slot update failed",error);
+      msg("positionMessage",error?.code==="23505"
+        ?"Tài khoản này đã được liên kết với vị trí khác. Vui lòng tải lại danh sách."
+        :"Không lưu được vị trí do lỗi kết nối hoặc quyền truy cập. Vui lòng thử lại.");
+    }finally{button.disabled=false;button.textContent="Lưu vị trí"}
   }));
 }
 $("refreshPositionsBtn")?.addEventListener("click",loadPositionSlots);
