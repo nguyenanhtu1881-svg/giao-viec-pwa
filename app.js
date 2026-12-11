@@ -716,27 +716,47 @@ async function loadIntakes(){
 
   host.querySelectorAll("[data-assign-intake]").forEach(btn=>btn.addEventListener("click",async()=>{
     const id=btn.dataset.assignIntake;
-    const selected=[...host.querySelectorAll('[data-tech-choice="'+id+'"] option:checked')].map(o=>o.value);
+    const picker=host.querySelector('[data-tech-choice="'+id+'"]');
+    const selected=[...(picker?.selectedOptions||[])].map(o=>o.value);
     btn.disabled=true;
-    const {error}=await supabaseClient.rpc("replace_vehicle_intake_technicians",{
-      p_vehicle_intake_id:id,
-      p_technician_ids:selected
-    });
-    if(error){toast(error.message||"Không cập nhật được phân công.");btn.disabled=false;console.error(error);return}
-    if(selected.length)await supabaseClient.functions.invoke("push-notifications",{body:{action:"vehicle-assigned",vehicle_intake_id:id}}).catch(error=>console.warn("Push notification failed",error));
-    toast("Đã cập nhật kỹ thuật viên.");await loadIntakes();
+    try{
+      const {error}=await supabaseClient.rpc("replace_vehicle_intake_technicians",{
+        p_vehicle_intake_id:id,
+        p_technician_ids:selected
+      });
+      if(error)throw error;
+      toast("Đã cập nhật kỹ thuật viên.");
+      if(selected.length){
+        const {error:pushError}=await supabaseClient.functions.invoke("push-notifications",{body:{action:"vehicle-assigned",vehicle_intake_id:id}});
+        if(pushError)console.warn("Push notification failed",pushError);
+      }
+      await loadIntakes();
+    }catch(error){
+      console.error("Vehicle technician assignment failed",error);
+      toast(error?.message||"Không thể lưu phân công do lỗi kết nối. Vui lòng tải lại và kiểm tra trước khi thử lại.");
+    }finally{
+      btn.disabled=false;
+    }
   }));
 
   host.querySelectorAll("[data-admin-close]").forEach(btn=>btn.addEventListener("click",async()=>{
     const reason=window.prompt("Nhập lý do Admin đóng hồ sơ:");
     if(!reason?.trim()){toast("Cần ghi lý do để đóng hồ sơ.");return}
     btn.disabled=true;
-    const {error}=await supabaseClient.rpc("admin_close_vehicle_intake",{
-      p_vehicle_intake_id:btn.dataset.adminClose,
-      p_reason:reason.trim()
-    });
-    if(error){toast(error.message||"Không đóng được hồ sơ.");btn.disabled=false;console.error(error);return}
-    toast("Đã đóng hồ sơ ngoại lệ và lưu lý do.");await loadIntakes();
+    try{
+      const {error}=await supabaseClient.rpc("admin_close_vehicle_intake",{
+        p_vehicle_intake_id:btn.dataset.adminClose,
+        p_reason:reason.trim()
+      });
+      if(error)throw error;
+      toast("Đã đóng hồ sơ ngoại lệ và lưu lý do.");
+      await loadIntakes();
+    }catch(error){
+      console.error("Admin vehicle intake close failed",error);
+      toast(error?.message||"Không thể đóng hồ sơ do lỗi kết nối. Vui lòng tải lại và kiểm tra trạng thái.");
+    }finally{
+      btn.disabled=false;
+    }
   }));
 }
 
