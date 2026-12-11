@@ -253,11 +253,10 @@ async function setupTaskAlerts(userId){
   if(pushSupported){
     const saveSubscription=async subscription=>{
       const json=subscription.toJSON();
-      const {error}=await supabaseClient.from("push_subscriptions").upsert(
-        {endpoint:json.endpoint,profile_id:userId,subscription:json},
-        {onConflict:"endpoint"}
-      );
-      if(error)throw error;
+      const {data,error}=await supabaseClient.functions.invoke("push-notifications",{
+        body:{action:"register-subscription",subscription:json}
+      });
+      if(error||data?.error)throw error||new Error(data.error);
     };
     try{
       const registration=await navigator.serviceWorker.ready;
