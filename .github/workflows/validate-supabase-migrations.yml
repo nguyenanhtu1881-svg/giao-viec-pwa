@@ -41,8 +41,8 @@ jobs:
           import { readFileSync } from "node:fs";
           const app = readFileSync("app.js", "utf8");
           const html = readFileSync("index.html", "utf8");
-          const used = [...app.matchAll(/\\$\\("([^"]+)"\\)/g)].map((match) => match[1]);
-          const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map((match) => match[1]);
+          const used = [...app.matchAll(/\$\("([^"]+)"\)/g)].map((match) => match[1]);
+          const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
           const missing = [...new Set(used.filter((id) => !ids.includes(id)))];
           const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
           if (missing.length || duplicates.length) {
