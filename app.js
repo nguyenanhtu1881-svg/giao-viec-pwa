@@ -648,9 +648,25 @@ $("stationForm").addEventListener("submit",async e=>{
     button.disabled=false;
   }
 });
-$("intakeImage").addEventListener("change",()=>{lastOcrText="";const f=$("intakeImage").files[0];if(f&&f.size>8*1024*1024){$("intakeImage").value="";msg("intakeMessage","Ảnh vượt quá giới hạn 8 MB.");}});
+const INTAKE_IMAGE_TYPES=["image/jpeg","image/png","image/webp"];
+const INTAKE_IMAGE_MAX_BYTES=8*1024*1024;
+function validateIntakeImage(file){
+  if(!file)return "Chọn ảnh hồ sơ trước khi tiếp tục."; 
+  if(!INTAKE_IMAGE_TYPES.includes(file.type))return "Định dạng ảnh không hợp lệ. Chỉ hỗ trợ JPG, PNG hoặc WebP."; 
+  if(file.size>INTAKE_IMAGE_MAX_BYTES)return "Ảnh vượt quá giới hạn 8 MB."; 
+  return "";
+}
+$("intakeImage").addEventListener("change",()=>{
+  lastOcrText="";
+  const file=$("intakeImage").files[0];
+  if(!file)return;
+  const validationError=validateIntakeImage(file);
+  if(validationError){$("intakeImage").value="";msg("intakeMessage",validationError);}
+});
 $("ocrButton").addEventListener("click",async()=>{
-  const file=$("intakeImage").files[0]; if(!file){msg("intakeMessage","Chọn ảnh trước khi đọc biển số.");return}
+  const file=$("intakeImage").files[0];
+  const validationError=validateIntakeImage(file);
+  if(validationError){msg("intakeMessage",validationError);return}
   if(!window.Tesseract){msg("intakeMessage","Không tải được công cụ OCR. Bạn có thể nhập biển số thủ công.");return}
   $("ocrButton").disabled=true;$("ocrButton").textContent="Đang nhận dạng...";
   try{
@@ -668,7 +684,8 @@ $("intakeForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const form=$("intakeForm"),submitButton=form.querySelector('button[type="submit"]'),file=$("intakeImage").files[0];
   if(submitButton.disabled)return;
-  if(!file||file.size>8*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type)){msg("intakeMessage","Chọn ảnh JPG, PNG hoặc WebP hợp lệ, tối đa 8 MB.");return}
+  const imageValidationError=validateIntakeImage(file);
+  if(imageValidationError){msg("intakeMessage",imageValidationError);return}
   const plate=$("intakePlate").value.trim().toUpperCase();
   if(!/^\d{2}[A-Z]{1,2}-?\d{4,5}$/.test(plate)){msg("intakeMessage","Kiểm tra định dạng biển số, ví dụ 50H-00123.");return}
 
