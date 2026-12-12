@@ -504,6 +504,75 @@ end
 $legacy_task_recovery$;
 
 
+-- Task creation is restricted to an active Admin and rejects duplicate or
+-- inactive recipients before inserting any task rows.
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+do $task_creation_employee_guard$
+declare
+  v_failed boolean := false;
+begin
+  begin
+    perform public.create_task_with_assignees(
+      'Unauthorized task creation',
+      null,
+      now() + interval '1 day',
+      'normal',
+      array['00000000-0000-0000-0000-000000000003'::uuid]
+    );
+  exception when others then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'An ordinary employee created a task through the Admin RPC.';
+  end if;
+end
+$task_creation_employee_guard$;
+
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+do $task_creation_recipient_validation$
+declare
+  v_failed boolean := false;
+begin
+  begin
+    perform public.create_task_with_assignees(
+      'Duplicate recipient task',
+      null,
+      now() + interval '1 day',
+      'normal',
+      array[
+        '00000000-0000-0000-0000-000000000002'::uuid,
+        '00000000-0000-0000-0000-000000000002'::uuid
+      ]
+    );
+  exception when others then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'Task creation accepted duplicate employee IDs.';
+  end if;
+
+  update public.profiles set active = false
+  where id = '00000000-0000-0000-0000-000000000004';
+
+  v_failed := false;
+  begin
+    perform public.create_task_with_assignees(
+      'Inactive recipient task',
+      null,
+      now() + interval '1 day',
+      'normal',
+      array['00000000-0000-0000-0000-000000000004'::uuid]
+    );
+  exception when others then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'Task creation accepted an inactive employee.';
+  end if;
+end
+$task_creation_recipient_validation$;
+
+
 reset role;
 set local role service_role;
 
