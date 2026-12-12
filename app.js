@@ -288,8 +288,26 @@ $("taskForm").addEventListener("submit",async e=>{
       p_priority:$("priority").value,p_employee_ids:assigneeIds
     });
     if(error)throw error;
-    await supabaseClient.functions.invoke("push-notifications",{body:{action:"task-assigned",task_id:taskId}}).catch(error=>console.warn("Push notification failed",error));
-    $("taskForm").reset();msg("taskMessage","Đã giao việc cho "+assigneeIds.length+" nhân viên.",false);toast("Đã giao việc.");await loadTasks();
+    let notificationNote="";
+    try{
+      const {data:pushData,error:pushError}=await supabaseClient.functions.invoke("push-notifications",{
+        body:{action:"task-assigned",task_id:taskId}
+      });
+      if(pushError||pushData?.error){
+        console.warn("Task was created, but push notification failed",pushError||pushData.error);
+        notificationNote=" Thông báo nền chưa gửi được; vui lòng kiểm tra thiết bị của nhân viên.";
+      }else if(pushData?.sent===0){
+        notificationNote=" Chưa có thiết bị nào bật thông báo nền.";
+      }
+    }catch(pushError){
+      console.warn("Task was created, but push notification request failed",pushError);
+      notificationNote=" Thông báo nền chưa gửi được; vui lòng kiểm tra kết nối.";
+    }
+    $("taskForm").reset();
+    const successMessage="Đã giao việc cho "+assigneeIds.length+" nhân viên."+notificationNote;
+    msg("taskMessage",successMessage,false);
+    toast(notificationNote?"Đã giao việc; cần kiểm tra thông báo.":"Đã giao việc.");
+    await loadTasks();
   }catch(error){
     msg("taskMessage","Giao việc chưa thành công: "+(error?.message||"Vui lòng thử lại."));console.error(error);
   }finally{submitButton.disabled=false}
