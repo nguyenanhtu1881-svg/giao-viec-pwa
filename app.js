@@ -305,6 +305,9 @@ $("taskForm").addEventListener("submit",async e=>{
       if(pushError||pushData?.error){
         console.warn("Task was created, but push notification failed",pushError||pushData.error);
         notificationNote=" Thông báo nền chưa gửi được; vui lòng kiểm tra thiết bị của nhân viên.";
+      }else if(Number(pushData?.failed)>0){
+        console.warn("Task notification delivery had failures",pushData);
+        notificationNote=" Đã giao việc nhưng có "+pushData.failed+" thông báo gửi thất bại; cần kiểm tra thiết bị.";
       }else if(pushData?.sent===0){
         notificationNote=" Chưa có thiết bị nào bật thông báo nền.";
       }
@@ -944,6 +947,9 @@ async function loadIntakes(){
           if(pushError||pushData?.error){
             console.warn("Vehicle technicians were assigned, but push notification failed",pushError||pushData.error);
             notificationNote=" Chưa gửi được thông báo nền; vui lòng kiểm tra thiết bị của kỹ thuật viên.";
+          }else if(Number(pushData?.failed)>0){
+            console.warn("Vehicle notification delivery had failures",pushData);
+            notificationNote=" Đã cập nhật phân công nhưng có "+pushData.failed+" thông báo gửi thất bại; cần kiểm tra thiết bị.";
           }else if(pushData?.sent===0){
             notificationNote=" Chưa có thiết bị nào bật thông báo nền.";
           }
