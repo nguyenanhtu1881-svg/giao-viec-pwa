@@ -126,11 +126,14 @@ Deno.serve(async (request) => {
   let sent = 0;
   let expired = 0;
   let invalid = 0;
+  let failed = 0;
   await Promise.all(subscriptions.map(async (item) => {
     if (!isValidPushSubscription(item.subscription)) {
       const { error } = await admin.from("push_subscriptions").delete().eq("endpoint", item.endpoint);
-      if (error) console.error("Could not remove invalid push subscription", error);
-      else invalid += 1;
+      if (error) {
+        failed += 1;
+        console.error("Could not remove invalid push subscription", error);
+      } else invalid += 1;
       return;
     }
     try {
@@ -139,12 +142,16 @@ Deno.serve(async (request) => {
     } catch (error) {
       const statusCode = (error as { statusCode?: number })?.statusCode;
       if (statusCode === 404 || statusCode === 410) {
-        await admin.from("push_subscriptions").delete().eq("endpoint", item.endpoint);
-        expired += 1;
+        const { error: deleteError } = await admin.from("push_subscriptions").delete().eq("endpoint", item.endpoint);
+        if (deleteError) {
+          failed += 1;
+          console.error("Could not remove expired push subscription", statusCode, deleteError);
+        } else expired += 1;
       } else {
-        console.error("Web push delivery failed", statusCode);
+        failed += 1;
+        console.error("Web push delivery failed", statusCode, error);
       }
     }
   }));
-  return json({ sent, expired, invalid });
+  return json({ sent, expired, invalid, failed });
 });
