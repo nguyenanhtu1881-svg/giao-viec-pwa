@@ -54,3 +54,14 @@ Deno.test("push recipients must be unique active assignees", () => {
   assertEquals(isValidPushRecipientList(["not-a-uuid"], assigned), false);
   assertEquals(isValidPushRecipientList(null, assigned), false);
 });
+
+Deno.test("push recipient list enforces the 100-recipient limit", () => {
+  const ids = Array.from({ length: 100 }, (_, index) =>
+    `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`
+  );
+  assert(isValidPushRecipientList(ids, ids));
+  assertEquals(isValidPushRecipientList([...ids, "00000000-0000-4000-8000-000000000101"], [
+    ...ids,
+    "00000000-0000-4000-8000-000000000101",
+  ]), false);
+});
