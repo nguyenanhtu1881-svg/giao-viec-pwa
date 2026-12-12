@@ -30,3 +30,13 @@ export const isValidPushSubscription = (value: unknown): value is Record<string,
     typeof keySet.auth === "string" &&
     /^[A-Za-z0-9_-]{16,32}$/.test(keySet.auth);
 };
+
+export const isValidPushRecipientList = (
+  value: unknown,
+  allowedIds: readonly string[],
+): value is string[] => {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 100) return false;
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  return value.every((id) => typeof id === "string" && uuidPattern.test(id) && allowedIds.includes(id)) &&
+    new Set(value).size === value.length;
+};
