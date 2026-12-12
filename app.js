@@ -627,6 +627,19 @@ $("stationForm").addEventListener("submit",async e=>{
     ]);
     if(stationReadError||profileReadError||!oldProfile)throw new Error("Không đọc được thông tin hiện tại. Chưa thay đổi phân công.");
     if(oldProfile.role!=="employee"||!oldProfile.active)throw new Error("Chỉ được phân vị trí cho nhân viên đang hoạt động.");
+    // Do not move an active technician into the intake role while their
+    // vehicle assignments are still in progress; that would hide their work
+    // queue and leave the vehicle unable to reach its normal completion flow.
+    if(oldProfile.work_role==="technician"){
+      const {count,error:assignmentError}=await supabaseClient
+        .from("vehicle_intake_technicians")
+        .select("vehicle_intake_id",{count:"exact",head:true})
+        .eq("technician_id",employeeId)
+        .is("unassigned_at",null)
+        .in("status",["assigned","in_progress","paused"]);
+      if(assignmentError)throw new Error("Không thể kiểm tra xe đang giao cho kỹ thuật viên. Chưa thay đổi phân công.");
+      if(count>0)throw new Error("Nhân viên đang có "+count+" xe chưa hoàn thành. Hãy hoàn tất hoặc gỡ các phân công trước khi chuyển sang vị trí tiếp nhận.");
+    }
     previousStation=oldStation;
     previousWorkRole=oldProfile.work_role;
     haveSnapshot=true;
