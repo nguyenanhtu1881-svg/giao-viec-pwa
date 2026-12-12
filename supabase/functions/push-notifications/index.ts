@@ -94,7 +94,20 @@ Deno.serve(async (request) => {
       admin.from("vehicle_intake_technicians").select("technician_id,profile:profiles!vehicle_intake_technicians_technician_id_fkey!inner(active)").eq("vehicle_intake_id", body.vehicle_intake_id).eq("profile.active", true).is("unassigned_at", null),
     ]);
     if (!vehicle || !assignees?.length) return json({ error: "Vehicle or recipients not found" }, 404);
-    recipientIds = assignees.map((x) => x.technician_id);
+    const activeAssignedIds = assignees.map((x) => x.technician_id);
+    if (body.recipient_ids !== undefined) {
+      const requested = body.recipient_ids;
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if (!Array.isArray(requested) || requested.length < 1 || requested.length > 100 ||
+          requested.some((id) => typeof id !== "string" || !uuidPattern.test(id)) ||
+          new Set(requested).size !== requested.length ||
+          requested.some((id) => !activeAssignedIds.includes(id))) {
+        return json({ error: "Invalid vehicle notification recipients" }, 400);
+      }
+      recipientIds = requested as string[];
+    } else {
+      recipientIds = activeAssignedIds;
+    }
     title = "Xe mới được phân công";
     message = vehicle.plate_number ?? "Mở app để xem chi tiết";
   } else {
