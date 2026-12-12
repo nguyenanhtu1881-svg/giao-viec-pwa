@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import webpush from "npm:web-push@3.6.7";
-import { isValidPushSubscription } from "./validation.ts";
+import { isValidPushRecipientList, isValidPushSubscription } from "./validation.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const publishableKeys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}");
@@ -97,14 +97,10 @@ Deno.serve(async (request) => {
     const activeAssignedIds = assignees.map((x) => x.technician_id);
     if (body.recipient_ids !== undefined) {
       const requested = body.recipient_ids;
-      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-      if (!Array.isArray(requested) || requested.length < 1 || requested.length > 100 ||
-          requested.some((id) => typeof id !== "string" || !uuidPattern.test(id)) ||
-          new Set(requested).size !== requested.length ||
-          requested.some((id) => !activeAssignedIds.includes(id))) {
+      if (!isValidPushRecipientList(requested, activeAssignedIds)) {
         return json({ error: "Invalid vehicle notification recipients" }, 400);
       }
-      recipientIds = requested as string[];
+      recipientIds = requested;
     } else {
       recipientIds = activeAssignedIds;
     }
