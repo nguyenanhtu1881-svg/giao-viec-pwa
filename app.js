@@ -906,6 +906,7 @@ async function loadIntakes(){
     const picker=host.querySelector('[data-tech-choice="'+id+'"]');
     const selected=[...(picker?.selectedOptions||[])].map(o=>o.value);
     const current=(byIntake[id]||[]);
+    const newlyAssignedIds=selected.filter(technicianId=>!current.some(a=>a.technician_id===technicianId));
     const removed=current.filter(a=>!selected.includes(a.technician_id));
     if(removed.length){
       const names=removed.map(a=>a.profile?.full_name||"Kỹ thuật viên").join(", ");
@@ -922,10 +923,10 @@ async function loadIntakes(){
       });
       if(error)throw error;
       let notificationNote="";
-      if(selected.length){
+      if(newlyAssignedIds.length){
         try{
           const {data:pushData,error:pushError}=await supabaseClient.functions.invoke("push-notifications",{
-            body:{action:"vehicle-assigned",vehicle_intake_id:id}
+            body:{action:"vehicle-assigned",vehicle_intake_id:id,recipient_ids:newlyAssignedIds}
           });
           if(pushError||pushData?.error){
             console.warn("Vehicle technicians were assigned, but push notification failed",pushError||pushData.error);
