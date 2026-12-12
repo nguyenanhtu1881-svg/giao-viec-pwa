@@ -891,11 +891,24 @@ async function loadIntakes(){
         p_technician_ids:selected
       });
       if(error)throw error;
-      toast("Đã cập nhật kỹ thuật viên.");
+      let notificationNote="";
       if(selected.length){
-        const {error:pushError}=await supabaseClient.functions.invoke("push-notifications",{body:{action:"vehicle-assigned",vehicle_intake_id:id}});
-        if(pushError)console.warn("Push notification failed",pushError);
+        try{
+          const {data:pushData,error:pushError}=await supabaseClient.functions.invoke("push-notifications",{
+            body:{action:"vehicle-assigned",vehicle_intake_id:id}
+          });
+          if(pushError||pushData?.error){
+            console.warn("Vehicle technicians were assigned, but push notification failed",pushError||pushData.error);
+            notificationNote=" Chưa gửi được thông báo nền; vui lòng kiểm tra thiết bị của kỹ thuật viên.";
+          }else if(pushData?.sent===0){
+            notificationNote=" Chưa có thiết bị nào bật thông báo nền.";
+          }
+        }catch(pushError){
+          console.warn("Vehicle technicians were assigned, but push notification request failed",pushError);
+          notificationNote=" Chưa gửi được thông báo nền do lỗi kết nối.";
+        }
       }
+      toast(notificationNote?"Đã cập nhật phân công."+notificationNote:"Đã cập nhật kỹ thuật viên.");
       await loadIntakes();
     }catch(error){
       console.error("Vehicle technician assignment failed",error);
