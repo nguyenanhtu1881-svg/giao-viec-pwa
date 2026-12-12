@@ -103,6 +103,45 @@ begin
 end
 $$;
 
+-- Employees must not bypass the RPC and write another assignee's progress
+-- or create assignments directly through the table API.
+do $
+declare
+  v_failed boolean := false;
+begin
+  begin
+    update public.task_assignees
+    set status = 'done', completed_at = now()
+    where task_id = current_setting('test.task_id')::uuid
+      and employee_id = '20000000-0000-0000-0000-000000000002';
+  exception when others then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'An employee unexpectedly changed task_assignees directly.';
+  end if;
+end
+$;
+
+do $
+declare
+  v_failed boolean := false;
+begin
+  begin
+    insert into public.task_assignees (task_id, employee_id)
+    values (
+      current_setting('test.task_id')::uuid,
+      '20000000-0000-0000-0000-000000000004'
+    );
+  exception when others then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'An employee unexpectedly created a task assignment directly.';
+  end if;
+end
+$;
+
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000003',true);
 select public.update_task_status(current_setting('test.task_id')::uuid,'done',null);
 
