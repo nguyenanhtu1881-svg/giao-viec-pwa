@@ -386,17 +386,19 @@ async function setupTaskAlerts(userId){
     .subscribe();
 }
 
-// Revalidate the board after returning to the app or reconnecting.
-// This also covers task status changes while the app was in the background.
-window.addEventListener("focus",()=>{
-  if(currentUser&&profile)loadTasks();
-});
+// Revalidate every live work view after returning to the app or reconnecting.
+// Realtime delivery may be interrupted while a mobile device is suspended/offline.
+function refreshCurrentWorkspace(){
+  if(!currentUser||!profile)return;
+  loadTasks();
+  if(profile.role==="admin"||profile.work_role==="intake")loadIntakes();
+  if(profile.work_role==="technician")loadTechVehicles();
+}
+window.addEventListener("focus",refreshCurrentWorkspace);
 document.addEventListener("visibilitychange",()=>{
-  if(document.visibilityState==="visible"&&currentUser&&profile)loadTasks();
+  if(document.visibilityState==="visible")refreshCurrentWorkspace();
 });
-window.addEventListener("online",()=>{
-  if(currentUser&&profile)loadTasks();
-});
+window.addEventListener("online",refreshCurrentWorkspace);
 
 async function setupVehicleIntakeRealtime(userId){
   if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
