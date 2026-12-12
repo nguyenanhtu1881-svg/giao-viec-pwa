@@ -551,10 +551,21 @@ begin
     raise exception 'Task creation accepted duplicate employee IDs.';
   end if;
 
-  update public.profiles set active = false
-  where id = '00000000-0000-0000-0000-000000000004';
+end
+$task_creation_recipient_validation$;
 
-  v_failed := false;
+-- Change fixture state with the test runner's owner role; authenticated users
+-- must not be able to edit profile activation directly.
+reset role;
+update public.profiles set active = false
+where id = '00000000-0000-0000-0000-000000000004';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+
+do $inactive_task_recipient$
+declare
+  v_failed boolean := false;
+begin
   begin
     perform public.create_task_with_assignees(
       'Inactive recipient task',
@@ -570,7 +581,7 @@ begin
     raise exception 'Task creation accepted an inactive employee.';
   end if;
 end
-$task_creation_recipient_validation$;
+$inactive_task_recipient$;
 
 
 reset role;
