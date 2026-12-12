@@ -222,7 +222,7 @@ function renderTasks(){
       ${history?`<details class="task-history"><summary>Lịch sử cập nhật (${taskHistory.filter(event=>event.task_id===t.id).length})</summary>${history}</details>`:""}
       ${actions?`<div class="task-actions">${actions}</div>`:""}</article>`
   }).join("");
-  document.querySelectorAll("[data-status-id]").forEach(el=>el.addEventListener("click",()=>updateStatus(el.dataset.statusId,el.dataset.nextStatus,el)));
+  document.querySelectorAll("[data-status-id]").forEach(el=>el.addEventListener("click",()=>updateStatus(el.dataset.statusId,el.dataset.nextStatus)));
   document.querySelectorAll("[data-restore-task-assignee]").forEach(button=>button.addEventListener("click",async()=>{
     const task=tasks.find(item=>item.id===button.dataset.restoreTaskAssignee);
     if(!task||profile?.role!=="admin"||!task.assignee_id||task.assignments?.length)return;
@@ -253,7 +253,7 @@ function renderTasks(){
     }
   }));
 }
-async function updateStatus(id,status,control=null){
+async function updateStatus(id,status){
   if(taskProgressUpdates.has(id))return;
   let pauseReason=null;
   if(status==="paused"){
@@ -557,8 +557,10 @@ async function updateVehicleTechnicianStatus(intakeId,status,control=null){
   if(vehicleProgressUpdates.has(intakeId))return;
   let pauseReason=null;
   if(status==="paused"){
-    pauseReason=window.prompt("Nhập lý do tạm dừng:");
+    pauseReason=window.prompt("Nhập lý do tạm dừng (tối đa 500 ký tự):");
     if(!pauseReason?.trim()){toast("Cần ghi lý do để tạm dừng.");return}
+    pauseReason=pauseReason.trim();
+    if(pauseReason.length>500){toast("Lý do tạm dừng tối đa 500 ký tự.");return}
   }
   vehicleProgressUpdates.add(intakeId);
   const disableIntakeControls=disabled=>{
