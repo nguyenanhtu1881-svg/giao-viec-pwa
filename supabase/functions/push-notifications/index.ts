@@ -113,7 +113,7 @@ Deno.serve(async (request) => {
   const { data: subscriptions, error: subError } = await admin
     .from("push_subscriptions").select("endpoint,subscription").in("profile_id", recipientIds);
   if (subError) return json({ error: "Could not load push subscriptions" }, 500);
-  if (!subscriptions?.length) return json({ sent: 0, expired: 0 });
+  if (!subscriptions?.length) return json({ sent: 0, expired: 0, invalid: 0, failed: 0 });
 
   try {
     const config = await vapidConfig();
