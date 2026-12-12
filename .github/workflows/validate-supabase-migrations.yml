@@ -9,6 +9,10 @@ on:
       - "supabase/tests/**"
       - "supabase/functions/**"
       - "app.js"
+      - "index.html"
+      - "styles.css"
+      - "manifest.webmanifest"
+      - "icon.svg"
       - "sw.js"
       - ".github/testdata/**"
       - ".github/workflows/validate-supabase-migrations.yml"
@@ -50,6 +54,33 @@ jobs:
             process.exit(1);
           }
           console.log(`Checked ${new Set(used).size} app.js DOM references; all IDs exist and are unique.`);
+          NODE
+      - name: Validate PWA manifest and local app assets
+        run: |
+          node --input-type=module <<'NODE'
+          import { existsSync, readFileSync } from "node:fs";
+          const manifest = JSON.parse(readFileSync("manifest.webmanifest", "utf8"));
+          const html = readFileSync("index.html", "utf8");
+          const sw = readFileSync("sw.js", "utf8");
+          const errors = [];
+          if (!manifest.name || !manifest.short_name) errors.push("Manifest name and short_name are required.");
+          if (manifest.display !== "standalone") errors.push("PWA display mode must be standalone.");
+          if (!manifest.start_url || !manifest.scope) errors.push("Manifest start_url and scope are required.");
+          for (const icon of manifest.icons ?? []) {
+            if (!icon.src || !existsSync(icon.src.replace(/^\.\//, ""))) errors.push(`Missing manifest icon: ${icon.src}`);
+          }
+          for (const match of html.matchAll(/(?:href|src)="(\.\/[^"]+)"/g)) {
+            const asset = match[1].split(/[?#]/)[0].replace(/^\.\//, "");
+            if (asset && !existsSync(asset)) errors.push(`Missing local HTML asset: ${match[1]}`);
+          }
+          for (const asset of ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg"]) {
+            if (!sw.includes(asset)) errors.push(`Service worker core cache omits ${asset}`);
+          }
+          if (errors.length) {
+            console.error(errors.join("\\n"));
+            process.exit(1);
+          }
+          console.log("PWA manifest, local HTML assets, and service-worker core cache are valid.");
           NODE
       - name: Check service worker syntax
         run: node --check sw.js
