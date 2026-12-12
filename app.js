@@ -20,6 +20,7 @@ async function createIntakeImageUrls(rows){
 }
 let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], taskHistory = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", taskAssignmentChannel = null, vehicleIntakeChannel = null, taskLoadSequence = 0, intakeLoadSequence = 0, techVehicleLoadSequence = 0;
 const vehicleProgressUpdates = new Set();
+const taskProgressUpdates = new Set();
 
 const statusText = {todo:"Chưa làm", doing:"Đang làm", paused:"Tạm dừng", done:"Hoàn thành"};
 function currentTaskAssignment(task){return (task.assignments||[]).find(a=>a.employee_id===currentUser?.id)}
@@ -208,7 +209,8 @@ function renderTasks(){
     const history=(taskHistory.filter(event=>event.task_id===t.id).slice(0,6).map(event=>`<div class="task-history-item"><span>${esc(event.employee?.full_name||event.employee?.email||"Nhân viên")} · ${esc(statusText[event.new_status]||event.new_status)}</span><small>${esc(fmtDate(event.changed_at))}${event.reason?" · "+esc(event.reason):""}</small></div>`).join(""));
     let actions="";
     if(profile.role!=="admin"&&own&&status!=="done"){
-      const button=(next,label,style)=>`<button class="btn ${style}" type="button" data-status-id="${esc(t.id)}" data-next-status="${next}">${label}</button>`;
+      const progressBusy=taskProgressUpdates.has(t.id);
+      const button=(next,label,style)=>`<button class="btn ${style}" type="button" data-status-id="${esc(t.id)}" data-next-status="${next}" ${progressBusy?"disabled":""}>${label}</button>`;
       if(status==="todo")actions=button("doing","Bắt đầu","btn-primary")+button("done","Hoàn thành","btn-light");
       if(status==="doing")actions=button("paused","Tạm dừng","btn-light")+button("done","Hoàn thành","btn-primary");
       if(status==="paused")actions=button("doing","Tiếp tục","btn-light")+button("done","Hoàn thành","btn-primary");
@@ -252,12 +254,18 @@ function renderTasks(){
   }));
 }
 async function updateStatus(id,status,control=null){
+  if(taskProgressUpdates.has(id))return;
   let pauseReason=null;
   if(status==="paused"){
-    pauseReason=window.prompt("Nhập lý do tạm dừng:");
-    if(!pauseReason?.trim()){toast("Cần ghi lý do để tạm dừng.");await loadTasks();return}
+    pauseReason=window.prompt("Nhập lý do tạm dừng (tối đa 500 ký tự):");
+    if(!pauseReason?.trim()){toast("Cần ghi lý do để tạm dừng.");return}
+    pauseReason=pauseReason.trim();
+    if(pauseReason.length>500){toast("Lý do tạm dừng tối đa 500 ký tự.");return}
   }
-  if(control)control.disabled=true;
+  taskProgressUpdates.add(id);
+  document.querySelectorAll("[data-status-id]").forEach(button=>{
+    if(button.dataset.statusId===id)button.disabled=true;
+  });
   try{
     const {error}=await supabaseClient.rpc("update_task_status",{
       p_task_id:id,p_status:status,p_pause_reason:pauseReason
@@ -272,6 +280,7 @@ async function updateStatus(id,status,control=null){
     console.error(error);
     toast("Mất kết nối khi cập nhật trạng thái. Vui lòng tải lại.");
   }finally{
+    taskProgressUpdates.delete(id);
     await loadTasks();
   }
 }
