@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { isTrustedPushEndpoint, isValidPushSubscription } from "./validation.ts";
+import { isTrustedPushEndpoint, isValidPushRecipientList, isValidPushSubscription } from "./validation.ts";
 
 const validKeys = {
   p256dh: "A".repeat(87),
@@ -39,4 +39,18 @@ Deno.test("rejects malformed keys and oversized endpoints", () => {
   assertEquals(isValidPushSubscription({ endpoint, keys: { p256dh: "A".repeat(87), auth: "!" .repeat(22) } }), false);
   assertEquals(isValidPushSubscription({ endpoint: "https://fcm.googleapis.com/" + "x".repeat(2050), keys: validKeys }), false);
   assertEquals(isValidPushSubscription(null), false);
+});
+
+Deno.test("push recipients must be unique active assignees", () => {
+  const assigned = [
+    "00000000-0000-4000-8000-000000000001",
+    "00000000-0000-4000-8000-000000000002",
+  ];
+  assert(isValidPushRecipientList([assigned[0]], assigned));
+  assert(isValidPushRecipientList(assigned, assigned));
+  assertEquals(isValidPushRecipientList([], assigned), false);
+  assertEquals(isValidPushRecipientList([assigned[0], assigned[0]], assigned), false);
+  assertEquals(isValidPushRecipientList(["00000000-0000-4000-8000-000000000003"], assigned), false);
+  assertEquals(isValidPushRecipientList(["not-a-uuid"], assigned), false);
+  assertEquals(isValidPushRecipientList(null, assigned), false);
 });
