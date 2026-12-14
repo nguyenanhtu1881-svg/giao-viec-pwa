@@ -419,14 +419,17 @@ async function setupVehicleIntakeRealtime(userId){
   vehicleIntakeChannel=supabaseClient.channel("vehicle-intake-progress-"+userId)
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intakes"},()=>{
       if(profile?.role==="admin"||profile?.work_role==="intake")loadIntakes();
+      if(profile?.work_role==="intake")loadAdvisorTechnicians();
       if(profile?.work_role==="technician")loadTechVehicles();
     })
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intake_technicians"},()=>{
       if(profile?.role==="admin"||profile?.work_role==="intake")loadIntakes();
+      if(profile?.work_role==="intake")loadAdvisorTechnicians();
       if(profile?.work_role==="technician")loadTechVehicles();
     })
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"vehicle_intake_technician_events"},()=>{
       if(profile?.role==="admin"||profile?.work_role==="intake")loadIntakes();
+      if(profile?.work_role==="intake")loadAdvisorTechnicians();
       if(profile?.work_role==="technician")loadTechVehicles();
     })
     .subscribe();
