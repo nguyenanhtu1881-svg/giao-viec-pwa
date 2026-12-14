@@ -137,6 +137,9 @@ async function enterApp(user){
   profile=data; setupTaskAlerts(user.id); setupVehicleIntakeRealtime(user.id); show("authView",false);show("appView",true);show("logoutBtn",true);
   $("welcomeTitle").textContent="Xin chào, "+(profile.full_name||user.email.split("@")[0]);
   $("roleLabel").textContent=profile.work_role==="intake"?"CỐ VẤN DỊCH VỤ":profile.role==="admin"?"QUẢN LÝ":profile.work_role==="technician"?"KỸ THUẬT VIÊN":profile.work_role==="parts_clerk"?"KHO PHỤ TÙNG":"NHÂN VIÊN";
+  show("summary",profile.work_role!=="parts_clerk");
+  show("taskBoardSection",profile.work_role!=="parts_clerk");
+  if($("intakeHistorySection").querySelector("h2"))$("intakeHistorySection").querySelector("h2").textContent=profile.role==="admin"?"Xe đã tiếp nhận":"Xe đang sửa chữa";
   show("createSection",profile.role==="admin");
   show("positionsSection",profile.role==="admin");
   show("staffSection",profile.role==="admin");
@@ -1038,7 +1041,7 @@ async function loadIntakes(){
     const partsInfo=r.external_parts
       ?'<div class="task-notes"><strong>Phụ tùng cần mua ngoài:</strong>\\n'+esc(r.external_parts)+'</div>'
       :"";
-    const advisorControls=!isAdmin
+    const advisorControls=!isAdmin&&r.status!=="closed"
       ?'<div class="advisor-repair-fields">'+
         '<label class="urgent-toggle"><input type="checkbox" data-advisor-urgent="'+r.id+'" '+(r.is_urgent?'checked':"")+'> <strong>Xe gấp</strong></label>'+
         '<label>Thời gian dự kiến giao xe<input type="datetime-local" data-advisor-delivery="'+r.id+'" value="'+esc(toLocalDateTimeInput(r.expected_delivery_at))+'"></label>'+
