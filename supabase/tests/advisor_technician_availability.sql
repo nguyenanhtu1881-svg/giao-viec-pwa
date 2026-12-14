@@ -47,6 +47,19 @@ begin
 end
 $advisor_assigned$;
 
+-- An active technician without an assignment must remain visible as free.
+do $advisor_free$
+declare v_availability text; v_count integer;
+begin
+  select availability,active_vehicle_count into v_availability,v_count
+  from public.get_advisor_technician_status()
+  where technician_id='90000000-0000-0000-0000-000000000004';
+  if v_availability <> 'free' or v_count <> 0 then
+    raise exception 'Advisor roster did not report an unassigned technician as free.';
+  end if;
+end
+$advisor_free$;
+
 select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000003',true);
 select public.update_vehicle_intake_technician_status(
   '90000000-0000-0000-0000-000000000010','in_progress',null
