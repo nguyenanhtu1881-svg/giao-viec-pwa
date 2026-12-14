@@ -1046,7 +1046,7 @@ async function loadIntakes(){
       ?'<div class="task-meta delivery-time"><span>⏱ Dự kiến giao xe: <strong>'+esc(fmtDate(r.expected_delivery_at))+'</strong></span></div>'
       :"";
     const partsInfo=r.external_parts
-      ?'<div class="task-notes"><strong>Phụ tùng cần mua ngoài:</strong>\\n'+esc(r.external_parts)+'</div>'
+      ?'<div class="task-notes"><strong>Phụ tùng cần mua ngoài:</strong>\n'+esc(r.external_parts)+'</div>'
       :"";
     const advisorControls=!isAdmin&&r.status!=="closed"
       ?'<div class="advisor-repair-fields">'+
