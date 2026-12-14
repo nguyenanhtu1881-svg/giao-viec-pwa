@@ -982,7 +982,7 @@ async function loadIntakes(){
   let q=supabaseClient.from("vehicle_intakes")
     .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by,closed_at,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,external_parts")
     .order("received_at",{ascending:false}).limit(100);
-  if(profile.role!=="admin"&&profile.work_role==="intake")q=q.eq("received_by",currentUser.id);
+  if(profile.role!=="admin"&&profile.work_role==="intake")q=q.eq("received_by",currentUser.id).neq("status","closed");
   const {data,error}=await q;
   if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
   if(error){host.innerHTML='<div class="empty">Không tải được lịch sử tiếp nhận.</div>';console.error(error);return}
