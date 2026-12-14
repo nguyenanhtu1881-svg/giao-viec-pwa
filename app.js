@@ -136,7 +136,7 @@ async function enterApp(user){
   if(!data.active){await supabaseClient.auth.signOut();msg("authMessage","Tài khoản chưa được kích hoạt. Vui lòng liên hệ quản lý.");return}
   profile=data; setupTaskAlerts(user.id); setupVehicleIntakeRealtime(user.id); show("authView",false);show("appView",true);show("logoutBtn",true);
   $("welcomeTitle").textContent="Xin chào, "+(profile.full_name||user.email.split("@")[0]);
-  $("roleLabel").textContent=profile.work_role==="intake"?"CỐ VẤN DỊCH VỤ":profile.role==="admin"?"QUẢN LÝ":profile.work_role==="technician"?"KỸ THUẬT VIÊN":"NHÂN VIÊN";
+  $("roleLabel").textContent=profile.work_role==="intake"?"CỐ VẤN DỊCH VỤ":profile.role==="admin"?"QUẢN LÝ":profile.work_role==="technician"?"KỸ THUẬT VIÊN":profile.work_role==="parts_clerk"?"KHO PHỤ TÙNG":"NHÂN VIÊN";
   show("createSection",profile.role==="admin");
   show("positionsSection",profile.role==="admin");
   show("staffSection",profile.role==="admin");
@@ -145,8 +145,10 @@ async function enterApp(user){
   show("intakeHistorySection",profile.role==="admin"||profile.work_role==="intake");
   show("advisorSection",profile.work_role==="intake");
   show("advisorTechniciansSection",profile.work_role==="intake");
+  show("partsClerkSection",profile.work_role==="parts_clerk");
   if(profile.role==="admin"){await loadPositionSlots();await loadStaff();await loadAdvisorSetup();}
   if(profile.work_role==="technician") await loadTechVehicles();
+  if(profile.work_role==="parts_clerk") await loadPartsRequests();
   if(profile.work_role==="intake"){await loadAdvisorTechnicians();const {data:station}=await supabaseClient.from("intake_station_users").select("station_no").eq("profile_id",user.id).maybeSingle();stationNo=station?.station_no||null; $("stationBadge").textContent=stationNo?`VỊ TRÍ ${stationNo}`:"Chưa được gán vị trí"; $("intakeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);}
   if(profile.role==="admin"||profile.work_role==="intake") await loadIntakes();
   $("listHeading").textContent=profile.role==="admin"?"Tất cả công việc":"Công việc của tôi";
@@ -415,12 +417,13 @@ window.addEventListener("online",refreshCurrentWorkspace);
 
 async function setupVehicleIntakeRealtime(userId){
   if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
-  if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="technician"))return;
+  if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="technician"||profile?.work_role==="parts_clerk"))return;
   vehicleIntakeChannel=supabaseClient.channel("vehicle-intake-progress-"+userId)
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intakes"},()=>{
       if(profile?.role==="admin"||profile?.work_role==="intake")loadIntakes();
       if(profile?.work_role==="intake")loadAdvisorTechnicians();
       if(profile?.work_role==="technician")loadTechVehicles();
+      if(profile?.work_role==="parts_clerk")loadPartsRequests();
     })
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intake_technicians"},()=>{
       if(profile?.role==="admin"||profile?.work_role==="intake")loadIntakes();
@@ -480,7 +483,7 @@ async function loadStaff(){
     if(error)throw error;
   if(!data?.length){host.innerHTML='<div class="empty">Chưa có tài khoản đăng ký.</div>';return}
   const option=(value,current,label)=>'<option value="'+value+'" '+(current===value?'selected':'')+'>'+label+'</option>';
-  host.innerHTML=data.map(p=>'<article class="task-card staff-card"><div class="task-top"><div><div class="task-title">'+esc(p.full_name||"Chưa có tên")+'</div><div class="task-meta">'+esc(p.email||"")+'</div></div><span class="pill '+(p.active?"done":"todo")+'">'+(p.active?"Đang hoạt động":"Chờ kích hoạt")+'</span></div><div class="two-col"><label>Trạng thái<select data-active="'+esc(p.id)+'">'+option("true",String(p.active),"Đang hoạt động")+option("false",String(p.active),"Chờ kích hoạt")+'</select></label><label>Quyền<select data-role="'+esc(p.id)+'">'+option("employee",p.role,"Nhân viên")+option("admin",p.role,"Admin")+'</select></label><label>Vị trí công việc<select data-work-role="'+esc(p.id)+'">'+option("unassigned",p.work_role,"Chưa phân loại")+option("intake",p.work_role,"Cố vấn dịch vụ")+option("technician",p.work_role,"Kỹ thuật viên")+option("manager",p.work_role,"Quản lý")+'</select></label><button class="btn btn-light" type="button" data-save-staff="'+esc(p.id)+'">Lưu thay đổi</button></div></article>').join("");
+  host.innerHTML=data.map(p=>'<article class="task-card staff-card"><div class="task-top"><div><div class="task-title">'+esc(p.full_name||"Chưa có tên")+'</div><div class="task-meta">'+esc(p.email||"")+'</div></div><span class="pill '+(p.active?"done":"todo")+'">'+(p.active?"Đang hoạt động":"Chờ kích hoạt")+'</span></div><div class="two-col"><label>Trạng thái<select data-active="'+esc(p.id)+'">'+option("true",String(p.active),"Đang hoạt động")+option("false",String(p.active),"Chờ kích hoạt")+'</select></label><label>Quyền<select data-role="'+esc(p.id)+'">'+option("employee",p.role,"Nhân viên")+option("admin",p.role,"Admin")+'</select></label><label>Vị trí công việc<select data-work-role="'+esc(p.id)+'">'+option("unassigned",p.work_role,"Chưa phân loại")+option("intake",p.work_role,"Cố vấn dịch vụ")+option("technician",p.work_role,"Kỹ thuật viên")+option("manager",p.work_role,"Quản lý")+option("parts_clerk",p.work_role,"Nhân viên kho phụ tùng")+'</select></label><button class="btn btn-light" type="button" data-save-staff="'+esc(p.id)+'">Lưu thay đổi</button></div></article>').join("");
   host.querySelectorAll("[data-save-staff]").forEach(button=>button.addEventListener("click",async()=>{
     const id=button.dataset.saveStaff;
     const changes={active:host.querySelector('[data-active="'+id+'"]').value==="true",role:host.querySelector('[data-role="'+id+'"]').value,work_role:host.querySelector('[data-work-role="'+id+'"]').value};
@@ -569,7 +572,7 @@ async function loadTechVehicles(){
   const host=$("technicianVehicles");if(!host)return;host.innerHTML='<div class="empty">Đang tải xe...</div>';
   try{
   const {data,error}=await supabaseClient.from("vehicle_intakes")
-    .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_closed_at,admin_close_reason,assignments:vehicle_intake_technicians!inner(technician_id,status,pause_reason,started_at,completed_at,unassigned_at)")
+    .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,assignments:vehicle_intake_technicians!inner(technician_id,status,pause_reason,started_at,completed_at,unassigned_at)")
     .eq("assignments.technician_id",currentUser.id)
     .is("assignments.unassigned_at",null)
     .order("received_at",{ascending:false})
@@ -932,12 +935,40 @@ $("technicianForm").addEventListener("submit",async e=>{
   }
 });
 
+async function loadPartsRequests(){
+  const host=$("partsRequestsList");if(!host||profile?.work_role!=="parts_clerk")return;
+  host.innerHTML='<div class="empty">Đang tải yêu cầu mua phụ tùng...</div>';
+  try{
+    const {data,error}=await supabaseClient.rpc("get_parts_clerk_external_parts_requests");
+    if(error)throw error;
+    if(!data?.length){host.innerHTML='<div class="empty">Hiện không có xe cần mua phụ tùng ngoài.</div>';return}
+    host.innerHTML=data.map(row=>
+      '<article class="task-card parts-request-card">'+
+        '<div class="task-top"><div class="task-title">'+esc(row.plate_number||"Chưa có biển số")+'</div><span class="pill priority">Mua ngoài</span></div>'+
+        '<div class="task-notes"><strong>Phụ tùng cần mua:</strong>\n'+esc(row.external_parts||"")+'</div>'+
+        '<div class="task-meta"><span>CVDV phụ trách: <strong>'+esc(row.advisor_name||"Chưa rõ")+'</strong></span></div>'+
+      '</article>'
+    ).join("");
+  }catch(error){
+    console.error("Parts request load failed",error);
+    host.innerHTML='<div class="empty">Không tải được yêu cầu mua phụ tùng. Vui lòng thử tải lại.</div>';
+  }
+}
+$("refreshPartsRequestsBtn")?.addEventListener("click",loadPartsRequests);
+
+function toLocalDateTimeInput(value){
+  if(!value)return "";
+  const date=new Date(value);
+  if(!Number.isFinite(date.getTime()))return "";
+  return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+
 async function loadIntakes(){
   const loadSequence=++intakeLoadSequence,userId=currentUser?.id;
   const host=$("intakeHistory");if(!host)return;host.innerHTML='<div class="empty">Đang tải lịch sử...</div>';
   try{
   let q=supabaseClient.from("vehicle_intakes")
-    .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by,closed_at,admin_closed_at,admin_close_reason")
+    .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by,closed_at,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,external_parts")
     .order("received_at",{ascending:false}).limit(100);
   if(profile.role!=="admin"&&profile.work_role==="intake")q=q.eq("received_by",currentUser.id);
   const {data,error}=await q;
