@@ -643,6 +643,8 @@ async function loadTechVehicles(){
     return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(r.plate_number||"Chưa có biển số")+'</div><span class="pill '+esc(r.status)+'">'+esc(intakeLabel)+'</span></div>'+
       '<div class="task-meta"><span>Vị trí '+r.station_no+'</span><span>'+esc(fmtDate(r.received_at))+'</span></div>'+
       '<div class="task-meta"><span>'+esc(r.customer_name||"")+'</span><span>'+esc(r.vehicle_model||"")+'</span></div>'+
+      (r.is_urgent?'<span class="pill priority">XE GẤP</span>':"")+
+      (r.expected_delivery_at?'<div class="task-meta delivery-time"><span>⏱ Dự kiến giao xe: <strong>'+esc(fmtDate(r.expected_delivery_at))+'</strong></span></div>':"")+
       (elapsedByVehicle[r.id]?.available
         ?'<div class="tech-status-bar '+esc(status)+'"><span><i class="tech-status-dot"></i>'+esc(labels[status]||status)+'</span><strong data-tech-elapsed-seconds="'+elapsedByVehicle[r.id].seconds+'" data-tech-elapsed-running="'+(status==="in_progress"&&elapsedByVehicle[r.id].running?'true':'false')+'">'+formatElapsedSeconds(elapsedByVehicle[r.id].seconds)+'</strong></div>'
         :'<div class="tech-status-bar unavailable"><span>'+esc(labels[status]||status)+'</span><strong>Chưa tải được thời gian</strong></div>')+
@@ -1029,6 +1031,21 @@ async function loadIntakes(){
         (ev.reason?' — '+esc(ev.reason):"")+'</div>';
     }).join("");
     const intakeLabel=r.status==="closed"?(r.admin_closed_at?"Đóng ngoại lệ bởi Admin":"Đã hoàn thành"):r.status==="assigned"?"Đã phân công":"Mới tiếp nhận";
+    const urgencyBadge=r.is_urgent?'<span class="pill priority">XE GẤP</span>':"";
+    const deliveryInfo=r.expected_delivery_at
+      ?'<div class="task-meta delivery-time"><span>⏱ Dự kiến giao xe: <strong>'+esc(fmtDate(r.expected_delivery_at))+'</strong></span></div>'
+      :"";
+    const partsInfo=r.external_parts
+      ?'<div class="task-notes"><strong>Phụ tùng cần mua ngoài:</strong>\\n'+esc(r.external_parts)+'</div>'
+      :"";
+    const advisorControls=!isAdmin
+      ?'<div class="advisor-repair-fields">'+
+        '<label class="urgent-toggle"><input type="checkbox" data-advisor-urgent="'+r.id+'" '+(r.is_urgent?'checked':"")+'> <strong>Xe gấp</strong></label>'+
+        '<label>Thời gian dự kiến giao xe<input type="datetime-local" data-advisor-delivery="'+r.id+'" value="'+esc(toLocalDateTimeInput(r.expected_delivery_at))+'"></label>'+
+        '<label>Phụ tùng còn thiếu cần mua ngoài<textarea rows="2" maxlength="2000" data-advisor-parts="'+r.id+'" placeholder="Mỗi dòng một loại phụ tùng...">'+esc(r.external_parts||"")+'</textarea></label>'+
+        '<button class="btn btn-light" type="button" data-save-advisor-details="'+r.id+'">Lưu thông tin xe</button>'+
+      '</div>'
+      :"";
     const options=(techRes.data||[]).map(t=>{
       const selected=currentAssignments.some(a=>a.technician_id===t.id);
       const disabled=!t.active&&!selected;
@@ -1039,13 +1056,14 @@ async function loadIntakes(){
       ? '<div class="task-actions"><select multiple data-tech-choice="'+r.id+'" aria-label="Chọn kỹ thuật viên" size="3" '+(r.status==="closed"?"disabled":"")+'>'+options+'</select><button class="btn btn-light" type="button" data-assign-intake="'+r.id+'" '+(r.status==="closed"?"disabled":"")+'>Lưu phân công</button>'+
         (r.status!=="closed"?'<button class="btn btn-light" type="button" data-admin-close="'+r.id+'">Đóng ngoại lệ</button>':"")+'</div>'
       : "";
-    return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(r.plate_number||"Chưa có biển số")+'</div><span class="pill '+esc(r.status)+'">'+esc(intakeLabel)+'</span></div>'+
+    return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(r.plate_number||"Chưa có biển số")+'</div><div class="task-actions">'+urgencyBadge+'<span class="pill '+esc(r.status)+'">'+esc(intakeLabel)+'</span></div></div>'+
       '<div class="task-meta"><span>Vị trí '+r.station_no+'</span><span>'+esc(fmtDate(r.received_at))+'</span><span>'+esc(r.document_type==="quotation"?"Báo giá":"Phiếu kiểm tra")+'</span></div>'+
       '<div class="task-meta"><span>'+esc(r.customer_name||"")+'</span><span>'+esc(r.vehicle_model||"")+'</span></div>'+
+      deliveryInfo+partsInfo+
       (signed[i]?'<a href="'+esc(signed[i])+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':'<small>Ảnh tạm thời không khả dụng.</small>')+
       '<div class="task-meta">Tiến độ kỹ thuật viên: '+techLine+'</div>'+
       (isAdmin&&r.admin_close_reason?'<div class="task-notes"><strong>Lý do Admin đóng:</strong> '+esc(r.admin_close_reason)+'</div>':"")+
-      history+adminControls+'</article>';
+      advisorControls+history+adminControls+'</article>';
   }).join("");
 
   host.querySelectorAll("[data-assign-intake]").forEach(btn=>btn.addEventListener("click",async()=>{
@@ -1116,6 +1134,36 @@ async function loadIntakes(){
       toast(error?.message||"Không thể đóng hồ sơ do lỗi kết nối. Vui lòng tải lại và kiểm tra trạng thái.");
     }finally{
       btn.disabled=false;
+    }
+  }));
+
+  host.querySelectorAll("[data-save-advisor-details]").forEach(btn=>btn.addEventListener("click",async()=>{
+    const id=btn.dataset.saveAdvisorDetails;
+    const urgent=host.querySelector('[data-advisor-urgent="'+id+'"]')?.checked||false;
+    const deliveryValue=host.querySelector('[data-advisor-delivery="'+id+'"]')?.value||"";
+    const parts=host.querySelector('[data-advisor-parts="'+id+'"]')?.value||"";
+    let deliveryAt=null;
+    if(deliveryValue){
+      const parsed=new Date(deliveryValue);
+      if(!Number.isFinite(parsed.getTime())){toast("Thời gian giao xe không hợp lệ.");return}
+      deliveryAt=parsed.toISOString();
+    }
+    btn.disabled=true;btn.textContent="Đang lưu...";
+    try{
+      const {error}=await supabaseClient.rpc("update_vehicle_intake_advisor_details",{
+        p_vehicle_intake_id:id,
+        p_is_urgent:urgent,
+        p_expected_delivery_at:deliveryAt,
+        p_external_parts:parts
+      });
+      if(error)throw error;
+      toast("Đã cập nhật thông tin xe.");
+      await loadIntakes();
+    }catch(error){
+      console.error("Advisor vehicle details update failed",error);
+      toast(error?.message||"Không lưu được thông tin xe. Vui lòng thử lại.");
+    }finally{
+      btn.disabled=false;btn.textContent="Lưu thông tin xe";
     }
   }));
   }catch(error){
