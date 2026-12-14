@@ -18,7 +18,7 @@ async function createIntakeImageUrls(rows){
     }
   }));
 }
-let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], taskHistory = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", taskAssignmentChannel = null, vehicleIntakeChannel = null, taskLoadSequence = 0, intakeLoadSequence = 0, techVehicleLoadSequence = 0;
+let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], taskHistory = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", taskAssignmentChannel = null, vehicleIntakeChannel = null, taskLoadSequence = 0, intakeLoadSequence = 0, techVehicleLoadSequence = 0, partsRequestRefreshInterval = null;
 const vehicleProgressUpdates = new Set();
 const taskProgressUpdates = new Set();
 
@@ -54,6 +54,8 @@ async function init(){
       },0);
     }else if(!session){
       currentUser=null;profile=null;
+      if(partsRequestRefreshInterval)clearInterval(partsRequestRefreshInterval);
+      partsRequestRefreshInterval=null;
       if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);
       taskAssignmentChannel=null;
       if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
@@ -118,6 +120,8 @@ $("logoutBtn").addEventListener("click",async()=>{
     const {error}=await supabaseClient.auth.signOut();
     if(error)throw error;
     currentUser=null;profile=null;
+    if(partsRequestRefreshInterval)clearInterval(partsRequestRefreshInterval);
+    partsRequestRefreshInterval=null;
     if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);
     taskAssignmentChannel=null;
     if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
@@ -151,7 +155,11 @@ async function enterApp(user){
   show("partsClerkSection",profile.work_role==="parts_clerk");
   if(profile.role==="admin"){await loadPositionSlots();await loadStaff();await loadAdvisorSetup();}
   if(profile.work_role==="technician") await loadTechVehicles();
-  if(profile.work_role==="parts_clerk") await loadPartsRequests();
+  if(profile.work_role==="parts_clerk"){
+    await loadPartsRequests();
+    if(partsRequestRefreshInterval)clearInterval(partsRequestRefreshInterval);
+    partsRequestRefreshInterval=setInterval(loadPartsRequests,30000);
+  }
   if(profile.work_role==="intake"){await loadAdvisorTechnicians();const {data:station}=await supabaseClient.from("intake_station_users").select("station_no").eq("profile_id",user.id).maybeSingle();stationNo=station?.station_no||null; $("stationBadge").textContent=stationNo?`VỊ TRÍ ${stationNo}`:"Chưa được gán vị trí"; $("intakeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);}
   if(profile.role==="admin"||profile.work_role==="intake") await loadIntakes();
   $("listHeading").textContent=profile.role==="admin"?"Tất cả công việc":"Công việc của tôi";
@@ -420,13 +428,12 @@ window.addEventListener("online",refreshCurrentWorkspace);
 
 async function setupVehicleIntakeRealtime(userId){
   if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
-  if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="technician"||profile?.work_role==="parts_clerk"))return;
+  if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="technician"))return;
   vehicleIntakeChannel=supabaseClient.channel("vehicle-intake-progress-"+userId)
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intakes"},()=>{
       if(profile?.role==="admin"||profile?.work_role==="intake")loadIntakes();
       if(profile?.work_role==="intake")loadAdvisorTechnicians();
       if(profile?.work_role==="technician")loadTechVehicles();
-      if(profile?.work_role==="parts_clerk")loadPartsRequests();
     })
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intake_technicians"},()=>{
       if(profile?.role==="admin"||profile?.work_role==="intake")loadIntakes();
