@@ -137,14 +137,7 @@ jobs:
           trap - EXIT
           supabase migration up --local --include-all
 
-      - name: Verify vehicle intake progress, permissions, and retention behavior
-        shell: bash
-        run: |
-          set -euo pipefail
-          DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
-          docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/vehicle_intake_progress.sql
-
-      - name: Verify one active vehicle per technician
+      - name: Verify vehicle intake progress, one active vehicle per technician, permissions, and retention behavior
         shell: bash
         run: |
           set -euo pipefail
