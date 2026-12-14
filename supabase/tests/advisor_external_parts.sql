@@ -75,12 +75,15 @@ $parts_clerk_visibility$;
 -- An ordinary employee cannot read parts requests.
 select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000003',true);
 do $outsider_visibility$
-declare v_visible integer;
+declare v_denied boolean := false;
 begin
-  select count(*) into v_visible
-  from public.get_parts_clerk_external_parts_requests();
-  if v_visible <> 0 then
-    raise exception 'An employee without the parts-clerk role read an external-parts request.';
+  begin
+    perform * from public.get_parts_clerk_external_parts_requests();
+  exception when others then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'An employee without the parts-clerk role unexpectedly read external-parts requests.';
   end if;
 end
 $outsider_visibility$;
