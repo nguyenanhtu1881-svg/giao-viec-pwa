@@ -7,12 +7,14 @@ insert into auth.users (
 ) values
   ('91000000-0000-0000-0000-000000000001','authenticated','authenticated','parts-test-advisor@example.invalid','',now(),'{}','{}'),
   ('91000000-0000-0000-0000-000000000002','authenticated','authenticated','parts-test-clerk@example.invalid','',now(),'{}','{}'),
-  ('91000000-0000-0000-0000-000000000003','authenticated','authenticated','parts-test-outsider@example.invalid','',now(),'{}','{}');
+  ('91000000-0000-0000-0000-000000000003','authenticated','authenticated','parts-test-outsider@example.invalid','',now(),'{}','{}'),
+  ('91000000-0000-0000-0000-000000000004','authenticated','authenticated','parts-test-second-advisor@example.invalid','',now(),'{}','{}');
 
 insert into public.profiles (id,full_name,email,role,active,work_role) values
   ('91000000-0000-0000-0000-000000000001','Parts Test Advisor','parts-test-advisor@example.invalid','employee',true,'intake'),
   ('91000000-0000-0000-0000-000000000002','Parts Test Clerk','parts-test-clerk@example.invalid','employee',true,'parts_clerk'),
-  ('91000000-0000-0000-0000-000000000003','Parts Test Outsider','parts-test-outsider@example.invalid','employee',true,'unassigned')
+  ('91000000-0000-0000-0000-000000000003','Parts Test Outsider','parts-test-outsider@example.invalid','employee',true,'unassigned'),
+  ('91000000-0000-0000-0000-000000000004','Parts Test Second Advisor','parts-test-second-advisor@example.invalid','employee',true,'intake')
 on conflict (id) do update set
   full_name=excluded.full_name,email=excluded.email,role=excluded.role,
   active=excluded.active,work_role=excluded.work_role;
@@ -23,7 +25,12 @@ values
   ('91000000-0000-0000-0000-000000000010','50H-91010','parts-test/vehicle.jpg',1,
    '91000000-0000-0000-0000-000000000001',now()),
   ('91000000-0000-0000-0000-000000000011','50H-91011','parts-test/vehicle-2.jpg',1,
-   '91000000-0000-0000-0000-000000000001',now());
+   '91000000-0000-0000-0000-000000000001',now()),
+  ('91000000-0000-0000-0000-000000000012','50H-91012','parts-test/vehicle-3.jpg',1,
+   '91000000-0000-0000-0000-000000000004',now());
+
+update public.vehicle_intakes set status='closed'
+where id='91000000-0000-0000-0000-000000000011';
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
@@ -47,6 +54,40 @@ begin
   end if;
 end
 $advisor_saved$;
+
+-- An advisor cannot modify a vehicle received by another advisor.
+do $advisor_ownership$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.update_vehicle_intake_advisor_details(
+      '91000000-0000-0000-0000-000000000012',false,null,'Phụ tùng không thuộc xe của tôi'
+    );
+  exception when others then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'An advisor unexpectedly modified another advisor vehicle.';
+  end if;
+end
+$advisor_ownership$;
+
+-- A closed vehicle must not accept further advisor edits.
+do $advisor_closed$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.update_vehicle_intake_advisor_details(
+      '91000000-0000-0000-0000-000000000011',false,null,'Phụ tùng cho xe đã đóng'
+    );
+  exception when others then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'An advisor unexpectedly modified a closed vehicle.';
+  end if;
+end
+$advisor_closed$;
 
 -- The parts clerk sees only vehicles with non-empty external-parts requests.
 select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000002',true);
