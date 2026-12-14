@@ -1,0 +1,83 @@
+-- Regression coverage for advisor repair metadata and parts-clerk visibility.
+begin;
+
+insert into auth.users (
+  id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data
+) values
+  ('91000000-0000-0000-0000-000000000001','authenticated','authenticated','parts-test-advisor@example.invalid','',now(),'{}','{}'),
+  ('91000000-0000-0000-0000-000000000002','authenticated','authenticated','parts-test-clerk@example.invalid','',now(),'{}','{}'),
+  ('91000000-0000-0000-0000-000000000003','authenticated','authenticated','parts-test-outsider@example.invalid','',now(),'{}','{}');
+
+insert into public.profiles (id,full_name,email,role,active,work_role) values
+  ('91000000-0000-0000-0000-000000000001','Parts Test Advisor','parts-test-advisor@example.invalid','employee',true,'intake'),
+  ('91000000-0000-0000-0000-000000000002','Parts Test Clerk','parts-test-clerk@example.invalid','employee',true,'parts_clerk'),
+  ('91000000-0000-0000-0000-000000000003','Parts Test Outsider','parts-test-outsider@example.invalid','employee',true,'unassigned')
+on conflict (id) do update set
+  full_name=excluded.full_name,email=excluded.email,role=excluded.role,
+  active=excluded.active,work_role=excluded.work_role;
+
+insert into public.vehicle_intakes
+  (id,plate_number,image_path,station_no,received_by,received_at)
+values
+  ('91000000-0000-0000-0000-000000000010','50H-91010','parts-test/vehicle.jpg',1,
+   '91000000-0000-0000-0000-000000000001',now()),
+  ('91000000-0000-0000-0000-000000000011','50H-91011','parts-test/vehicle-2.jpg',1,
+   '91000000-0000-0000-0000-000000000001',now());
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
+select public.update_vehicle_intake_advisor_details(
+  '91000000-0000-0000-0000-000000000010',
+  true,
+  now() + interval '3 hours',
+  E'Lọc dầu động cơ\nDây curoa'
+);
+
+do $advisor_saved$
+declare v_urgent boolean; v_parts text; v_delivery timestamptz;
+begin
+  select is_urgent,external_parts,expected_delivery_at
+    into v_urgent,v_parts,v_delivery
+  from public.vehicle_intakes
+  where id='91000000-0000-0000-0000-000000000010';
+  if not v_urgent or v_parts <> E'Lọc dầu động cơ\nDây curoa'
+     or v_delivery is null then
+    raise exception 'Advisor repair details were not saved correctly.';
+  end if;
+end
+$advisor_saved$;
+
+-- The parts clerk sees only vehicles with non-empty external-parts requests.
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000002',true);
+do $parts_clerk_visibility$
+declare v_visible integer;
+begin
+  select count(*) into v_visible
+  from public.vehicle_intakes
+  where id in (
+    '91000000-0000-0000-0000-000000000010',
+    '91000000-0000-0000-0000-000000000011'
+  );
+  if v_visible <> 1 then
+    raise exception 'Parts clerk should see exactly one vehicle with an external-parts request, got %.',v_visible;
+  end if;
+end
+$parts_clerk_visibility$;
+
+-- An ordinary employee cannot read parts requests.
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000003',true);
+do $outsider_visibility$
+declare v_visible integer;
+begin
+  select count(*) into v_visible
+  from public.vehicle_intakes
+  where id='91000000-0000-0000-0000-000000000010';
+  if v_visible <> 0 then
+    raise exception 'An employee without the parts-clerk role read an external-parts request.';
+  end if;
+end
+$outsider_visibility$;
+
+reset role;
+rollback;
