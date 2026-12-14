@@ -35,6 +35,7 @@ as $function$
 declare
   v_actor uuid := auth.uid();
   v_old_status text;
+  v_task_old_status text;
   v_reason text := nullif(btrim(p_pause_reason), '');
   v_is_admin boolean;
   v_assignee_count integer;
@@ -66,7 +67,7 @@ begin
 
   -- Serialize status changes for this task so concurrent assignees cannot
   -- overwrite the task-level summary using stale snapshots.
-  perform 1
+  select t.status into v_task_old_status
   from public.tasks t
   where t.id = p_task_id
   for update;
@@ -77,7 +78,7 @@ begin
 
   if coalesce(v_is_admin,false) then
     -- Admin action is an explicit task-wide override.
-    select count(*), min(a.status) into v_assignee_count, v_old_status
+    select count(*) into v_assignee_count
     from public.task_assignees a
     where a.task_id = p_task_id;
     if v_assignee_count = 0 then
@@ -93,7 +94,7 @@ begin
     where a.task_id = p_task_id;
 
     insert into public.task_status_history(task_id, changed_by, old_status, new_status, reason)
-    values (p_task_id, v_actor, v_old_status, p_status, v_reason);
+    values (p_task_id, v_actor, v_task_old_status, p_status, v_reason);
   else
     select a.status into v_old_status
     from public.task_assignees a
