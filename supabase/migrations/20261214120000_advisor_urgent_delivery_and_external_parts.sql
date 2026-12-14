@@ -24,23 +24,44 @@ create index if not exists vehicle_intakes_external_parts_pending_idx
   on public.vehicle_intakes (received_at desc)
   where external_parts is not null and btrim(external_parts) <> '';
 
-drop policy if exists "parts clerks read external parts requests" on public.vehicle_intakes;
-create policy "parts clerks read external parts requests"
-on public.vehicle_intakes
-for select
-to authenticated
-using (
-  external_parts is not null
-  and btrim(external_parts) <> ''
-  and exists (
+create or replace function public.get_parts_clerk_external_parts_requests()
+returns table (
+  vehicle_intake_id uuid,
+  plate_number text,
+  external_parts text,
+  advisor_name text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor uuid := auth.uid();
+begin
+  if v_actor is null or not exists (
     select 1
     from public.profiles p
-    where p.id = (select auth.uid())
+    where p.id = v_actor
       and p.role = 'employee'
       and p.active = true
       and p.work_role = 'parts_clerk'
-  )
-);
+  ) then
+    raise exception 'Chỉ nhân viên kho phụ tùng đang hoạt động mới được xem yêu cầu mua ngoài.';
+  end if;
+
+  return query
+  select i.id, i.plate_number, i.external_parts, coalesce(p.full_name, 'Chưa rõ CVDV')
+  from public.vehicle_intakes i
+  left join public.profiles p on p.id = i.received_by
+  where i.external_parts is not null
+    and btrim(i.external_parts) <> ''
+  order by i.received_at desc;
+end;
+$function$;
+
+revoke all on function public.get_parts_clerk_external_parts_requests() from public, anon, authenticated;
+grant execute on function public.get_parts_clerk_external_parts_requests() to authenticated;
 
 create or replace function public.update_vehicle_intake_advisor_details(
   p_vehicle_intake_id uuid,
