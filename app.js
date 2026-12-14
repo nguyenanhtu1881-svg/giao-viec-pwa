@@ -523,8 +523,8 @@ function formatElapsedSeconds(total){
 let advisorClockInterval=null;
 function tickAdvisorClocks(){
   document.querySelectorAll("[data-advisor-seconds]").forEach(el=>{
-    let seconds=Number(el.dataset.advisorSeconds)||0;
-    if(el.dataset.advisorRunning==="true")seconds++;
+    const increment=Math.max(0,Number(el.dataset.advisorIncrement)||0);
+    const seconds=(Number(el.dataset.advisorSeconds)||0)+increment;
     el.dataset.advisorSeconds=String(seconds);
     el.textContent=formatElapsedSeconds(seconds);
   });
@@ -543,9 +543,10 @@ async function loadAdvisorTechnicians(){
     host.innerHTML=data.map(t=>{
       const running=t.availability==="busy";
       const seconds=Number(t.active_elapsed_seconds)||0;
+      const runningAssignments=(t.vehicle_summary?.match(/· Đang làm/g)||[]).length;
       const detail=t.vehicle_summary?'<div class="task-meta">'+esc(t.vehicle_summary)+'</div>':'<div class="task-meta">Chưa có xe được phân công</div>';
       const timer=t.active_vehicle_count>0
-        ?'<div class="task-meta">Tổng thời gian làm việc: <strong data-advisor-seconds="'+seconds+'" data-advisor-running="'+(running?'true':'false')+'">'+formatElapsedSeconds(seconds)+'</strong></div>'
+        ?'<div class="task-meta">Tổng thời gian thực làm (cộng dồn các xe): <strong data-advisor-seconds="'+seconds+'" data-advisor-increment="'+runningAssignments+'">'+formatElapsedSeconds(seconds)+'</strong></div>'
         :'';
       return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(t.full_name||"Kỹ thuật viên")+'</div><span class="pill '+(running?"doing":t.availability==="free"?"done":"todo")+'">'+esc(labels[t.availability]||"Không rõ")+'</span></div>'+detail+timer+'</article>';
     }).join("");
