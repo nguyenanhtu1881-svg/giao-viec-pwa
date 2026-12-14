@@ -114,6 +114,23 @@ begin
 end
 $parts_clerk_visibility$;
 
+-- The parts clerk must not receive direct table access; only the narrow RPC is allowed.
+do $parts_clerk_direct_access$
+declare v_visible integer;
+begin
+  select count(*) into v_visible
+  from public.vehicle_intakes
+  where id in (
+    '91000000-0000-0000-0000-000000000010',
+    '91000000-0000-0000-0000-000000000011',
+    '91000000-0000-0000-0000-000000000012'
+  );
+  if v_visible <> 0 then
+    raise exception 'Parts clerk unexpectedly has direct access to vehicle intake rows.';
+  end if;
+end
+$parts_clerk_direct_access$;
+
 -- An ordinary employee cannot read parts requests.
 select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000003',true);
 do $outsider_visibility$
