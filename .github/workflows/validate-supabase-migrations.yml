@@ -55,6 +55,29 @@ jobs:
           }
           console.log(`Checked ${new Set(used).size} app.js DOM references; all IDs exist and are unique.`);
           NODE
+      - name: Verify technician elapsed-time history is complete and scoped
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const errors = [];
+          const queryStart = app.indexOf('async function loadTechVehicles');
+          const queryEnd = app.indexOf('async function updateVehicleTechnicianStatus', queryStart);
+          const technicianLoader = app.slice(queryStart, queryEnd);
+          for (const [label, condition] of [
+            ["Technician event query must be scoped to the signed-in technician", technicianLoader.includes('.eq("technician_id",currentUser.id)')],
+            ["Technician event history must use stable timestamp/id ordering", technicianLoader.includes('.order("created_at",{ascending:true})') && technicianLoader.includes('.order("id",{ascending:true})')],
+            ["Technician event history must paginate beyond the REST row cap", technicianLoader.includes(".range(offset,offset+999)")],
+            ["Technician event history must fail closed at the safety cap", technicianLoader.includes("offset>=20000")],
+            ["Per-vehicle elapsed clock must be rendered in the status bar", technicianLoader.includes("tech-status-bar") && technicianLoader.includes("data-tech-elapsed-seconds")],
+            ["Realtime event updates must refresh technician vehicles", app.includes('table:"vehicle_intake_technician_events"') && app.includes('profile?.work_role==="technician")loadTechVehicles()')],
+          ]) if (!condition) errors.push(label);
+          if (errors.length) {
+            console.error(errors.join("\\n"));
+            process.exit(1);
+          }
+          console.log("Technician timer security, pagination, rendering, and realtime checks passed.");
+          NODE
       - name: Validate PWA manifest and local app assets
         run: |
           node --input-type=module <<'NODE'
