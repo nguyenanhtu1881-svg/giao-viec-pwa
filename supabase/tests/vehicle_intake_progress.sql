@@ -54,11 +54,6 @@ select public.replace_vehicle_intake_technicians(
   array['00000000-0000-0000-0000-000000000002'::uuid]
 );
 
--- Tech 1 is also assigned vehicle 2; this must not prevent vehicle 1 work.
-select public.replace_vehicle_intake_technicians(
-  '10000000-0000-0000-0000-000000000002',
-  array['00000000-0000-0000-0000-000000000002'::uuid]
-);
 
 select public.replace_vehicle_intake_technicians(
   '10000000-0000-0000-0000-000000000003',
@@ -111,7 +106,24 @@ select public.update_vehicle_intake_technician_status(
   '10000000-0000-0000-0000-000000000002','in_progress',null
 );
 
--- Resuming vehicle 1 while vehicle 2 is running must also be rejected.
+-- Resuming vehicle 1 while vehicle 2 is still running must be rejected.
+do $
+declare v_failed boolean := false;
+begin
+  begin
+    perform public.update_vehicle_intake_technician_status(
+      '10000000-0000-0000-0000-000000000001','in_progress',null
+    );
+  exception when others then
+    v_failed := position('Bạn đang thực hiện một xe khác' in sqlerrm) > 0;
+  end;
+  if not v_failed then
+    raise exception 'Technician resumed a paused vehicle while another vehicle was running.';
+  end if;
+end
+$;
+
+-- Pausing vehicle 2 frees the slot, so vehicle 1 may resume.
 select public.update_vehicle_intake_technician_status(
   '10000000-0000-0000-0000-000000000002','paused','Chờ kiểm tra'
 );
