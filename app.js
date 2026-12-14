@@ -579,16 +579,31 @@ async function loadTechVehicles(){
   if(!data?.length){host.innerHTML='<div class="empty">Chưa có xe nào được phân công.</div>';return}
   const [signed,eventsResult]=await Promise.all([
     createIntakeImageUrls(data),
-    supabaseClient.from("vehicle_intake_technician_events")
-      .select("vehicle_intake_id,event_type,created_at")
-      .eq("technician_id",currentUser.id)
-      .in("vehicle_intake_id",data.map(row=>row.id))
-      .order("created_at",{ascending:true})
+    (async()=>{
+      // Supabase REST responses are capped (commonly 1,000 rows). Fetch every
+      // page so long-running assignments never lose older start/pause intervals.
+      const allEvents=[];let offset=0;
+      while(true){
+        const page=await supabaseClient.from("vehicle_intake_technician_events")
+          .select("id,vehicle_intake_id,event_type,created_at")
+          .eq("technician_id",currentUser.id)
+          .in("vehicle_intake_id",data.map(row=>row.id))
+          .order("created_at",{ascending:true})
+          .order("id",{ascending:true})
+          .range(offset,offset+999);
+        if(page.error)return {data:null,error:page.error};
+        const rows=page.data||[];allEvents.push(...rows);
+        if(rows.length<1000)break;
+        offset+=rows.length;
+        if(offset>=20000)return {data:null,error:new Error("Lịch sử vượt giới hạn tải an toàn 20.000 sự kiện. Vui lòng liên hệ quản trị viên.")};
+      }
+      return {data:allEvents,error:null};
+    })()
   ]);
   if(loadSequence!==techVehicleLoadSequence||currentUser?.id!==userId)return;
   const eventsByVehicle={};
   if(eventsResult.error){
-    console.warn("Không tải được lịch sử thời gian KTV; bộ đếm sẽ hiển thị trạng thái chưa xác minh.",eventsResult.error);
+    console.warn("Không tải được đầy đủ lịch sử thời gian KTV; bộ đếm sẽ hiển thị trạng thái chưa xác minh.",eventsResult.error);
   }else{
     (eventsResult.data||[]).forEach(ev=>(eventsByVehicle[ev.vehicle_intake_id]??=[]).push(ev));
   }
