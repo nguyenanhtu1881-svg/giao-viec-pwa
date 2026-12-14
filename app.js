@@ -434,6 +434,17 @@ async function loadIntakes(){
   if(profile.work_role==="intake")q=q.eq("received_by",currentUser.id);
   const {data,error}=await q;
   if(error){host.innerHTML='<div class="empty">Không tải được lịch sử tiếp nhận.</div>';console.error(error);return}
+  const techStatusResult=await supabaseClient.rpc("get_technician_work_status");
+  const techStatusHost=$("technicianWorkStatus");
+  if(techStatusHost){
+    if(techStatusResult.error){
+      techStatusHost.innerHTML='<div class="empty">Chưa tải được tình trạng KTV. Vui lòng làm mới.</div>';
+      console.error("Technician work status could not be loaded:",techStatusResult.error);
+    }else{
+      const rows=techStatusResult.data||[];
+      techStatusHost.innerHTML=rows.length?rows.map(x=>'<article class="task-card"><div class="task-top"><strong>'+esc(x.technician_name)+'</strong><span class="pill '+(x.work_status==="busy"?"doing":"done")+'">'+(x.work_status==="busy"?"ĐANG BẬN":"ĐANG RẢNH")+'</span></div>'+(x.work_status==="busy"?'<div class="task-meta">Đang làm: '+esc(x.plate_number||"Xe chưa rõ biển số")+' · '+esc(x.vehicle_model||"")+'</div>':"")+'</article>').join(""):'<div class="empty">Chưa có kỹ thuật viên đang hoạt động.</div>';
+    }
+  }
   if(!data?.length){host.innerHTML='<div class="empty">Chưa có xe nào được tiếp nhận.</div>';return}
 
   const isAdmin=profile.role==="admin";
@@ -456,18 +467,6 @@ async function loadIntakes(){
   }
   const byIntake={};
   (assignments.data||[]).forEach(a=>(byIntake[a.vehicle_intake_id]??=[]).push(a));
-
-  const techStatusResult=await supabaseClient.rpc("get_technician_work_status");
-  const techStatusHost=$("technicianWorkStatus");
-  if(techStatusHost){
-    if(techStatusResult.error){
-      techStatusHost.innerHTML='<div class="empty">Chưa tải được tình trạng KTV. Vui lòng làm mới.</div>';
-      console.error("Technician work status could not be loaded:",techStatusResult.error);
-    }else{
-      const rows=techStatusResult.data||[];
-      techStatusHost.innerHTML=rows.length?rows.map(x=>'<article class="task-card"><div class="task-top"><strong>'+esc(x.technician_name)+'</strong><span class="pill '+(x.work_status==="busy"?"doing":"done")+'">'+(x.work_status==="busy"?"ĐANG BẬN":"ĐANG RẢNH")+'</span></div>'+(x.work_status==="busy"?'<div class="task-meta">Đang làm: '+esc(x.plate_number||"Xe chưa rõ biển số")+' · '+esc(x.vehicle_model||"")+'</div>':"")+'</article>').join(""):'<div class="empty">Chưa có kỹ thuật viên đang hoạt động.</div>';
-    }
-  }
 
   const events=isAdmin
     ? await supabaseClient.from("vehicle_intake_technician_events")
