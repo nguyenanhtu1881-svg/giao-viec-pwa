@@ -200,6 +200,10 @@ jobs:
           PHASE_MIGRATIONS=(
             "supabase/migrations/20261210013935_vehicle_intake_technician_progress_and_safe_cleanup.sql"
             "supabase/migrations/20261210064910_task_assignee_individual_progress.sql"
+            # Keep the final concurrency guard out of the baseline phase too:
+            # --include-all applies the two older Phase 1 migrations after the
+            # initial batch, so the guard must be applied after those functions.
+            "supabase/migrations/20261214110000_one_active_vehicle_per_technician.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
