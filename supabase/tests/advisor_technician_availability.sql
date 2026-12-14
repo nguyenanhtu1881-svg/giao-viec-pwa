@@ -49,11 +49,15 @@ begin
 end
 $advisor_assigned$;
 
--- Add a second vehicle only after confirming the single-assignment state.
+-- Assignment changes are admin-only; switch back to the admin for this write.
+select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000001',true);
 select public.replace_vehicle_intake_technicians(
   '90000000-0000-0000-0000-000000000011',
   array['90000000-0000-0000-0000-000000000003'::uuid]
 );
+
+-- Return to the intake advisor for read-only roster assertions.
+select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000002',true);
 
 -- An active technician without an assignment must remain visible as free.
 do $advisor_free$
