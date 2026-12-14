@@ -81,6 +81,28 @@ select public.replace_vehicle_intake_technicians(
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
 select public.update_vehicle_intake_technician_status('10000000-0000-0000-0000-000000000001','in_progress',null);
 
+-- Admin can set urgent/delivery details and inspect busy/free technicians.
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+select public.update_vehicle_intake_advisor_details(
+  '10000000-0000-0000-0000-000000000001', true, now() + interval '2 hours'
+);
+do $
+declare v_urgent boolean; v_delivery timestamptz; v_busy integer;
+begin
+  select is_urgent, expected_delivery_at into v_urgent, v_delivery
+  from public.vehicle_intakes where id='10000000-0000-0000-0000-000000000001';
+  select count(*) into v_busy
+  from public.get_technician_work_status() s
+  where s.technician_id='00000000-0000-0000-0000-000000000002'
+    and s.work_status='busy'
+    and s.plate_number='50H-00001';
+  if v_urgent is not true or v_delivery is null or v_busy <> 1 then
+    raise exception 'Urgent/delivery fields or technician busy status failed.';
+  end if;
+end
+$;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+
 -- Starting another assigned vehicle while vehicle 1 is running must be rejected.
 do $
 declare v_failed boolean := false;
