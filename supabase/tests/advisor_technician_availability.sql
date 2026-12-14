@@ -51,7 +51,19 @@ select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000003'
 select public.update_vehicle_intake_technician_status(
   '90000000-0000-0000-0000-000000000010','in_progress',null
 );
-select pg_sleep(1.2);
+-- now() is transaction-scoped; set a deterministic historical start so this
+-- single-transaction test can verify a live wall-clock timer.
+reset role;
+update public.vehicle_intake_technician_events
+set created_at = clock_timestamp() - interval '2 seconds'
+where id = (
+  select id from public.vehicle_intake_technician_events
+  where vehicle_intake_id='90000000-0000-0000-0000-000000000010'
+    and technician_id='90000000-0000-0000-0000-000000000003'
+    and event_type='started'
+  order by created_at desc,id desc limit 1
+);
+set local role authenticated;
 
 select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000002',true);
 do $advisor_busy_timer$
@@ -71,7 +83,17 @@ select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000003'
 select public.update_vehicle_intake_technician_status(
   '90000000-0000-0000-0000-000000000010','paused','Chờ phụ tùng'
 );
-select pg_sleep(1.2);
+reset role;
+update public.vehicle_intake_technician_events
+set created_at = clock_timestamp()
+where id = (
+  select id from public.vehicle_intake_technician_events
+  where vehicle_intake_id='90000000-0000-0000-0000-000000000010'
+    and technician_id='90000000-0000-0000-0000-000000000003'
+    and event_type='paused'
+  order by created_at desc,id desc limit 1
+);
+set local role authenticated;
 
 select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000002',true);
 do $advisor_paused_timer$
