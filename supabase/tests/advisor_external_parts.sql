@@ -54,13 +54,20 @@ do $parts_clerk_visibility$
 declare v_visible integer;
 begin
   select count(*) into v_visible
-  from public.vehicle_intakes
-  where id in (
+  from public.get_parts_clerk_external_parts_requests()
+  where vehicle_intake_id in (
     '91000000-0000-0000-0000-000000000010',
     '91000000-0000-0000-0000-000000000011'
   );
   if v_visible <> 1 then
     raise exception 'Parts clerk should see exactly one vehicle with an external-parts request, got %.',v_visible;
+  end if;
+  if not exists (
+    select 1 from public.get_parts_clerk_external_parts_requests()
+    where vehicle_intake_id='91000000-0000-0000-0000-000000000010'
+      and advisor_name='Parts Test Advisor'
+  ) then
+    raise exception 'Parts clerk response must include the responsible advisor name.';
   end if;
 end
 $parts_clerk_visibility$;
@@ -71,8 +78,7 @@ do $outsider_visibility$
 declare v_visible integer;
 begin
   select count(*) into v_visible
-  from public.vehicle_intakes
-  where id='91000000-0000-0000-0000-000000000010';
+  from public.get_parts_clerk_external_parts_requests();
   if v_visible <> 0 then
     raise exception 'An employee without the parts-clerk role read an external-parts request.';
   end if;
