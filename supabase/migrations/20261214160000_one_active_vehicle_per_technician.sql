@@ -2,6 +2,47 @@
 -- Assigned and paused vehicles remain available in the technician's queue.
 begin;
 
+-- If the pre-existing database already contains multiple running vehicles
+-- for one technician, keep the earliest start running and pause the rest with
+-- an explicit audit event before enforcing the invariant.
+with ranked_running as (
+  select
+    a.vehicle_intake_id,
+    a.technician_id,
+    row_number() over (
+      partition by a.technician_id
+      order by a.started_at asc nulls last, a.vehicle_intake_id asc
+    ) as running_rank
+  from public.vehicle_intake_technicians a
+  where a.status = 'in_progress'
+    and a.unassigned_at is null
+),
+paused_duplicates as (
+  update public.vehicle_intake_technicians a
+  set status = 'paused',
+      pause_reason = 'Tự động tạm dừng để bảo đảm mỗi kỹ thuật viên chỉ làm một xe tại một thời điểm.',
+      updated_at = now()
+  from ranked_running r
+  where r.running_rank > 1
+    and a.vehicle_intake_id = r.vehicle_intake_id
+    and a.technician_id = r.technician_id
+  returning a.vehicle_intake_id, a.technician_id
+)
+insert into public.vehicle_intake_technician_events (
+  vehicle_intake_id, technician_id, actor_id, actor_role,
+  event_type, previous_status, new_status, reason
+)
+select
+  p.vehicle_intake_id, p.technician_id, null, 'system',
+  'paused', 'in_progress', 'paused',
+  'Tự động tạm dừng xe thứ hai trở đi để bảo đảm một KTV chỉ chạy một đồng hồ.';
+from paused_duplicates p;
+
+create unique index if not exists vehicle_intake_technicians_one_running_vehicle_per_tech
+  on public.vehicle_intake_technicians (technician_id)
+  where status = 'in_progress'
+    and unassigned_at is null;
+
 create or replace function public.update_vehicle_intake_technician_status(
   p_vehicle_intake_id uuid,
   p_status text,
@@ -169,5 +210,7 @@ begin
   end if;
 end;
 $function$;
+
+commit;
 
 commit;
