@@ -759,6 +759,10 @@ begin
 end
 $assert_active_before_reassignment$;
 set local role authenticated;
+-- Restore the Admin JWT subject after switching database roles for the
+-- service-role fixture assertion above. Keep the RPC under authenticated.
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+
 do $active_reassignment_guard$
 declare
   v_failed boolean := false;
