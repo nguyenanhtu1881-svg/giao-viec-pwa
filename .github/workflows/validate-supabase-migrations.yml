@@ -204,6 +204,9 @@ jobs:
             # --include-all applies the two older Phase 1 migrations after the
             # initial batch, so the guard must be applied after those functions.
             "supabase/migrations/20261214110000_one_active_vehicle_per_technician.sql"
+            # Keep the new additive metadata schema out of the Production
+            # baseline signature comparison; apply it with the final phase.
+            "supabase/migrations/20261214120000_advisor_urgent_delivery_and_external_parts.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
