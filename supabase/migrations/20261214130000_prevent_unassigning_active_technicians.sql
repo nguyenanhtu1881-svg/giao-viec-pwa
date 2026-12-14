@@ -73,17 +73,23 @@ begin
 
   -- Never remove an actively working technician: doing so would orphan an open timer
   -- and let the technician start another vehicle while this one is still running.
-  if exists (
+  if cardinality(coalesce(p_technician_ids, array[]::uuid[])) = 0 then
+    if exists (
+      select 1
+      from public.vehicle_intake_technicians a
+      where a.vehicle_intake_id = p_vehicle_intake_id
+        and a.unassigned_at is null
+        and a.status = 'in_progress'
+    ) then
+      raise exception 'Không thể gỡ kỹ thuật viên đang làm xe. Vui lòng yêu cầu kỹ thuật viên tạm dừng hoặc hoàn thành trước.';
+    end if;
+  elsif exists (
     select 1
     from public.vehicle_intake_technicians a
     where a.vehicle_intake_id = p_vehicle_intake_id
       and a.unassigned_at is null
       and a.status = 'in_progress'
-      and not exists (
-        select 1
-        from unnest(coalesce(p_technician_ids, array[]::uuid[])) as supplied(technician_id)
-        where supplied.technician_id = a.technician_id
-      )
+      and a.technician_id <> all(p_technician_ids)
   ) then
     raise exception 'Không thể gỡ kỹ thuật viên đang làm xe. Vui lòng yêu cầu kỹ thuật viên tạm dừng hoặc hoàn thành trước.';
   end if;
