@@ -121,7 +121,7 @@ begin
 end
 $;
 
-do $$
+do $
 declare v_one text; v_two text; v_summary text;
 begin
   select status into v_one from public.task_assignees
