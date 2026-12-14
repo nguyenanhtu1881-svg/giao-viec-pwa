@@ -8,8 +8,11 @@
 - Mỗi người được giao tự cập nhật trạng thái: chưa làm → đang làm → tạm dừng (bắt buộc ghi lý do) → hoàn thành.
 - Quản lý theo dõi tiến độ riêng của từng người và lịch sử cập nhật.
 - Cố vấn dịch vụ tiếp nhận xe tại vị trí được gán; lưu một ảnh báo giá hoặc phiếu kiểm tra, thông tin xe và gợi ý biển số bằng OCR.
-- Quản lý phân công nhiều kỹ thuật viên cho một xe.
-- Kỹ thuật viên theo dõi xe được giao và tự cập nhật tiến độ riêng.
+- Quản lý phân công nhiều kỹ thuật viên cho một xe; tiến độ và thời gian làm được tính riêng theo từng kỹ thuật viên.
+- Mỗi kỹ thuật viên có thể nhận nhiều xe nhưng chỉ được chạy đồng hồ làm việc trên một xe tại một thời điểm; xe tạm dừng không tính thời gian.
+- Cố vấn dịch vụ đánh dấu xe gấp, nhập thời gian dự kiến giao xe và ghi phụ tùng còn thiếu cần mua ngoài.
+- Kỹ thuật viên và quản lý nhìn thấy mức độ gấp, giờ giao dự kiến và thời gian thực làm; CVDV theo dõi tình trạng bận/rảnh.
+- Nhân viên kho phụ tùng có màn hình riêng, chỉ xem biển số xe, danh sách phụ tùng cần mua ngoài và CVDV phụ trách.
 - Thông báo đẩy trên trình duyệt/thiết bị đã cấp quyền.
 - Lưu trữ hồ sơ tiếp nhận: chỉ xem xét dọn hồ sơ đã đóng đủ điều kiện sau 45 ngày; ảnh Storage được xử lý trước, sau đó mới xóa bản ghi. Hồ sơ còn kỹ thuật viên chưa hoàn thành không đủ điều kiện dọn.
 
@@ -18,8 +21,9 @@
 | Vai trò | Quyền chính |
 |---|---|
 | Admin | Giao việc, quản lý nhân sự/vị trí, xem toàn bộ công việc và hồ sơ xe, phân công kỹ thuật viên, đóng hồ sơ ngoại lệ |
-| Cố vấn dịch vụ | Tiếp nhận xe tại vị trí được gán, xem hồ sơ do mình tiếp nhận |
-| Kỹ thuật viên | Xem xe được phân công, bắt đầu/tạm dừng/tiếp tục/hoàn thành phần việc của mình |
+| Cố vấn dịch vụ | Tiếp nhận xe tại vị trí được gán, theo dõi KTV bận/rảnh, đánh dấu xe gấp, nhập giờ giao dự kiến và phụ tùng cần mua ngoài |
+| Kỹ thuật viên | Xem xe được phân công, bắt đầu/tạm dừng/tiếp tục/hoàn thành phần việc; mỗi lần chỉ có một xe đang chạy |
+| Nhân viên kho phụ tùng | Chỉ xem các xe có yêu cầu mua ngoài, phụ tùng cần mua và CVDV phụ trách |
 | Nhân viên | Xem và cập nhật các công việc được giao |
 
 Tài khoản tự đăng ký ở trạng thái chờ kích hoạt. Chỉ tài khoản Admin được phép quản lý mới kích hoạt và gán vai trò.
@@ -49,7 +53,7 @@ PWA, camera và thông báo đẩy cần ngữ cảnh an toàn (HTTPS hoặc loc
 - Branch phát triển hiện tại: `codex/giao-viec-technical-fixes`.
 - Workflow GitHub Actions **Validate Supabase migrations** kiểm tra cú pháp JavaScript/Service Worker/Edge Functions và dựng lại database thử nghiệm để chạy regression tests.
 - Không merge vào `main`, không chạy migration trên Supabase Production và không deploy Edge Functions khi chưa hoàn tất rà soát, sao lưu và có xác nhận phát hành.
-- Bộ migration trên branch có 13 file: 11 migration lịch sử được khôi phục/đối chiếu với SQL Production và 2 migration bổ sung cho tiến độ riêng của kỹ thuật viên, dọn dữ liệu an toàn và tiến độ riêng từng người được giao việc. Không chạy lại 11 migration lịch sử trên Production như một đợt migration mới; cần đối chiếu migration history của dự án trước khi áp dụng hai migration bổ sung.
+- Bộ migration trên branch có 16 phiên bản: 11 migration lịch sử được khôi phục/đối chiếu với SQL Production và 5 migration bổ sung cho tiến độ xe/nhân viên, thời gian làm việc, giới hạn một xe đang chạy trên mỗi KTV và thông tin xe gấp/phụ tùng mua ngoài. CI dựng lại PostgreSQL cô lập, áp dụng migration và chạy regression tests; không chạy lại 11 migration lịch sử trên Production như một đợt migration mới. Trước phát hành phải đối chiếu migration history thực tế và lập kế hoạch áp dụng riêng các migration bổ sung.
 - Việc chạy test trên database cô lập không thay thế kiểm thử tích hợp bằng tài khoản thực tế trên môi trường staging.
 
 ### Checklist UAT trước khi sử dụng
