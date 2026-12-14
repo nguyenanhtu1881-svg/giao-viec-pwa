@@ -24,12 +24,18 @@ insert into public.vehicle_intakes
   (id,plate_number,image_path,station_no,received_by,received_at)
 values
   ('90000000-0000-0000-0000-000000000010','50H-90010','advisor-test/vehicle.jpg',1,
+   '90000000-0000-0000-0000-000000000001',now()),
+  ('90000000-0000-0000-0000-000000000011','50H-90011','advisor-test/vehicle-2.jpg',1,
    '90000000-0000-0000-0000-000000000001',now());
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000001',true);
 select public.replace_vehicle_intake_technicians(
   '90000000-0000-0000-0000-000000000010',
+  array['90000000-0000-0000-0000-000000000003'::uuid]
+);
+select public.replace_vehicle_intake_technicians(
+  '90000000-0000-0000-0000-000000000011',
   array['90000000-0000-0000-0000-000000000003'::uuid]
 );
 
@@ -64,8 +70,13 @@ select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000003'
 select public.update_vehicle_intake_technician_status(
   '90000000-0000-0000-0000-000000000010','in_progress',null
 );
--- now() is transaction-scoped; set a deterministic historical start so this
--- single-transaction test can verify a live wall-clock timer.
+-- The same technician can work on more than one vehicle. Each active interval
+-- must contribute to the advisor's cumulative elapsed time independently.
+select public.update_vehicle_intake_technician_status(
+  '90000000-0000-0000-000000000011','in_progress',null
+);
+-- now() is transaction-scoped; set deterministic historical starts so this
+-- single-transaction test can verify the live wall-clock timer.
 reset role;
 update public.vehicle_intake_technician_events
 set created_at = clock_timestamp() - interval '2 seconds'
@@ -76,18 +87,29 @@ where id = (
     and event_type='started'
   order by created_at desc,id desc limit 1
 );
+update public.vehicle_intake_technician_events
+set created_at = clock_timestamp() - interval '3 seconds'
+where id = (
+  select id from public.vehicle_intake_technician_events
+  where vehicle_intake_id='90000000-0000-0000-0000-000000000011'
+    and technician_id='90000000-0000-0000-0000-000000000003'
+    and event_type='started'
+  order by created_at desc,id desc limit 1
+);
 set local role authenticated;
 
 select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000002',true);
 do $advisor_busy_timer$
-declare v_availability text; v_elapsed bigint; v_summary text;
+declare v_availability text; v_count integer; v_elapsed bigint; v_summary text;
 begin
-  select availability,active_elapsed_seconds,vehicle_summary
-    into v_availability,v_elapsed,v_summary
+  select availability,active_vehicle_count,active_elapsed_seconds,vehicle_summary
+    into v_availability,v_count,v_elapsed,v_summary
   from public.get_advisor_technician_status()
   where technician_id='90000000-0000-0000-0000-000000000003';
-  if v_availability <> 'busy' or v_elapsed < 1 or v_summary not like '%Đang làm%' then
-    raise exception 'Advisor roster did not show busy state and elapsed active time.';
+  if v_availability <> 'busy' or v_count <> 2 or v_elapsed < 3
+     or v_summary not like '%50H-90010%Đang làm%'
+     or v_summary not like '%50H-90011%Đang làm%' then
+    raise exception 'Advisor roster did not aggregate multiple active vehicles and their elapsed time.';
   end if;
 end
 $advisor_busy_timer$;
@@ -96,12 +118,24 @@ select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000003'
 select public.update_vehicle_intake_technician_status(
   '90000000-0000-0000-0000-000000000010','paused','Chờ phụ tùng'
 );
+select public.update_vehicle_intake_technician_status(
+  '90000000-0000-0000-0000-000000000011','paused','Chờ phụ tùng'
+);
 reset role;
 update public.vehicle_intake_technician_events
 set created_at = clock_timestamp()
 where id = (
   select id from public.vehicle_intake_technician_events
   where vehicle_intake_id='90000000-0000-0000-0000-000000000010'
+    and technician_id='90000000-0000-0000-0000-000000000003'
+    and event_type='paused'
+  order by created_at desc,id desc limit 1
+);
+update public.vehicle_intake_technician_events
+set created_at = clock_timestamp()
+where id = (
+  select id from public.vehicle_intake_technician_events
+  where vehicle_intake_id='90000000-0000-0000-0000-000000000011'
     and technician_id='90000000-0000-0000-0000-000000000003'
     and event_type='paused'
   order by created_at desc,id desc limit 1
