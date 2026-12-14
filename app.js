@@ -561,7 +561,9 @@ async function loadAdvisorTechnicians(){
     host.innerHTML=data.map(t=>{
       const running=t.availability==="busy";
       const seconds=Number(t.active_elapsed_seconds)||0;
-      const runningAssignments=(t.vehicle_summary?.match(/· Đang làm/g)||[]).length;
+      // The database enforces at most one active vehicle per technician.
+      // Use the authoritative availability state rather than parsing display text.
+      const runningAssignments=t.availability==="busy"?1:0;
       const detail=t.vehicle_summary?'<div class="task-meta">'+esc(t.vehicle_summary)+'</div>':'<div class="task-meta">Chưa có xe được phân công</div>';
       const timer=t.active_vehicle_count>0
         ?'<div class="task-meta">Tổng thời gian thực làm (cộng dồn các xe): <strong data-advisor-seconds="'+seconds+'" data-advisor-increment="'+runningAssignments+'">'+formatElapsedSeconds(seconds)+'</strong></div>'
