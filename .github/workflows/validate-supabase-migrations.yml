@@ -55,6 +55,32 @@ jobs:
           }
           console.log(`Checked ${new Set(used).size} app.js DOM references; all IDs exist and are unique.`);
           NODE
+      - name: Verify advisor repair workflow and parts clerk screen
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const html = readFileSync("index.html", "utf8");
+          const errors = [];
+          for (const [label, condition] of [
+            ["CVDV must save urgent flag, promised delivery time, and external parts through the scoped RPC",
+              app.includes('rpc("update_vehicle_intake_advisor_details"') && app.includes("data-advisor-urgent") && app.includes("data-advisor-delivery") && app.includes("data-advisor-parts")],
+            ["Technician vehicle cards must show urgent flag and expected delivery time",
+              app.includes("r.is_urgent") && app.includes("r.expected_delivery_at")],
+            ["Parts clerk must use the request-only RPC",
+              app.includes('rpc("get_parts_clerk_external_parts_requests"') && app.includes('work_role==="parts_clerk"')],
+            ["Parts clerk screen must remain minimal",
+              html.includes('id="partsClerkSection"') && html.includes('id="partsRequestsList"') && html.includes('id="taskBoardSection"')],
+            ["Admin must be able to assign the parts clerk work role",
+              app.includes('option("parts_clerk",p.work_role,"Nhân viên kho phụ tùng")')],
+          ]) if (!condition) errors.push(label);
+          if (errors.length) {
+            console.error(errors.join("\\n"));
+            process.exit(1);
+          }
+          console.log("Advisor urgency, delivery, external-parts, and parts-clerk UI checks passed.");
+          NODE
+
       - name: Verify technician elapsed-time history is complete and scoped
         run: |
           node --input-type=module <<'NODE'
