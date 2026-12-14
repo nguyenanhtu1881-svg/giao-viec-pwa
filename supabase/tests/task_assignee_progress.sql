@@ -124,7 +124,7 @@ reset role;
 -- Atomic task creation: the RPC creates the task and all assignee rows together.
 set local role authenticated;
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
-do $
+do $$
 declare
   v_task_id uuid;
   v_assignee_count integer;
@@ -167,10 +167,10 @@ begin
     raise exception 'A failed task creation left an orphan task.';
   end if;
 end
-$;
+$$;
 
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000004',true);
-do $
+do $$
 declare v_denied boolean := false;
 begin
   begin
@@ -188,6 +188,6 @@ begin
     raise exception 'A non-admin created a task.';
   end if;
 end
-$;
+$$;
 reset role;
 rollback;
