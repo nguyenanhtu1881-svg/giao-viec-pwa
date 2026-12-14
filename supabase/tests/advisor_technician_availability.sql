@@ -34,10 +34,6 @@ select public.replace_vehicle_intake_technicians(
   '90000000-0000-0000-0000-000000000010',
   array['90000000-0000-0000-0000-000000000003'::uuid]
 );
-select public.replace_vehicle_intake_technicians(
-  '90000000-0000-0000-0000-000000000011',
-  array['90000000-0000-0000-0000-000000000003'::uuid]
-);
 
 -- Only an active intake advisor may read the technician roster.
 select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000002',true);
@@ -52,6 +48,12 @@ begin
   end if;
 end
 $advisor_assigned$;
+
+-- Add a second vehicle only after confirming the single-assignment state.
+select public.replace_vehicle_intake_technicians(
+  '90000000-0000-0000-0000-000000000011',
+  array['90000000-0000-0000-0000-000000000003'::uuid]
+);
 
 -- An active technician without an assignment must remain visible as free.
 do $advisor_free$
