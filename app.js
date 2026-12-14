@@ -623,11 +623,11 @@ async function loadTechVehicles(){
     }
     const intakeLabel=r.status==="closed"?(r.admin_closed_at?"Đóng bởi Admin":"Đã hoàn thành"):r.status==="assigned"?"Đã phân công":"Mới tiếp nhận";
     return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(r.plate_number||"Chưa có biển số")+'</div><span class="pill '+esc(r.status)+'">'+esc(intakeLabel)+'</span></div>'+
-      '<div class="task-meta"><span>Tiến độ của bạn: '+esc(labels[status]||status)+'</span><span>Vị trí '+r.station_no+'</span><span>'+esc(fmtDate(r.received_at))+'</span></div>'+
+      '<div class="task-meta"><span>Vị trí '+r.station_no+'</span><span>'+esc(fmtDate(r.received_at))+'</span></div>'+
       '<div class="task-meta"><span>'+esc(r.customer_name||"")+'</span><span>'+esc(r.vehicle_model||"")+'</span></div>'+
       (elapsedByVehicle[r.id]?.available
-        ?'<div class="task-meta">Thời gian thực làm trên xe này: <strong data-tech-elapsed-seconds="'+elapsedByVehicle[r.id].seconds+'" data-tech-elapsed-running="'+(status==="in_progress"&&elapsedByVehicle[r.id].running?'true':'false')+'">'+formatElapsedSeconds(elapsedByVehicle[r.id].seconds)+'</strong></div>'
-        :'<div class="task-meta">Thời gian thực làm: chưa tải được lịch sử thời gian; vui lòng tải lại.</div>')+
+        ?'<div class="tech-status-bar '+esc(status)+'"><span><i class="tech-status-dot"></i>'+esc(labels[status]||status)+'</span><strong data-tech-elapsed-seconds="'+elapsedByVehicle[r.id].seconds+'" data-tech-elapsed-running="'+(status==="in_progress"&&elapsedByVehicle[r.id].running?'true':'false')+'">'+formatElapsedSeconds(elapsedByVehicle[r.id].seconds)+'</strong></div>'
+        :'<div class="tech-status-bar unavailable"><span>'+esc(labels[status]||status)+'</span><strong>Chưa tải được thời gian</strong></div>')+
       (status==="paused"&&assignment?.pause_reason?'<div class="task-notes"><strong>Lý do tạm dừng:</strong> '+esc(assignment.pause_reason)+'</div>':"")+
       (r.admin_closed_at&&r.admin_close_reason?'<div class="task-notes"><strong>Ghi chú đóng hồ sơ:</strong> '+esc(r.admin_close_reason)+'</div>':"")+
       (signed[i]?'<a href="'+esc(signed[i])+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':'<small>Ảnh tạm thời không khả dụng.</small>')+
