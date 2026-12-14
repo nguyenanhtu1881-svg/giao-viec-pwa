@@ -756,10 +756,13 @@ begin
   exception when others then
     v_failed := true;
   end;
+  reset role;
+  set local role service_role;
   select status into v_status
   from public.vehicle_intake_technicians
   where vehicle_intake_id = '10000000-0000-0000-0000-000000000010'
     and technician_id = '00000000-0000-0000-0000-000000000002';
+  set local role authenticated;
   if not v_failed or v_status <> 'in_progress' then
     raise exception 'Admin reassignment unexpectedly removed an actively working technician.';
   end if;
