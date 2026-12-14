@@ -55,7 +55,7 @@ begin
   elapsed as (
     select oe.vehicle_intake_id, oe.technician_id,
       sum(greatest(0, extract(epoch from (
-        coalesce(oe.next_event_at, now()) - oe.created_at
+        coalesce(oe.next_event_at, clock_timestamp()) - oe.created_at
       )))::bigint) as seconds
     from ordered_events oe
     where oe.event_type in ('started','resumed')
