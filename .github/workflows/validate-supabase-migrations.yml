@@ -202,7 +202,10 @@ jobs:
           diff -u .github/testdata/production-public-schema-signature.txt /tmp/local-public-schema-signature.txt
           restore_migration
           trap - EXIT
-          supabase migration up --local
+          # Two additive Phase 1 migrations intentionally have timestamps before
+          # the advisor-only function migration. Include them explicitly after the
+          # Production-baseline comparison instead of failing on out-of-order versions.
+          supabase migration up --local --include-all
 
       - name: Verify vehicle intake progress, permissions, and retention behavior
         shell: bash
@@ -218,7 +221,7 @@ jobs:
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
           docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/task_assignee_progress.sql
 
-      - name: Verify local migration history has exactly the 13 tracked versions
+      - name: Verify local migration history has exactly the 14 tracked versions
         shell: bash
         run: |
           set -euo pipefail
@@ -237,6 +240,7 @@ jobs:
             20261205074117
             20261210013935
             20261210064910
+            20261214090000
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
