@@ -33,7 +33,8 @@ alter table public.vehicle_intakes
 
 create index if not exists vehicle_intakes_external_parts_pending_idx
   on public.vehicle_intakes (received_at desc)
-  where external_parts is not null and btrim(external_parts) <> '';
+  where status <> 'closed'
+    and external_parts is not null and btrim(external_parts) <> '';
 
 create or replace function public.get_parts_clerk_external_parts_requests()
 returns table (
@@ -65,7 +66,8 @@ begin
   select i.id, i.plate_number, i.external_parts, coalesce(p.full_name, 'Chưa rõ CVDV')
   from public.vehicle_intakes i
   left join public.profiles p on p.id = i.received_by
-  where i.external_parts is not null
+  where i.status <> 'closed'
+    and i.external_parts is not null
     and btrim(i.external_parts) <> ''
   order by i.received_at desc;
 end;
