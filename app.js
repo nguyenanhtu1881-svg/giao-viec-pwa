@@ -144,9 +144,10 @@ async function enterApp(user){
   show("advisorSetupSection",profile.role==="admin");
   show("intakeHistorySection",profile.role==="admin"||profile.work_role==="intake");
   show("advisorSection",profile.work_role==="intake");
+  show("advisorTechniciansSection",profile.work_role==="intake");
   if(profile.role==="admin"){await loadPositionSlots();await loadStaff();await loadAdvisorSetup();}
   if(profile.work_role==="technician") await loadTechVehicles();
-  if(profile.work_role==="intake"){const {data:station}=await supabaseClient.from("intake_station_users").select("station_no").eq("profile_id",user.id).maybeSingle();stationNo=station?.station_no||null; $("stationBadge").textContent=stationNo?`VỊ TRÍ ${stationNo}`:"Chưa được gán vị trí"; $("intakeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);}
+  if(profile.work_role==="intake"){await loadAdvisorTechnicians();const {data:station}=await supabaseClient.from("intake_station_users").select("station_no").eq("profile_id",user.id).maybeSingle();stationNo=station?.station_no||null; $("stationBadge").textContent=stationNo?`VỊ TRÍ ${stationNo}`:"Chưa được gán vị trí"; $("intakeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);}
   if(profile.role==="admin"||profile.work_role==="intake") await loadIntakes();
   $("listHeading").textContent=profile.role==="admin"?"Tất cả công việc":"Công việc của tôi";
   if(profile.role==="admin")await loadEmployees();
@@ -511,6 +512,49 @@ async function loadStaff(){
     host.innerHTML='<div class="empty">Không tải được tài khoản do lỗi kết nối hoặc quyền truy cập. Vui lòng thử tải lại.</div>';
   }
 }
+function formatElapsedSeconds(total){
+  const seconds=Math.max(0,Math.floor(Number(total)||0));
+  const hours=Math.floor(seconds/3600),minutes=Math.floor((seconds%3600)/60),remainder=seconds%60;
+  return [hours,minutes,remainder].map(v=>String(v).padStart(2,"0")).join(":");
+}
+let advisorClockInterval=null;
+function tickAdvisorClocks(){
+  document.querySelectorAll("[data-advisor-seconds]").forEach(el=>{
+    let seconds=Number(el.dataset.advisorSeconds)||0;
+    if(el.dataset.advisorRunning==="true")seconds++;
+    el.dataset.advisorSeconds=String(seconds);
+    el.textContent=formatElapsedSeconds(seconds);
+  });
+}
+async function loadAdvisorTechnicians(){
+  const host=$("advisorTechnicianStatus");if(!host||profile?.work_role!=="intake")return;
+  const sequence=(loadAdvisorTechnicians.sequence||0)+1;loadAdvisorTechnicians.sequence=sequence;
+  const userId=currentUser?.id;
+  host.innerHTML='<div class="empty">Đang tải tình trạng kỹ thuật viên...</div>';
+  try{
+    const {data,error}=await supabaseClient.rpc("get_advisor_technician_status");
+    if(sequence!==loadAdvisorTechnicians.sequence||currentUser?.id!==userId)return;
+    if(error)throw error;
+    if(!data?.length){host.innerHTML='<div class="empty">Chưa có kỹ thuật viên đang hoạt động.</div>';return}
+    const labels={free:"Rảnh",busy:"Đang làm",paused:"Tạm dừng",assigned:"Đã nhận việc"};
+    host.innerHTML=data.map(t=>{
+      const running=t.availability==="busy";
+      const seconds=Number(t.active_elapsed_seconds)||0;
+      const detail=t.vehicle_summary?'<div class="task-meta">'+esc(t.vehicle_summary)+'</div>':'<div class="task-meta">Chưa có xe được phân công</div>';
+      const timer=t.active_vehicle_count>0
+        ?'<div class="task-meta">Tổng thời gian làm việc: <strong data-advisor-seconds="'+seconds+'" data-advisor-running="'+(running?'true':'false')+'">'+formatElapsedSeconds(seconds)+'</strong></div>'
+        :'';
+      return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(t.full_name||"Kỹ thuật viên")+'</div><span class="pill '+(running?"doing":t.availability==="free"?"done":"todo")+'">'+esc(labels[t.availability]||"Không rõ")+'</span></div>'+detail+timer+'</article>';
+    }).join("");
+    if(!advisorClockInterval)advisorClockInterval=setInterval(tickAdvisorClocks,1000);
+  }catch(error){
+    if(sequence!==loadAdvisorTechnicians.sequence||currentUser?.id!==userId)return;
+    console.error("Advisor technician status load failed",error);
+    host.innerHTML='<div class="empty">Không tải được tình trạng kỹ thuật viên. Vui lòng thử tải lại.</div>';
+  }
+}
+$("refreshAdvisorTechniciansBtn")?.addEventListener("click",loadAdvisorTechnicians);
+
 async function loadTechVehicles(){
   const loadSequence=++techVehicleLoadSequence,userId=currentUser?.id;
   const host=$("technicianVehicles");if(!host)return;host.innerHTML='<div class="empty">Đang tải xe...</div>';
