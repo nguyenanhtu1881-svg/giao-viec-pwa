@@ -6,12 +6,42 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("DAN_") && !SUPABASE_ANON_KEY.includes("DAN_");
 const $ = (id) => document.getElementById(id);
 function base64UrlToUint8Array(value){const pad="=".repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...raw].map(x=>x.charCodeAt(0)))}
-let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", taskAssignmentChannel = null, vehicleIntakeChannel = null;
+let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", taskAssignmentChannel = null, vehicleIntakeChannel = null, workTimerInterval = null;
 
 const statusText = {todo:"Chưa làm", doing:"Đang làm", paused:"Tạm dừng", done:"Hoàn thành"};
 function taskStatus(t){return profile?.role==="admin"?t.status:((t.assignments||[]).find(a=>a.employee_id===currentUser?.id)?.status||t.status)}
 function isLate(t){return taskStatus(t)!=="done" && new Date(t.due_at).getTime()<Date.now()}
 function fmtDate(v){return new Intl.DateTimeFormat("vi-VN",{dateStyle:"short",timeStyle:"short"}).format(new Date(v))}
+function formatWorkDuration(ms){
+  const total=Math.max(0,Math.floor(ms/1000));
+  const h=Math.floor(total/3600),m=Math.floor((total%3600)/60),s=total%60;
+  return [h,m,s].map(v=>String(v).padStart(2,"0")).join(":");
+}
+function calculateTechnicianWorkMs(events,assignment,now=Date.now()){
+  let total=0,runningAt=null;
+  for(const ev of [...(events||[])].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at))){
+    const at=new Date(ev.created_at).getTime();
+    if(!Number.isFinite(at))continue;
+    if(ev.event_type==="started"||ev.event_type==="resumed"){
+      if(runningAt===null)runningAt=at;
+    }else if(ev.event_type==="paused"||ev.event_type==="completed"){
+      if(runningAt!==null){total+=Math.max(0,at-runningAt);runningAt=null;}
+    }
+  }
+  if(runningAt!==null)total+=Math.max(0,now-runningAt);
+  return total;
+}
+function startWorkTimerRefresh(){
+  if(workTimerInterval)clearInterval(workTimerInterval);
+  const tick=()=>document.querySelectorAll("[data-work-timer]").forEach(el=>{
+    const base=Number(el.dataset.baseMs)||0;
+    const since=Number(el.dataset.runningSince)||0;
+    el.textContent=formatWorkDuration(base+(since?Math.max(0,Date.now()-since):0));
+  });
+  tick();
+  workTimerInterval=setInterval(tick,1000);
+}
+
 function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2800)}
 function show(el,on=true){$(el).classList.toggle("hidden",!on)}
@@ -261,11 +291,27 @@ async function loadTechVehicles(){
     .limit(100);
   if(error){host.innerHTML='<div class="empty">Không tải được danh sách xe được giao.</div>';console.error(error);return}
   if(!data?.length){host.innerHTML='<div class="empty">Chưa có xe nào được phân công.</div>';return}
-  const signed=await Promise.all(data.map(row=>supabaseClient.storage.from("vehicle-intakes").createSignedUrl(row.image_path,600)));
+  const [signed,eventResult]=await Promise.all([
+    Promise.all(data.map(row=>supabaseClient.storage.from("vehicle-intakes").createSignedUrl(row.image_path,600))),
+    supabaseClient.from("vehicle_intake_technician_events")
+      .select("vehicle_intake_id,event_type,created_at")
+      .eq("technician_id",currentUser.id)
+      .in("vehicle_intake_id",data.map(row=>row.id))
+      .order("created_at",{ascending:true})
+  ]);
+  if(eventResult.error){
+    host.innerHTML='<div class="empty">Không tải được lịch sử thời gian làm việc. Vui lòng tải lại.</div>';
+    console.error("Technician work-time events could not be loaded:",eventResult.error);
+    return;
+  }
+  const eventsByIntake={};
+  (eventResult.data||[]).forEach(ev=>(eventsByIntake[ev.vehicle_intake_id]??=[]).push(ev));
   const labels={assigned:"Chờ bắt đầu",in_progress:"Đang làm",paused:"Tạm dừng",completed:"Hoàn thành"};
   host.innerHTML=data.map((r,i)=>{
     const assignment=(r.assignments||[]).find(a=>a.technician_id===currentUser.id);
     const status=assignment?.status||"assigned";
+    const workMs=calculateTechnicianWorkMs(eventsByIntake[r.id],assignment);
+    const isRunning=status==="in_progress";
     let actions="";
     if(r.status==="closed"&&r.admin_closed_at&&status!=="completed"){
       actions='<button class="btn btn-primary" type="button" data-intake-progress="'+r.id+'" data-progress-status="completed">Xác nhận hoàn thành</button>';
@@ -276,7 +322,7 @@ async function loadTechVehicles(){
     }
     const intakeLabel=r.status==="closed"?(r.admin_closed_at?"Đóng bởi Admin":"Đã hoàn thành"):r.status==="assigned"?"Đã phân công":"Mới tiếp nhận";
     return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(r.plate_number||"Chưa có biển số")+'</div><span class="pill '+esc(r.status)+'">'+esc(intakeLabel)+'</span></div>'+
-      '<div class="task-meta"><span>Tiến độ của bạn: '+esc(labels[status]||status)+'</span><span>Vị trí '+r.station_no+'</span><span>'+esc(fmtDate(r.received_at))+'</span></div>'+
+      '<div class="task-meta"><span>Tiến độ của bạn: '+esc(labels[status]||status)+'</span><span>Thời gian thực làm: <strong data-work-timer data-base-ms="'+workMs+'" data-running-since="'+(isRunning?Date.now():"")+'">'+formatWorkDuration(workMs)+'</strong></span><span>Vị trí '+r.station_no+'</span><span>'+esc(fmtDate(r.received_at))+'</span></div>'+
       '<div class="task-meta"><span>'+esc(r.customer_name||"")+'</span><span>'+esc(r.vehicle_model||"")+'</span></div>'+
       (status==="paused"&&assignment?.pause_reason?'<div class="task-notes"><strong>Lý do tạm dừng:</strong> '+esc(assignment.pause_reason)+'</div>':"")+
       (r.admin_closed_at&&r.admin_close_reason?'<div class="task-notes"><strong>Ghi chú đóng hồ sơ:</strong> '+esc(r.admin_close_reason)+'</div>':"")+
@@ -284,6 +330,7 @@ async function loadTechVehicles(){
       (actions?'<div class="task-actions">'+actions+'</div>':"")+'</article>';
   }).join("");
   host.querySelectorAll("[data-intake-progress]").forEach(button=>button.addEventListener("click",()=>updateVehicleTechnicianStatus(button.dataset.intakeProgress,button.dataset.progressStatus)));
+  startWorkTimerRefresh();
 }
 
 async function updateVehicleTechnicianStatus(intakeId,status){
