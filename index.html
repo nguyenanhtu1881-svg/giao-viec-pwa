@@ -105,6 +105,8 @@
       <section id="advisorSection" class="panel hidden">
         <div class="section-heading"><div><div class="eyebrow">CỐ VẤN DỊCH VỤ</div><h2>Tiếp nhận xe</h2></div><span id="stationBadge" class="pill doing"></span></div>
         <p class="muted small">Chụp hoặc chọn một trong hai loại ảnh hồ sơ. OCR sẽ gợi ý biển số để bạn kiểm tra trước khi lưu.</p>
+        <div class="section-heading"><div><div class="eyebrow">ĐIỀU PHỐI XƯỞNG</div><h3>Tình trạng kỹ thuật viên</h3></div></div>
+        <div id="technicianWorkStatus" class="task-list"><div class="empty">Đang tải tình trạng KTV...</div></div>
         <form id="intakeForm" class="task-form">
           <label>Loại ảnh hồ sơ *<select id="intakeDocumentType" required><option value="quotation">Báo giá</option><option value="inspection">Phiếu kiểm tra</option></select></label>
           <label>Ảnh hồ sơ *<input id="intakeImage" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required><small class="muted">JPG, PNG hoặc WebP · tối đa 8 MB</small></label>
@@ -117,6 +119,10 @@
             <label>Số khung<input id="intakeChassis" maxlength="80" placeholder="Không bắt buộc"></label>
           </div>
           <label>Ghi chú<textarea id="intakeNotes" rows="2" maxlength="1000"></textarea></label>
+          <div class="two-col">
+            <label><input id="intakeUrgent" type="checkbox"> Xe gấp</label>
+            <label>Thời gian dự kiến giao xe<input id="intakeExpectedDelivery" type="datetime-local"></label>
+          </div>
           <button id="ocrButton" class="btn btn-light" type="button">Đọc biển số từ ảnh</button>
           <button class="btn btn-primary" type="submit">Lưu tiếp nhận xe</button>
           <p id="intakeMessage" class="message" aria-live="polite"></p>
