@@ -244,6 +244,13 @@ jobs:
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
           docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/task_assignee_progress.sql
 
+      - name: Verify advisor technician availability and elapsed active time
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
+          docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/advisor_technician_availability.sql
+
       - name: Verify local migration history has exactly the 14 tracked versions
         shell: bash
         run: |
