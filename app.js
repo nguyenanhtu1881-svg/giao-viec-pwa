@@ -379,6 +379,11 @@ async function loadIntakes(){
   const techRes=isAdmin
     ? await supabaseClient.from("profiles").select("id,full_name,active").eq("work_role","technician").eq("active",true).order("full_name")
     : {data:[]};
+  if(isAdmin && techRes.error){
+    host.innerHTML='<div class="empty">Không tải được danh sách kỹ thuật viên để phân công. Vui lòng tải lại.</div>';
+    console.error("Active technicians could not be loaded:",techRes.error);
+    return;
+  }
   const assignments=await supabaseClient.from("vehicle_intake_technicians")
     .select("vehicle_intake_id,technician_id,status,pause_reason,started_at,completed_at,unassigned_at,profile:profiles!vehicle_intake_technicians_technician_id_fkey(full_name,active)")
     .in("vehicle_intake_id",data.map(row=>row.id))
@@ -397,6 +402,11 @@ async function loadIntakes(){
         .in("vehicle_intake_id",data.map(row=>row.id))
         .order("created_at",{ascending:false})
     : {data:[]};
+  if(isAdmin && events.error){
+    host.innerHTML='<div class="empty">Không tải được lịch sử thao tác phân công. Dữ liệu tiến độ chưa thể hiển thị đầy đủ; vui lòng tải lại.</div>';
+    console.error("Vehicle intake audit events could not be loaded:",events.error);
+    return;
+  }
   const eventsByIntake={};
   (events.data||[]).forEach(ev=>(eventsByIntake[ev.vehicle_intake_id]??=[]).push(ev));
 
