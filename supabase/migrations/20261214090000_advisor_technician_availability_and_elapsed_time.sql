@@ -53,14 +53,14 @@ begin
     where e.event_type in ('started','resumed','paused','completed')
   ),
   elapsed as (
-    select vehicle_intake_id, technician_id,
+    select oe.vehicle_intake_id, oe.technician_id,
       sum(greatest(0, extract(epoch from (
-        coalesce(next_event_at, now()) - created_at
+        coalesce(oe.next_event_at, now()) - oe.created_at
       )))::bigint) as seconds
-    from ordered_events
-    where event_type in ('started','resumed')
-      and (next_event_type in ('paused','completed') or next_event_type is null)
-    group by vehicle_intake_id, technician_id
+    from ordered_events oe
+    where oe.event_type in ('started','resumed')
+      and (oe.next_event_type in ('paused','completed') or oe.next_event_type is null)
+    group by oe.vehicle_intake_id, oe.technician_id
   ),
   per_technician as (
     select a.technician_id,
