@@ -743,6 +743,22 @@ select public.update_vehicle_intake_technician_status(
 );
 
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+reset role;
+set local role service_role;
+do $assert_active_before_reassignment$
+declare v_status text;
+begin
+  select status into v_status
+  from public.vehicle_intake_technicians
+  where vehicle_intake_id = '10000000-0000-0000-0000-000000000010'
+    and technician_id = '00000000-0000-0000-0000-000000000002'
+    and unassigned_at is null;
+  if v_status <> 'in_progress' then
+    raise exception 'Technician should be in_progress before reassignment test; actual=%', v_status;
+  end if;
+end
+$assert_active_before_reassignment$;
+set local role authenticated;
 do $active_reassignment_guard$
 declare
   v_failed boolean := false;
