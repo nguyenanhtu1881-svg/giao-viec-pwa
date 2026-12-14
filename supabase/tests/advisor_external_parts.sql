@@ -29,7 +29,8 @@ values
   ('91000000-0000-0000-0000-000000000012','50H-91012','parts-test/vehicle-3.jpg',1,
    '91000000-0000-0000-0000-000000000004',now());
 
-update public.vehicle_intakes set status='closed'
+update public.vehicle_intakes
+set status='closed',external_parts='Phụ tùng của xe đã đóng hồ sơ'
 where id='91000000-0000-0000-0000-000000000011';
 
 set local role authenticated;
