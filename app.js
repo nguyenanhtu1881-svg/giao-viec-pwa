@@ -377,7 +377,7 @@ async function loadIntakes(){
 
   const isAdmin=profile.role==="admin";
   const techRes=isAdmin
-    ? await supabaseClient.from("profiles").select("id,full_name,active").eq("work_role","technician").order("full_name")
+    ? await supabaseClient.from("profiles").select("id,full_name,active").eq("work_role","technician").eq("active",true).order("full_name")
     : {data:[]};
   const assignments=await supabaseClient.from("vehicle_intake_technicians")
     .select("vehicle_intake_id,technician_id,status,pause_reason,started_at,completed_at,unassigned_at,profile:profiles!vehicle_intake_technicians_technician_id_fkey(full_name,active)")
