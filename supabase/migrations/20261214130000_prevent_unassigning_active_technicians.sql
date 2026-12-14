@@ -79,7 +79,11 @@ begin
     where a.vehicle_intake_id = p_vehicle_intake_id
       and a.unassigned_at is null
       and a.status = 'in_progress'
-      and not (a.technician_id = any(coalesce(p_technician_ids, array[]::uuid[])))
+      and not exists (
+        select 1
+        from unnest(coalesce(p_technician_ids, array[]::uuid[])) as supplied(technician_id)
+        where supplied.technician_id = a.technician_id
+      )
   ) then
     raise exception 'Không thể gỡ kỹ thuật viên đang làm xe. Vui lòng yêu cầu kỹ thuật viên tạm dừng hoặc hoàn thành trước.';
   end if;
