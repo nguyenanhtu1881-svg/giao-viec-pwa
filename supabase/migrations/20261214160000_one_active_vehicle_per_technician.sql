@@ -35,7 +35,7 @@ insert into public.vehicle_intake_technician_events (
 select
   p.vehicle_intake_id, p.technician_id, null, 'system',
   'paused', 'in_progress', 'paused',
-  'Tự động tạm dừng xe thứ hai trở đi để bảo đảm một KTV chỉ chạy một đồng hồ.';
+  'Tự động tạm dừng xe thứ hai trở đi để bảo đảm một KTV chỉ chạy một đồng hồ.'
 from paused_duplicates p;
 
 create unique index if not exists vehicle_intake_technicians_one_running_vehicle_per_tech
