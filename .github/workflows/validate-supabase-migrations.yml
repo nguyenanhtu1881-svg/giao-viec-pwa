@@ -258,9 +258,9 @@ jobs:
           diff -u .github/testdata/production-public-schema-signature.txt /tmp/local-public-schema-signature.txt
           restore_migration
           trap - EXIT
-          # Two additive Phase 1 migrations intentionally have timestamps before
-          # the advisor-only function migration. Include them explicitly after the
-          # Production-baseline comparison instead of failing on out-of-order versions.
+          # The two Phase 1 migrations are older than the baseline migration,
+          # while the final guard and advisor metadata are deliberately deferred
+          # until after the Production-baseline comparison. Apply all four here.
           supabase migration up --local --include-all
 
       - name: Verify vehicle intake progress, permissions, and retention behavior
