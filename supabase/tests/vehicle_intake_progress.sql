@@ -101,6 +101,28 @@ begin
   end if;
 end
 $;
+-- The database index is a second line of defense even if a future code path
+-- attempts to write the assignment table without using the RPC.
+reset role;
+set local role service_role;
+do $
+declare v_failed boolean := false;
+begin
+  begin
+    update public.vehicle_intake_technicians
+    set status = 'in_progress', pause_reason = null
+    where vehicle_intake_id = '10000000-0000-0000-0000-000000000002'
+      and technician_id = '00000000-0000-0000-0000-000000000002';
+  exception when unique_violation then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'Unique active-vehicle index did not reject a second running vehicle.';
+  end if;
+end
+$;
+reset role;
+set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
 
 -- Starting another assigned vehicle while vehicle 1 is running must be rejected.
