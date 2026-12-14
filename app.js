@@ -665,6 +665,9 @@ async function loadTechVehicles(){
       (signed[i]?'<a href="'+esc(signed[i])+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':'<small>Ảnh tạm thời không khả dụng.</small>')+
       (actions?'<div class="task-actions">'+actions+'</div>':"")+'</article>';
   }).join("");
+  // Keep the technician's own elapsed-time display ticking even when no
+  // advisor dashboard is open in this browser session.
+  if(!advisorClockInterval)advisorClockInterval=setInterval(tickAdvisorClocks,1000);
   host.querySelectorAll("[data-intake-progress]").forEach(button=>button.addEventListener("click",()=>updateVehicleTechnicianStatus(button.dataset.intakeProgress,button.dataset.progressStatus,button)));
   }catch(error){
     if(loadSequence!==techVehicleLoadSequence||currentUser?.id!==userId)return;
