@@ -98,8 +98,28 @@ begin
 end
 $$;
 
+-- Make one assignee paused while the other is done. The task summary is
+-- "paused", while the lexicographically smallest individual status is "done".
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000003',true);
+select public.update_task_status('20000000-0000-0000-0000-000000000010','paused','Chờ phụ tùng');
+
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
 select public.update_task_status('20000000-0000-0000-0000-000000000010','done',null);
+
+do $
+declare v_old_status text;
+begin
+  select old_status into v_old_status
+  from public.task_status_history
+  where task_id='20000000-0000-0000-0000-000000000010'
+    and changed_by='20000000-0000-0000-0000-000000000001'
+  order by changed_at desc, id desc
+  limit 1;
+  if v_old_status <> 'paused' then
+    raise exception 'Admin history must record the prior task summary, not an arbitrary assignee status.';
+  end if;
+end
+$;
 
 do $$
 declare v_one text; v_two text; v_summary text;
