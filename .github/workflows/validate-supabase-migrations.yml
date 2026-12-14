@@ -291,7 +291,7 @@ jobs:
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
           docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/advisor_external_parts.sql
 
-      - name: Verify local migration history has exactly the 16 tracked versions
+      - name: Verify local migration history has exactly the 17 tracked versions
         shell: bash
         run: |
           set -euo pipefail
