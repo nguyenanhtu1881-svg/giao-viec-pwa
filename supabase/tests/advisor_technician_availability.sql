@@ -26,6 +26,8 @@ values
   ('90000000-0000-0000-0000-000000000010','50H-90010','advisor-test/vehicle.jpg',1,
    '90000000-0000-0000-0000-000000000001',now()),
   ('90000000-0000-0000-0000-000000000011','50H-90011','advisor-test/vehicle-2.jpg',1,
+   '90000000-0000-0000-0000-000000000001',now()),
+  ('90000000-0000-0000-0000-000000000012','50H-90012','advisor-test/vehicle-3.jpg',1,
    '90000000-0000-0000-0000-000000000001',now());
 
 set local role authenticated;
@@ -55,6 +57,10 @@ select public.replace_vehicle_intake_technicians(
   '90000000-0000-0000-0000-000000000011',
   array['90000000-0000-0000-0000-000000000003'::uuid]
 );
+select public.replace_vehicle_intake_technicians(
+  '90000000-0000-0000-0000-000000000012',
+  array['90000000-0000-0000-0000-000000000003'::uuid]
+);
 
 -- Return to the intake advisor for read-only roster assertions.
 select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000002',true);
@@ -73,19 +79,36 @@ end
 $advisor_free$;
 
 select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000003',true);
+-- Start vehicle 1. Starting another vehicle while it is active must fail.
 select public.update_vehicle_intake_technician_status(
   '90000000-0000-0000-0000-000000000010','in_progress',null
 );
--- The same technician can work on more than one vehicle. Each active interval
--- must contribute to the advisor's cumulative elapsed time independently.
+do $one_active_vehicle$
+declare v_failed boolean := false;
+begin
+  begin
+    perform public.update_vehicle_intake_technician_status(
+      '90000000-0000-0000-0000-000000000011','in_progress',null
+    );
+  exception when others then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'A technician unexpectedly started two vehicles at the same time.';
+  end if;
+end
+$one_active_vehicle$;
+
+-- Vehicle 1 pauses for parts; vehicle 2 starts; vehicle 3 remains waiting.
 select public.update_vehicle_intake_technician_status(
-  '90000000-0000-0000-000000000011','in_progress',null
+  '90000000-0000-0000-0000-000000000010','paused','Chờ phụ tùng'
 );
--- now() is transaction-scoped; set deterministic historical starts so this
--- single-transaction test can verify the live wall-clock timer.
+select public.update_vehicle_intake_technician_status(
+  '90000000-0000-0000-0000-000000000011','in_progress',null
+);
 reset role;
 update public.vehicle_intake_technician_events
-set created_at = clock_timestamp() - interval '2 seconds'
+set created_at = clock_timestamp() - interval '8 seconds'
 where id = (
   select id from public.vehicle_intake_technician_events
   where vehicle_intake_id='90000000-0000-0000-0000-000000000010'
@@ -112,18 +135,16 @@ begin
     into v_availability,v_count,v_elapsed,v_summary
   from public.get_advisor_technician_status()
   where technician_id='90000000-0000-0000-0000-000000000003';
-  if v_availability <> 'busy' or v_count <> 2 or v_elapsed < 3
-     or v_summary not like '%50H-90010%Đang làm%'
-     or v_summary not like '%50H-90011%Đang làm%' then
-    raise exception 'Advisor roster did not aggregate multiple active vehicles and their elapsed time.';
+  if v_availability <> 'busy' or v_count <> 3 or v_elapsed < 7
+     or v_summary not like '%50H-90010%Tạm dừng%'
+     or v_summary not like '%50H-90011%Đang làm%'
+     or v_summary not like '%50H-90012%Chờ bắt đầu%' then
+    raise exception 'Advisor roster did not show one active vehicle alongside paused and waiting assignments.';
   end if;
 end
 $advisor_busy_timer$;
 
 select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000003',true);
-select public.update_vehicle_intake_technician_status(
-  '90000000-0000-0000-0000-000000000010','paused','Chờ phụ tùng'
-);
 select public.update_vehicle_intake_technician_status(
   '90000000-0000-0000-0000-000000000011','paused','Chờ phụ tùng'
 );
