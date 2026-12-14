@@ -528,6 +528,11 @@ function tickAdvisorClocks(){
     el.dataset.advisorSeconds=String(seconds);
     el.textContent=formatElapsedSeconds(seconds);
   });
+  document.querySelectorAll("[data-tech-elapsed-seconds]").forEach(el=>{
+    const seconds=(Number(el.dataset.techElapsedSeconds)||0)+(el.dataset.techElapsedRunning==="true"?1:0);
+    el.dataset.techElapsedSeconds=String(seconds);
+    el.textContent=formatElapsedSeconds(seconds);
+  });
 }
 async function loadAdvisorTechnicians(){
   const host=$("advisorTechnicianStatus");if(!host||profile?.work_role!=="intake")return;
@@ -572,8 +577,37 @@ async function loadTechVehicles(){
   if(loadSequence!==techVehicleLoadSequence||currentUser?.id!==userId)return;
   if(error){host.innerHTML='<div class="empty">Không tải được danh sách xe được giao.</div>';console.error(error);return}
   if(!data?.length){host.innerHTML='<div class="empty">Chưa có xe nào được phân công.</div>';return}
-  const signed=await createIntakeImageUrls(data);
+  const [signed,eventsResult]=await Promise.all([
+    createIntakeImageUrls(data),
+    supabaseClient.from("vehicle_intake_technician_events")
+      .select("vehicle_intake_id,event_type,created_at")
+      .eq("technician_id",currentUser.id)
+      .in("vehicle_intake_id",data.map(row=>row.id))
+      .order("created_at",{ascending:true})
+  ]);
   if(loadSequence!==techVehicleLoadSequence||currentUser?.id!==userId)return;
+  const eventsByVehicle={};
+  if(eventsResult.error){
+    console.warn("Không tải được lịch sử thời gian KTV; bộ đếm sẽ hiển thị trạng thái chưa xác minh.",eventsResult.error);
+  }else{
+    (eventsResult.data||[]).forEach(ev=>(eventsByVehicle[ev.vehicle_intake_id]??=[]).push(ev));
+  }
+  const elapsedByVehicle={};
+  data.forEach(row=>{
+    let seconds=0,activeSince=null;
+    (eventsByVehicle[row.id]||[]).forEach(ev=>{
+      const at=Date.parse(ev.created_at);
+      if(!Number.isFinite(at))return;
+      if(ev.event_type==="started"||ev.event_type==="resumed"){
+        if(activeSince===null)activeSince=at;
+      }else if(ev.event_type==="paused"||ev.event_type==="completed"){
+        if(activeSince!==null)seconds+=Math.max(0,Math.floor((at-activeSince)/1000));
+        activeSince=null;
+      }
+    });
+    if(activeSince!==null)seconds+=Math.max(0,Math.floor((Date.now()-activeSince)/1000));
+    elapsedByVehicle[row.id]={seconds,running:activeSince!==null,available:!eventsResult.error};
+  });
   const labels={assigned:"Chờ bắt đầu",in_progress:"Đang làm",paused:"Tạm dừng",completed:"Hoàn thành"};
   host.innerHTML=data.map((r,i)=>{
     const assignment=(r.assignments||[]).find(a=>a.technician_id===currentUser.id);
@@ -591,6 +625,9 @@ async function loadTechVehicles(){
     return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(r.plate_number||"Chưa có biển số")+'</div><span class="pill '+esc(r.status)+'">'+esc(intakeLabel)+'</span></div>'+
       '<div class="task-meta"><span>Tiến độ của bạn: '+esc(labels[status]||status)+'</span><span>Vị trí '+r.station_no+'</span><span>'+esc(fmtDate(r.received_at))+'</span></div>'+
       '<div class="task-meta"><span>'+esc(r.customer_name||"")+'</span><span>'+esc(r.vehicle_model||"")+'</span></div>'+
+      (elapsedByVehicle[r.id]?.available
+        ?'<div class="task-meta">Thời gian thực làm trên xe này: <strong data-tech-elapsed-seconds="'+elapsedByVehicle[r.id].seconds+'" data-tech-elapsed-running="'+(status==="in_progress"&&elapsedByVehicle[r.id].running?'true':'false')+'">'+formatElapsedSeconds(elapsedByVehicle[r.id].seconds)+'</strong></div>'
+        :'<div class="task-meta">Thời gian thực làm: chưa tải được lịch sử thời gian; vui lòng tải lại.</div>')+
       (status==="paused"&&assignment?.pause_reason?'<div class="task-notes"><strong>Lý do tạm dừng:</strong> '+esc(assignment.pause_reason)+'</div>':"")+
       (r.admin_closed_at&&r.admin_close_reason?'<div class="task-notes"><strong>Ghi chú đóng hồ sơ:</strong> '+esc(r.admin_close_reason)+'</div>':"")+
       (signed[i]?'<a href="'+esc(signed[i])+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':'<small>Ảnh tạm thời không khả dụng.</small>')+
