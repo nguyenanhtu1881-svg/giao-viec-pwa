@@ -720,6 +720,74 @@ end
 $$;
 
 
+-- Admin reassignment must not orphan an active timer or bypass the
+-- one-active-vehicle-per-technician rule.
+insert into public.vehicle_intakes (
+  id, plate_number, image_path, station_no, received_by, received_at
+) values (
+  '10000000-0000-0000-0000-000000000010','50H-00010',
+  'phase1/test-10.jpg',1,'00000000-0000-0000-0000-000000000001',now()
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+select public.replace_vehicle_intake_technicians(
+  '10000000-0000-0000-0000-000000000010',
+  array['00000000-0000-0000-0000-000000000002'::uuid]
+);
+
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+select public.update_vehicle_intake_technician_status(
+  '10000000-0000-0000-0000-000000000010','in_progress',null
+);
+
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+do $active_reassignment_guard$
+declare
+  v_failed boolean := false;
+  v_status text;
+begin
+  begin
+    perform public.replace_vehicle_intake_technicians(
+      '10000000-0000-0000-0000-000000000010',
+      array[]::uuid[]
+    );
+  exception when others then
+    v_failed := true;
+  end;
+  select status into v_status
+  from public.vehicle_intake_technicians
+  where vehicle_intake_id = '10000000-0000-0000-0000-000000000010'
+    and technician_id = '00000000-0000-0000-0000-000000000002';
+  if not v_failed or v_status <> 'in_progress' then
+    raise exception 'Admin reassignment unexpectedly removed an actively working technician.';
+  end if;
+end
+$active_reassignment_guard$;
+
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+select public.update_vehicle_intake_technician_status(
+  '10000000-0000-0000-0000-000000000010','paused','Chờ phụ tùng'
+);
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+select public.replace_vehicle_intake_technicians(
+  '10000000-0000-0000-0000-000000000010',
+  array[]::uuid[]
+);
+do $paused_reassignment_allowed$
+begin
+  if exists (
+    select 1 from public.vehicle_intake_technicians
+    where vehicle_intake_id = '10000000-0000-0000-0000-000000000010'
+      and unassigned_at is null
+  ) then
+    raise exception 'Admin could not remove a technician after the work was paused.';
+  end if;
+end
+$paused_reassignment_allowed$;
+
+
 
 reset role;
 rollback;
