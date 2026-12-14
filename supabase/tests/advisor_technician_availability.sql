@@ -84,17 +84,17 @@ select public.update_vehicle_intake_technician_status(
   '90000000-0000-0000-0000-000000000010','in_progress',null
 );
 do $one_active_vehicle$
-declare v_failed boolean := false;
+declare v_error text;
 begin
   begin
     perform public.update_vehicle_intake_technician_status(
       '90000000-0000-0000-0000-000000000011','in_progress',null
     );
   exception when others then
-    v_failed := true;
+    get stacked diagnostics v_error = message_text;
   end;
-  if not v_failed then
-    raise exception 'A technician unexpectedly started two vehicles at the same time.';
+  if v_error is null or v_error not like '%Bạn đang thực hiện xe khác%' then
+    raise exception 'Expected the one-active-vehicle guard, got: %', coalesce(v_error,'no error');
   end if;
 end
 $one_active_vehicle$;
