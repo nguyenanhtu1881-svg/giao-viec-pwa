@@ -383,6 +383,11 @@ async function loadIntakes(){
     .select("vehicle_intake_id,technician_id,status,pause_reason,started_at,completed_at,unassigned_at,profile:profiles!vehicle_intake_technicians_technician_id_fkey(full_name,active)")
     .in("vehicle_intake_id",data.map(row=>row.id))
     .is("unassigned_at",null);
+  if(assignments.error){
+    host.innerHTML='<div class="empty">Không tải được tiến độ kỹ thuật viên. Vui lòng kiểm tra quyền truy cập dữ liệu và thử tải lại.</div>';
+    console.error("Vehicle intake assignments could not be loaded:",assignments.error);
+    return;
+  }
   const byIntake={};
   (assignments.data||[]).forEach(a=>(byIntake[a.vehicle_intake_id]??=[]).push(a));
 
@@ -404,7 +409,7 @@ async function loadIntakes(){
     const techLine=currentAssignments.map(a=>{
       const name=a.profile?.full_name||"Kỹ thuật viên";
       return esc(name)+": "+esc(statusLabels[a.status]||a.status)+(a.status==="paused"&&a.pause_reason?" — "+esc(a.pause_reason):"");
-    }).join(" · ")||"Chưa phân công";
+    }).join(" · ")||(profile.work_role==="intake"?"Chưa có dữ liệu phân công để hiển thị":"Chưa phân công");
     const history=(eventsByIntake[r.id]||[]).slice(0,5).map(ev=>{
       const actor=ev.actor?.full_name||"Hệ thống";
       const technician=ev.technician?.full_name;
