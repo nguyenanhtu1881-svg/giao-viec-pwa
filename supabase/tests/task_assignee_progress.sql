@@ -106,7 +106,7 @@ select public.update_task_status('20000000-0000-0000-0000-000000000010','paused'
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
 select public.update_task_status('20000000-0000-0000-0000-000000000010','done',null);
 
-do $
+do $$
 declare v_old_status text;
 begin
   select old_status into v_old_status
@@ -119,9 +119,9 @@ begin
     raise exception 'Admin history must record the prior task summary, not an arbitrary assignee status.';
   end if;
 end
-$;
+$$;
 
-do $
+do $$
 declare v_one text; v_two text; v_summary text;
 begin
   select status into v_one from public.task_assignees
