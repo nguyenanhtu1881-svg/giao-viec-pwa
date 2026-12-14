@@ -8,6 +8,17 @@ alter table public.profiles
   add constraint profiles_work_role_check
   check (work_role in ('unassigned','intake','technician','manager','parts_clerk'));
 
+alter table public.staff_position_slots
+  drop constraint if exists staff_position_slots_work_role_check;
+
+alter table public.staff_position_slots
+  add constraint staff_position_slots_work_role_check
+  check (work_role in ('manager','intake','unassigned','parts_clerk'));
+
+insert into public.staff_position_slots(slot_key,slot_label,account_role,work_role,sort_order)
+values ('parts_clerk_1','NV kho phụ tùng','employee','parts_clerk',6)
+on conflict (slot_key) do nothing;
+
 alter table public.vehicle_intakes
   add column if not exists is_urgent boolean not null default false,
   add column if not exists expected_delivery_at timestamptz,
