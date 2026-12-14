@@ -1,0 +1,113 @@
+-- Isolated local-Postgres regression test for advisor technician availability
+-- and elapsed active-work time. All fixtures are rolled back.
+begin;
+
+insert into auth.users (
+  id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data
+) values
+  ('90000000-0000-0000-0000-000000000001','authenticated','authenticated','advisor-test-admin@example.invalid','',now(),'{}','{}'),
+  ('90000000-0000-0000-0000-000000000002','authenticated','authenticated','advisor-test-intake@example.invalid','',now(),'{}','{}'),
+  ('90000000-0000-0000-0000-000000000003','authenticated','authenticated','advisor-test-tech@example.invalid','',now(),'{}','{}'),
+  ('90000000-0000-0000-0000-000000000004','authenticated','authenticated','advisor-test-outsider@example.invalid','',now(),'{}','{}');
+
+insert into public.profiles (id,full_name,email,role,active,work_role) values
+  ('90000000-0000-0000-0000-000000000001','Advisor Test Admin','advisor-test-admin@example.invalid','admin',true,'manager'),
+  ('90000000-0000-0000-0000-000000000002','Advisor Test Intake','advisor-test-intake@example.invalid','employee',true,'intake'),
+  ('90000000-0000-0000-0000-000000000003','Advisor Test Technician','advisor-test-tech@example.invalid','employee',true,'technician'),
+  ('90000000-0000-0000-0000-000000000004','Advisor Test Outsider','advisor-test-outsider@example.invalid','employee',true,'technician')
+on conflict (id) do update set
+  full_name=excluded.full_name,email=excluded.email,role=excluded.role,
+  active=excluded.active,work_role=excluded.work_role;
+
+insert into public.vehicle_intakes
+  (id,plate_number,image_path,station_no,received_by,received_at)
+values
+  ('90000000-0000-0000-0000-000000000010','50H-90010','advisor-test/vehicle.jpg',1,
+   '90000000-0000-0000-0000-000000000001',now());
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000001',true);
+select public.replace_vehicle_intake_technicians(
+  '90000000-0000-0000-0000-000000000010',
+  array['90000000-0000-0000-0000-000000000003'::uuid]
+);
+
+-- Only an active intake advisor may read the technician roster.
+select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000002',true);
+do $advisor_assigned$
+declare v_availability text; v_count integer;
+begin
+  select availability,active_vehicle_count into v_availability,v_count
+  from public.get_advisor_technician_status()
+  where technician_id='90000000-0000-0000-0000-000000000003';
+  if v_availability <> 'assigned' or v_count <> 1 then
+    raise exception 'Advisor roster did not report an assigned technician correctly.';
+  end if;
+end
+$advisor_assigned$;
+
+select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000003',true);
+select public.update_vehicle_intake_technician_status(
+  '90000000-0000-0000-0000-000000000010','in_progress',null
+);
+select pg_sleep(1.2);
+
+select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000002',true);
+do $advisor_busy_timer$
+declare v_availability text; v_elapsed bigint; v_summary text;
+begin
+  select availability,active_elapsed_seconds,vehicle_summary
+    into v_availability,v_elapsed,v_summary
+  from public.get_advisor_technician_status()
+  where technician_id='90000000-0000-0000-0000-000000000003';
+  if v_availability <> 'busy' or v_elapsed < 1 or v_summary not like '%Đang làm%' then
+    raise exception 'Advisor roster did not show busy state and elapsed active time.';
+  end if;
+end
+$advisor_busy_timer$;
+
+select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000003',true);
+select public.update_vehicle_intake_technician_status(
+  '90000000-0000-0000-0000-000000000010','paused','Chờ phụ tùng'
+);
+select pg_sleep(1.2);
+
+select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000002',true);
+do $advisor_paused_timer$
+declare v_availability text; v_elapsed bigint; v_before bigint;
+begin
+  select availability,active_elapsed_seconds into v_availability,v_elapsed
+  from public.get_advisor_technician_status()
+  where technician_id='90000000-0000-0000-0000-000000000003';
+  if v_availability <> 'paused' or v_elapsed < 1 then
+    raise exception 'Advisor roster did not preserve elapsed time while paused.';
+  end if;
+  v_before := v_elapsed;
+  perform pg_sleep(1.2);
+  select active_elapsed_seconds into v_elapsed
+  from public.get_advisor_technician_status()
+  where technician_id='90000000-0000-0000-0000-000000000003';
+  if v_elapsed <> v_before then
+    raise exception 'Elapsed active time continued increasing while technician was paused.';
+  end if;
+end
+$advisor_paused_timer$;
+
+-- A non-intake employee must not read the advisor-only roster.
+select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000004',true);
+do $advisor_access_guard$
+declare v_failed boolean := false;
+begin
+  begin
+    perform * from public.get_advisor_technician_status();
+  exception when others then v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'A non-advisor employee unexpectedly read the technician roster.';
+  end if;
+end
+$advisor_access_guard$;
+
+reset role;
+rollback;
