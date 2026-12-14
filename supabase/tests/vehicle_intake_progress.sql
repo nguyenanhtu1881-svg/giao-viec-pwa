@@ -747,6 +747,7 @@ do $active_reassignment_guard$
 declare
   v_failed boolean := false;
   v_status text;
+  v_error text;
 begin
   begin
     perform public.replace_vehicle_intake_technicians(
@@ -755,6 +756,7 @@ begin
     );
   exception when others then
     v_failed := true;
+    get stacked diagnostics v_error = message_text;
   end;
   reset role;
   set local role service_role;
@@ -763,8 +765,10 @@ begin
   where vehicle_intake_id = '10000000-0000-0000-0000-000000000010'
     and technician_id = '00000000-0000-0000-0000-000000000002';
   set local role authenticated;
-  if not v_failed or v_status <> 'in_progress' then
-    raise exception 'Admin reassignment unexpectedly removed an actively working technician.';
+  if not v_failed
+     or v_status <> 'in_progress'
+     or v_error not like '%Không thể gỡ kỹ thuật viên đang làm xe%' then
+    raise exception 'Active technician reassignment guard failed. status=%, error=%', v_status, v_error;
   end if;
 end
 $active_reassignment_guard$;
