@@ -86,7 +86,7 @@ select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001'
 select public.update_vehicle_intake_advisor_details(
   '10000000-0000-0000-0000-000000000001', true, now() + interval '2 hours'
 );
-do $
+do $$
 declare v_urgent boolean; v_delivery timestamptz; v_busy integer;
 begin
   select is_urgent, expected_delivery_at into v_urgent, v_delivery
@@ -100,12 +100,12 @@ begin
     raise exception 'Urgent/delivery fields or technician busy status failed.';
   end if;
 end
-$;
+$$;
 -- The database index is a second line of defense even if a future code path
 -- attempts to write the assignment table without using the RPC.
 reset role;
 set local role service_role;
-do $
+do $$
 declare v_failed boolean := false;
 begin
   begin
@@ -120,13 +120,13 @@ begin
     raise exception 'Unique active-vehicle index did not reject a second running vehicle.';
   end if;
 end
-$;
+$$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
 
 -- Starting another assigned vehicle while vehicle 1 is running must be rejected.
-do $
+do $$
 declare v_failed boolean := false;
 begin
   begin
@@ -140,7 +140,7 @@ begin
     raise exception 'Technician was allowed to run two vehicles at once.';
   end if;
 end
-$;
+$$;
 
 -- Pausing vehicle 1 frees the slot; vehicle 2 can now start.
 select public.update_vehicle_intake_technician_status(
@@ -151,7 +151,7 @@ select public.update_vehicle_intake_technician_status(
 );
 
 -- Resuming vehicle 1 while vehicle 2 is still running must be rejected.
-do $
+do $$
 declare v_failed boolean := false;
 begin
   begin
@@ -165,7 +165,7 @@ begin
     raise exception 'Technician resumed a paused vehicle while another vehicle was running.';
   end if;
 end
-$;
+$$;
 
 -- Pausing vehicle 2 frees the slot, so vehicle 1 may resume.
 select public.update_vehicle_intake_technician_status(
@@ -175,12 +175,7 @@ select public.update_vehicle_intake_technician_status(
   '10000000-0000-0000-0000-000000000001','in_progress',null
 );
 
--- Complete vehicle 1; vehicle 2 remains paused and can be closed by Admin later.
-select public.update_vehicle_intake_technician_status(
-  '10000000-0000-0000-0000-000000000001','completed',null
-);
-
-do $
+do $$
 declare
   v_failed boolean := false;
 begin
