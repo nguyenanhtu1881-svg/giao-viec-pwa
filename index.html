@@ -89,7 +89,7 @@
         </form>
       </section>
 
-      <section class="panel">
+      <section id="taskSection" class="panel">
         <div class="section-heading"><div><div class="eyebrow">THEO DÕI</div><h2 id="listHeading">Công việc của tôi</h2></div>
           <button id="refreshBtn" class="btn btn-light" type="button">↻ Làm mới</button>
         </div>
@@ -146,6 +146,12 @@
       <section id="technicianSection" class="panel hidden">
         <div class="section-heading"><div><div class="eyebrow">KỸ THUẬT VIÊN</div><h2>Xe được phân công</h2></div><button id="refreshTechVehiclesBtn" class="btn btn-light" type="button">↻ Làm mới</button></div>
         <div id="technicianVehicles" class="task-list"><div class="empty">Đang tải xe...</div></div>
+      </section>
+
+      <section id="warehouseSection" class="panel hidden">
+        <div class="section-heading"><div><div class="eyebrow">KHO PHỤ TÙNG</div><h2>Danh sách phụ tùng cần mua ngoài</h2></div><button id="refreshWarehouseBtn" class="btn btn-light" type="button">↻ Làm mới</button></div>
+        <p class="muted small">Chỉ hiển thị xe cần mua ngoài, danh sách phụ tùng và cố vấn dịch vụ phụ trách.</p>
+        <div id="warehouseQueue" class="task-list"><div class="empty">Đang tải...</div></div>
       </section>
 
       <section id="advisorSetupSection" class="panel hidden">
