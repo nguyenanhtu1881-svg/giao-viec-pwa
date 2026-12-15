@@ -1078,13 +1078,15 @@ async function loadIntakes(){
       const name=a.profile?.full_name||"Kỹ thuật viên";
       return esc(name)+": "+esc(statusLabels[a.status]||a.status)+(a.status==="paused"&&a.pause_reason?" — "+esc(a.pause_reason):"");
     }).join(" · ")||"Chưa phân công";
-    const history=(eventsByIntake[r.id]||[]).slice(0,5).map(ev=>{
-      const actor=ev.actor?.full_name||"Hệ thống";
-      const technician=ev.technician?.full_name;
-      return '<div class="task-notes"><strong>'+esc(eventLabels[ev.event_type]||ev.event_type)+'</strong>'+
-        (technician?' · '+esc(technician):"")+' · '+esc(actor)+' · '+esc(fmtDate(ev.created_at))+
-        (ev.reason?' — '+esc(ev.reason):"")+'</div>';
-    }).join("");
+    const history=events.error
+      ? '<div class="task-notes">Không tải được lịch sử thao tác. Vui lòng tải lại để kiểm tra đầy đủ.</div>'
+      : (eventsByIntake[r.id]||[]).slice(0,5).map(ev=>{
+          const actor=ev.actor?.full_name||"Hệ thống";
+          const technician=ev.technician?.full_name;
+          return '<div class="task-notes"><strong>'+esc(eventLabels[ev.event_type]||ev.event_type)+'</strong>'+
+            (technician?' · '+esc(technician):"")+' · '+esc(actor)+' · '+esc(fmtDate(ev.created_at))+
+            (ev.reason?' — '+esc(ev.reason):"")+'</div>';
+        }).join("");
     const intakeLabel=r.status==="closed"?(r.admin_closed_at?"Đóng ngoại lệ bởi Admin":"Đã hoàn thành"):r.status==="assigned"?"Đã phân công":"Mới tiếp nhận";
     const urgencyBadge=r.is_urgent?'<span class="pill priority">XE GẤP</span>':"";
     const deliveryInfo=r.expected_delivery_at
