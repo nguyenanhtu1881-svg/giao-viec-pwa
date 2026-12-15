@@ -443,6 +443,9 @@ async function loadWarehouseQueue(){
   host.innerHTML=data.map(row=>'<article class="task-card"><div class="task-top"><strong>'+esc(row.plate_number||"Chưa có biển số")+'</strong><span class="pill doing">CẦN MUA</span></div><div class="task-meta">'+esc(row.vehicle_model||"") + '</div><div class="task-notes"><strong>Phụ tùng:</strong> '+esc((row.outside_parts||[]).join(", ")) + '</div><div class="task-meta">CVDV: '+esc(row.advisor_name||"") + '</div></article>').join("");
 }
 $("refreshWarehouseBtn")?.addEventListener("click",loadWarehouseQueue);
+// Warehouse reads are served by a role-guarded RPC; refresh periodically because row-level realtime intentionally does not expose full vehicle records to warehouse accounts.
+setInterval(()=>{if(!document.hidden&&profile?.work_role==="warehouse")loadWarehouseQueue()},30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&profile?.work_role==="warehouse")loadWarehouseQueue()});
 
 async function loadIntakes(){
   const host=$("intakeHistory");if(!host)return;host.innerHTML='<div class="empty">Đang tải lịch sử...</div>';
