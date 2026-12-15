@@ -985,7 +985,7 @@ async function loadPartsRequests(){
     host.innerHTML=data.map(row=>
       '<article class="task-card parts-request-card">'+
         '<div class="task-top"><div class="task-title">'+esc(row.plate_number||"Chưa có biển số")+'</div><span class="pill priority">Mua ngoài</span></div>'+
-        '<div class="task-notes"><strong>Phụ tùng cần mua:</strong>\\n'+esc(row.external_parts||"")+'</div>'+
+        '<div class="task-notes"><strong>Phụ tùng cần mua:</strong><br>'+esc(row.external_parts||"").replace(/\n/g,"<br>")+'</div>'+
         '<div class="task-meta"><span>CVDV phụ trách: <strong>'+esc(row.advisor_name||"Chưa rõ")+'</strong></span></div>'+
       '</article>'
     ).join("");
