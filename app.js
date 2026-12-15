@@ -813,9 +813,11 @@ function validateIntakeImage(file){
   return "";
 }
 $("intakeImage").addEventListener("change",()=>{
-  // Invalidate any OCR still running for the previous image. Clear its
-  // suggested plate only when the advisor has not manually changed it.
+  // Invalidate any OCR still running for the previous image and restore the
+  // control so the newly selected image can be processed immediately.
   intakeImageRevision++;
+  $("ocrButton").disabled=false;
+  $("ocrButton").textContent="Đọc biển số từ ảnh";
   if(lastOcrPlate && $("intakePlate").value===lastOcrPlate)$("intakePlate").value="";
   lastOcrPlate="";
   lastOcrText="";
