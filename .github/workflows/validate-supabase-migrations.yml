@@ -70,7 +70,7 @@ jobs:
             ["Realtime reconnect must refresh authoritative vehicle and technician views",
               app.includes("let hasSubscribed=false;") && app.includes('if(status==="SUBSCRIBED"){') && app.includes("if(hasSubscribed)refreshVehicleViews();")],
             ["Technician and advisor timers must catch up after browser timer throttling or device sleep",
-              app.includes("let clockLastTickAt=Date.now();") && app.includes("let clockRemainderMs=0;") && app.includes("const elapsedSeconds=Math.floor(elapsed/1000);") && app.includes("(increment*elapsedSeconds)") && app.includes('?"') === false],
+              app.includes("let clockLastTickAt=Date.now();") && app.includes("let clockRemainderMs=0;") && app.includes("const elapsedSeconds=Math.floor(elapsed/1000);") && app.includes("(increment*elapsedSeconds)") && app.includes("(el.dataset.techElapsedRunning===\"true\"?elapsedSeconds:0)") ],
             ["Returning to the app must refresh warehouse outside-parts requests",
               app.includes('if(profile.work_role==="parts_clerk")loadPartsRequests();') && app.includes('window.addEventListener("online",refreshCurrentWorkspace)')],
             ["Warehouse request refreshes must ignore stale responses after a newer refresh or account change",
