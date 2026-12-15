@@ -263,7 +263,7 @@ jobs:
           trap - EXIT
           # The two Phase 1 migrations are older than the baseline migration,
           # while the final guard and advisor metadata are deliberately deferred
-          # until after the Production-baseline comparison. Apply all four here.
+          # until after the Production-baseline comparison. Apply all six deferred migrations here.
           supabase migration up --local --include-all
 
       - name: Verify vehicle intake progress, permissions, and retention behavior
@@ -300,7 +300,7 @@ jobs:
           set -euo pipefail
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
           docker exec "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres <<'SQL'
-          do $
+          do $$
           begin
             if has_function_privilege('anon', 'public.is_admin()', 'EXECUTE') then
               raise exception 'anon must not execute public.is_admin()';
@@ -309,7 +309,7 @@ jobs:
               raise exception 'authenticated must retain public.is_admin() for RLS policies';
             end if;
           end
-          $;
+          $$;
           SQL
 
       - name: Verify local migration history has exactly the 18 tracked versions
