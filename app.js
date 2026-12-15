@@ -1,5 +1,6 @@
 // 1) Dán Project URL và anon/public key của Supabase vào đây.
 // Không bao giờ đưa service_role key vào mã chạy trên trình duyệt.
+// Nhân viên kho chỉ đọc danh sách mua ngoài qua RPC đã kiểm tra vai trò.
 const SUPABASE_URL = "https://xpxmxszuoiagvbmpuboc.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhweG14c3p1b2lhZ3ZibXB1Ym9jIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE4NDY0NTcsImV4cCI6MjEwNzQyMjQ1N30.GcH5I89eP1SjPDwolDymd45I7qdPe1k2tyOzFtzA1YA";
 
