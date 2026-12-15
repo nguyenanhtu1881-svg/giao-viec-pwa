@@ -89,6 +89,29 @@ jobs:
           console.log("Advisor urgency, delivery, external-parts, and parts-clerk UI checks passed.");
           NODE
 
+      - name: Verify intake submission snapshot and OCR consistency
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const start = app.indexOf('$("intakeForm").addEventListener("submit"');
+          const end = app.indexOf('$("technicianForm").addEventListener("submit"', start);
+          const submit = app.slice(start, end);
+          const errors = [];
+          for (const [label, condition] of [
+            ["Intake submit must refuse to save while OCR is still running", submit.includes('if($("ocrButton").disabled)')],
+            ["Confirmed plate and raw OCR text must be snapshotted before the first network request", submit.includes("const intakeSnapshot={") && submit.indexOf("const intakeSnapshot={") < submit.indexOf("await supabaseClient") && submit.includes("ocr_text:lastOcrText.trim()||null")],
+            ["Form controls must be locked before the upload and database insert", submit.indexOf('form.querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=true)') < submit.indexOf(".storage.from(\"vehicle-intakes\").upload")],
+            ["Saved row must use the immutable snapshot, not live form values", submit.includes("const record={...intakeSnapshot,image_path:path,station_no:stationNo,received_by:currentUser.id}")],
+            ["Form must only unlock after submission completes and station remains assigned", submit.includes('form.querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo)')],
+          ]) if (!condition) errors.push(label);
+          if (errors.length) {
+            console.error(errors.join("\\n"));
+            process.exit(1);
+          }
+          console.log("Intake snapshot, OCR consistency, and submission locking checks passed.");
+          NODE
+
       - name: Verify technician elapsed-time history is complete and scoped
         run: |
           node --input-type=module <<'NODE'
