@@ -480,5 +480,45 @@ begin
 end
 $$;
 
+
+-- Outside-purchase parts: the assigned advisor can update the list; warehouse can
+-- read only the purchase queue through the guarded RPC.
+update public.vehicle_intakes
+set received_by = '00000000-0000-0000-0000-000000000004'
+where id = '10000000-0000-0000-0000-000000000001';
+update public.profiles set work_role = 'intake'
+where id = '00000000-0000-0000-0000-000000000004';
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',true);
+select public.update_vehicle_intake_outside_parts(
+  '10000000-0000-0000-0000-000000000001',
+  array['Lọc nhiên liệu','Dây curoa','Lọc nhiên liệu']
+);
+do $
+begin
+  if not exists (
+    select 1 from public.vehicle_intakes
+    where id = '10000000-0000-0000-0000-000000000001'
+      and outside_parts = array['Dây curoa','Lọc nhiên liệu']::text[]
+  ) then
+    raise exception 'Advisor outside-parts update did not normalize and save the list.';
+  end if;
+end
+$;
+update public.profiles set work_role = 'warehouse'
+where id = '00000000-0000-0000-0000-000000000004';
+do $
+declare v_rows integer;
+begin
+  select count(*) into v_rows
+  from public.get_outside_parts_purchase_queue() q
+  where q.vehicle_intake_id = '10000000-0000-0000-0000-000000000001'
+    and q.advisor_name = 'Phase 1 Outsider'
+    and q.outside_parts = array['Dây curoa','Lọc nhiên liệu']::text[];
+  if v_rows <> 1 then
+    raise exception 'Warehouse queue did not expose the expected minimal purchase record.';
+  end if;
+end
+$;
+
 reset role;
 rollback;
