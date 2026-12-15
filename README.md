@@ -65,7 +65,7 @@ PWA, camera và thông báo đẩy cần ngữ cảnh an toàn (HTTPS hoặc loc
 - [ ] Cố vấn tải ảnh trong giới hạn, OCR gợi ý biển số, lưu và xem lại hồ sơ.
 - [ ] Admin phân công/gỡ nhiều kỹ thuật viên; mỗi kỹ thuật viên chỉ thấy phần việc của mình.
 - [ ] Kiểm tra Realtime khi hai thiết bị cùng mở ứng dụng.
-- [ ] Kiểm tra đồng thời trên hai thiết bị: cùng một KTV thử bắt đầu hai xe gần như cùng lúc; chỉ một thao tác được phép thành công, thao tác còn lại phải nhận thông báo đang có xe khác chạy. Regression test SQL hiện tại kiểm tra quy tắc một xe đang chạy theo trình tự; bài thử tranh chấp đồng thời thực tế vẫn cần được xác nhận trong UAT.
+- [ ] Kiểm tra đồng thời trên hai thiết bị: cùng một KTV thử bắt đầu hai xe gần như cùng lúc; chỉ một thao tác được phép thành công, thao tác còn lại phải nhận thông báo đang có xe khác chạy. CI hiện đã có bài kiểm thử tranh chấp thật bằng hai kết nối PostgreSQL song song trên database cô lập; vẫn cần xác nhận trải nghiệm và thông báo trên hai thiết bị thực tế trong UAT.
 - [ ] Cấp quyền thông báo trên hai thiết bị và xác nhận thông báo khi có giao việc.
 - [ ] Kiểm tra quyền truy cập trái vai trò, tài khoản bị khóa và trường hợp mất mạng.
 - [ ] Kiểm tra tác vụ lưu trữ chỉ xử lý hồ sơ đã đóng, đủ 45 ngày, có phân công và tất cả kỹ thuật viên đang được phân công đã hoàn thành.
