@@ -67,6 +67,8 @@ jobs:
               app.includes('rpc("update_vehicle_intake_advisor_details"') && app.includes("data-advisor-urgent") && app.includes("data-advisor-delivery") && app.includes("data-advisor-parts")],
             ["Returning to the app must refresh CVDV technician availability",
               app.includes('if(profile.work_role==="intake")loadAdvisorTechnicians();') && app.includes('document.addEventListener("visibilitychange"')],
+            ["Realtime reconnect must refresh authoritative vehicle and technician views",
+              app.includes("let hasSubscribed=false;") && app.includes('if(status==="SUBSCRIBED"){') && app.includes("if(hasSubscribed)refreshVehicleViews();")],
             ["Returning to the app must refresh warehouse outside-parts requests",
               app.includes('if(profile.work_role==="parts_clerk")loadPartsRequests();') && app.includes('window.addEventListener("online",refreshCurrentWorkspace)')],
             ["Warehouse request refreshes must ignore stale responses after a newer refresh or account change",
