@@ -185,6 +185,7 @@ jobs:
             20261210110000
             20261214160000
             20261214170000
+            20261215100000
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
