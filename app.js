@@ -543,16 +543,26 @@ function formatElapsedSeconds(total){
   return [hours,minutes,remainder].map(v=>String(v).padStart(2,"0")).join(":");
 }
 let advisorClockInterval=null;
-function ensureClockInterval(){if(!advisorClockInterval)advisorClockInterval=setInterval(tickAdvisorClocks,1000)}
+let clockLastTickAt=Date.now();
+let clockRemainderMs=0;
+function ensureClockInterval(){if(!advisorClockInterval){clockLastTickAt=Date.now();advisorClockInterval=setInterval(tickAdvisorClocks,1000)}}
 function tickAdvisorClocks(){
+  // Browser timers are throttled in background tabs and may be delayed while
+  // devices sleep. Advance by real elapsed time, not by callback count.
+  const now=Date.now();
+  const elapsed=Math.max(0,now-clockLastTickAt)+clockRemainderMs;
+  const elapsedSeconds=Math.floor(elapsed/1000);
+  clockRemainderMs=elapsed%1000;
+  clockLastTickAt=now;
+  if(!elapsedSeconds)return;
   document.querySelectorAll("[data-advisor-seconds]").forEach(el=>{
     const increment=Math.max(0,Number(el.dataset.advisorIncrement)||0);
-    const seconds=(Number(el.dataset.advisorSeconds)||0)+increment;
+    const seconds=(Number(el.dataset.advisorSeconds)||0)+(increment*elapsedSeconds);
     el.dataset.advisorSeconds=String(seconds);
     el.textContent=formatElapsedSeconds(seconds);
   });
   document.querySelectorAll("[data-tech-elapsed-seconds]").forEach(el=>{
-    const seconds=(Number(el.dataset.techElapsedSeconds)||0)+(el.dataset.techElapsedRunning==="true"?1:0);
+    const seconds=(Number(el.dataset.techElapsedSeconds)||0)+(el.dataset.techElapsedRunning==="true"?elapsedSeconds:0);
     el.dataset.techElapsedSeconds=String(seconds);
     el.textContent=formatElapsedSeconds(seconds);
   });
