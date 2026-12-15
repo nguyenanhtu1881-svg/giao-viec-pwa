@@ -226,13 +226,14 @@ jobs:
           PHASE_MIGRATIONS=(
             "supabase/migrations/20261210013935_vehicle_intake_technician_progress_and_safe_cleanup.sql"
             "supabase/migrations/20261210064910_task_assignee_individual_progress.sql"
-            # Keep the final concurrency guard out of the baseline phase too:
-            # --include-all applies the two older Phase 1 migrations after the
-            # initial batch, so the guard must be applied after those functions.
+            # Defer all migrations that depend on the Phase 1 progress schema
+            # until after the Production baseline comparison. In particular,
+            # the reassignment guard must run after the older Phase 1 function
+            # definition so it is not overwritten by that migration.
+            "supabase/migrations/20261214090000_advisor_technician_availability_and_elapsed_time.sql"
             "supabase/migrations/20261214110000_one_active_vehicle_per_technician.sql"
-            # Keep the new additive metadata schema out of the Production
-            # baseline signature comparison; apply it with the final phase.
             "supabase/migrations/20261214120000_advisor_urgent_delivery_and_external_parts.sql"
+            "supabase/migrations/20261214130000_prevent_unassigning_active_technicians.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
