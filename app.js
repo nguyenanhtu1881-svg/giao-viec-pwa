@@ -240,7 +240,7 @@ async function setupTaskAlerts(userId){
 
 async function setupVehicleIntakeRealtime(userId){
   if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
-  if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="technician"))return;
+  if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="technician"||profile?.work_role==="warehouse"))return;
   vehicleIntakeChannel=supabaseClient.channel("vehicle-intake-progress-"+userId)
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intakes"},()=>{
       if(profile?.role==="admin"||profile?.work_role==="intake")loadIntakes();
@@ -519,7 +519,8 @@ async function loadIntakes(){
     const intakeLabel=r.status==="closed"?(r.admin_closed_at?"Đóng ngoại lệ bởi Admin":"Đã hoàn thành"):r.status==="assigned"?"Đã phân công":"Mới tiếp nhận";
     const partsText=(r.outside_parts||[]).join("\n");
     const advisorDetails=(r.status!=="closed"&&(profile.work_role==="intake"&&r.received_by===currentUser.id||isAdmin))
-      ? '<div class="task-actions"><label><input type="checkbox" data-urgent="'+r.id+'" '+(r.is_urgent?"checked":"")+'> Xe gấp</label><label>Giờ giao xe dự kiến<input type="datetime-local" data-delivery="'+r.id+'" value="'+esc(toLocalDateTimeInput(r.expected_delivery_at))+'"></label><button class="btn btn-light" type="button" data-save-advisor-details="'+r.id+'">Lưu giờ giao xe</button></div>'
+      ? '<div class="task-actions"><label><input type="checkbox" data-urgent="'+r.id+'" '+(r.is_urgent?"checked":"")+'> Xe gấp</label><label>Giờ giao xe dự kiến<input type="datetime-local" data-delivery="'+r.id+'" value="'+esc(toLocalDateTimeInput(r.expected_delivery_at))+'"></label><button class="btn btn-light" type="button" data-save-advisor-details="'+r.id+'">Lưu giờ giao xe</button><label>Phụ tùng cần mua ngoài<textarea data-outside-parts="'+r.id+'" rows="2" maxlength="2500" placeholder="Mỗi phụ tùng một dòng">'+esc(partsText)+'</textarea></label><button class="btn btn-light" type="button" data-save-outside-parts="'+r.id+'">Lưu phụ tùng mua ngoài</button></div>'
+      : (r.is_urgent||r.expected_delivery_at?'<div class="task-meta">'+(r.is_urgent?'<strong>XE GẤP</strong>':"")+(r.expected_delivery_at?'<strong>Dự kiến giao: '+esc(fmtDate(r.expected_delivery_at))+'</strong>':"")+'</div>':"");
       : (r.is_urgent||r.expected_delivery_at?'<div class="task-meta">'+(r.is_urgent?'<strong>XE GẤP</strong>':"")+(r.expected_delivery_at?'<strong>Dự kiến giao: '+esc(fmtDate(r.expected_delivery_at))+'</strong>':"")+'</div>':"");
     const options=(techRes.data||[]).map(t=>'<option value="'+esc(t.id)+'" '+(currentAssignments.some(a=>a.technician_id===t.id)?"selected":"")+'>'+esc(t.full_name||"Kỹ thuật viên")+(t.active?"":" · Đã khóa")+'</option>').join("");
     const adminControls=isAdmin
@@ -565,7 +566,7 @@ async function loadIntakes(){
   host.querySelectorAll("[data-save-outside-parts]").forEach(btn=>btn.addEventListener("click",async()=>{
     const id=btn.dataset.saveOutsideParts;
     const raw=host.querySelector('[data-outside-parts="'+id+'"]').value;
-    const parts=[...new Set(raw.split(/[\\n,;]+/).map(x=>x.trim()).filter(Boolean))];
+    const parts=[...new Set(raw.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean))];
     if(parts.length>20||parts.some(x=>x.length>120)){toast("Tối đa 20 loại phụ tùng, mỗi tên không quá 120 ký tự.");return}
     btn.disabled=true;
     const {error}=await supabaseClient.rpc("update_vehicle_intake_outside_parts",{p_vehicle_intake_id:id,p_outside_parts:parts});
