@@ -69,6 +69,8 @@ jobs:
               app.includes('if(profile.work_role==="intake")loadAdvisorTechnicians();') && app.includes('document.addEventListener("visibilitychange"')],
             ["Returning to the app must refresh warehouse outside-parts requests",
               app.includes('if(profile.work_role==="parts_clerk")loadPartsRequests();') && app.includes('window.addEventListener("online",refreshCurrentWorkspace)')],
+            ["Warehouse request refreshes must ignore stale responses after a newer refresh or account change",
+              app.includes("const sequence=(loadPartsRequests.sequence||0)+1;loadPartsRequests.sequence=sequence;") && app.includes("sequence!==loadPartsRequests.sequence||currentUser?.id!==userId")],
             ["Technician vehicle cards must show urgent flag and expected delivery time",
               app.includes("r.is_urgent") && app.includes("r.expected_delivery_at")],
             ["Parts clerk must use the request-only RPC",
