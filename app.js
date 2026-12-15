@@ -18,7 +18,7 @@ async function createIntakeImageUrls(rows){
     }
   }));
 }
-let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], taskHistory = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", taskAssignmentChannel = null, vehicleIntakeChannel = null, taskLoadSequence = 0, intakeLoadSequence = 0, techVehicleLoadSequence = 0, partsRequestRefreshInterval = null;
+let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], taskHistory = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", lastOcrPlate = "", intakeImageRevision = 0, taskAssignmentChannel = null, vehicleIntakeChannel = null, taskLoadSequence = 0, intakeLoadSequence = 0, techVehicleLoadSequence = 0, partsRequestRefreshInterval = null;
 const vehicleProgressUpdates = new Set();
 const taskProgressUpdates = new Set();
 
@@ -806,6 +806,11 @@ function validateIntakeImage(file){
   return "";
 }
 $("intakeImage").addEventListener("change",()=>{
+  // Invalidate any OCR still running for the previous image. Clear its
+  // suggested plate only when the advisor has not manually changed it.
+  intakeImageRevision++;
+  if(lastOcrPlate && $("intakePlate").value===lastOcrPlate)$("intakePlate").value="";
+  lastOcrPlate="";
   lastOcrText="";
   const file=$("intakeImage").files[0];
   if(!file)return;
@@ -817,17 +822,25 @@ $("ocrButton").addEventListener("click",async()=>{
   const validationError=validateIntakeImage(file);
   if(validationError){msg("intakeMessage",validationError);return}
   if(!window.Tesseract){msg("intakeMessage","Không tải được công cụ OCR. Bạn có thể nhập biển số thủ công.");return}
+  const imageRevision=intakeImageRevision;
   $("ocrButton").disabled=true;$("ocrButton").textContent="Đang nhận dạng...";
   try{
     const {data}=await window.Tesseract.recognize(file,"eng");
-    // Keep the original OCR output separate from the plate the advisor may edit.
+    if(imageRevision!==intakeImageRevision)return;
+    // Keep raw OCR output separate from the plate the advisor may edit.
     lastOcrText=data.text||"";
     const text=lastOcrText.toUpperCase().replace(/\s+/g," ");
     const match=text.match(/\b\d{2}\s*[A-Z]{1,2}\s*[-.]?\s*\d{4,5}\b/);
-    if(match){$("intakePlate").value=match[0].replace(/\s+/g,"").replace(/(\d{2}[A-Z]{1,2})(\d{4,5})/,"$1-$2");msg("intakeMessage","OCR đã gợi ý biển số. Vui lòng kiểm tra lại trước khi lưu.",false)}
-    else msg("intakeMessage","Chưa đọc được biển số rõ ràng. Vui lòng nhập thủ công.");
-  }catch(err){console.error(err);msg("intakeMessage","OCR gặp lỗi. Vui lòng nhập biển số thủ công.")}
-  finally{$("ocrButton").disabled=false;$("ocrButton").textContent="Đọc biển số từ ảnh"}
+    if(match){
+      lastOcrPlate=match[0].replace(/\s+/g,"").replace(/(\d{2}[A-Z]{1,2})(\d{4,5})/,"$1-$2");
+      $("intakePlate").value=lastOcrPlate;
+      msg("intakeMessage","OCR đã gợi ý biển số. Vui lòng kiểm tra lại trước khi lưu.",false);
+    }else{lastOcrPlate="";msg("intakeMessage","Chưa đọc được biển số rõ ràng. Vui lòng nhập thủ công.");}
+  }catch(err){
+    if(imageRevision===intakeImageRevision){console.error(err);msg("intakeMessage","OCR gặp lỗi. Vui lòng nhập biển số thủ công.");}
+  }finally{
+    if(imageRevision===intakeImageRevision){$("ocrButton").disabled=false;$("ocrButton").textContent="Đọc biển số từ ảnh";}
+  }
 });
 $("intakeForm").addEventListener("submit",async e=>{
   e.preventDefault();
@@ -884,7 +897,7 @@ $("intakeForm").addEventListener("submit",async e=>{
     }
 
     uploadedPath=null;
-    form.reset();lastOcrText="";toast("Đã lưu tiếp nhận xe.");msg("intakeMessage","Đã lưu hồ sơ.",false);await loadIntakes();
+    form.reset();lastOcrText="";lastOcrPlate="";intakeImageRevision++;toast("Đã lưu tiếp nhận xe.");msg("intakeMessage","Đã lưu hồ sơ.",false);await loadIntakes();
   }catch(error){
     console.error("Vehicle intake submission failed",error);
     if(uploadedPath){
