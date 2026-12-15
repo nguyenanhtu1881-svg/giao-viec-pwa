@@ -294,7 +294,25 @@ jobs:
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
           docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/advisor_external_parts.sql
 
-      - name: Verify local migration history has exactly the 17 tracked versions
+      - name: Verify anonymous RPC access is disabled for admin helper
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
+          docker exec "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres <<'SQL'
+          do $
+          begin
+            if has_function_privilege('anon', 'public.is_admin()', 'EXECUTE') then
+              raise exception 'anon must not execute public.is_admin()';
+            end if;
+            if not has_function_privilege('authenticated', 'public.is_admin()', 'EXECUTE') then
+              raise exception 'authenticated must retain public.is_admin() for RLS policies';
+            end if;
+          end
+          $;
+          SQL
+
+      - name: Verify local migration history has exactly the 18 tracked versions
         shell: bash
         run: |
           set -euo pipefail
@@ -317,6 +335,7 @@ jobs:
             20261214110000
             20261214120000
             20261214130000
+            20261215100000
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
