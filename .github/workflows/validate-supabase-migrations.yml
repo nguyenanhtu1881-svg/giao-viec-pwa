@@ -1,4 +1,5 @@
 name: Validate Supabase migrations
+# Keep this workflow aligned with the additive warehouse and technician migrations.
 
 on:
   push:
