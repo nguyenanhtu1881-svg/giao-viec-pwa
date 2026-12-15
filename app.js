@@ -420,9 +420,11 @@ async function setupTaskAlerts(userId){
 // Realtime delivery may be interrupted while a mobile device is suspended/offline.
 function refreshCurrentWorkspace(){
   if(!currentUser||!profile)return;
-  loadTasks();
+  if(profile.work_role!=="parts_clerk")loadTasks();
   if(profile.role==="admin"||profile.work_role==="intake")loadIntakes();
+  if(profile.work_role==="intake")loadAdvisorTechnicians();
   if(profile.work_role==="technician")loadTechVehicles();
+  if(profile.work_role==="parts_clerk")loadPartsRequests();
 }
 window.addEventListener("focus",refreshCurrentWorkspace);
 document.addEventListener("visibilitychange",()=>{
