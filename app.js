@@ -54,6 +54,8 @@ async function init(){
       },0);
     }else if(!session){
       currentUser=null;profile=null;
+      if(advisorClockInterval)clearInterval(advisorClockInterval);
+      advisorClockInterval=null;
       if(partsRequestRefreshInterval)clearInterval(partsRequestRefreshInterval);
       partsRequestRefreshInterval=null;
       if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);
@@ -120,6 +122,8 @@ $("logoutBtn").addEventListener("click",async()=>{
     const {error}=await supabaseClient.auth.signOut();
     if(error)throw error;
     currentUser=null;profile=null;
+    if(advisorClockInterval)clearInterval(advisorClockInterval);
+    advisorClockInterval=null;
     if(partsRequestRefreshInterval)clearInterval(partsRequestRefreshInterval);
     partsRequestRefreshInterval=null;
     if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);
@@ -138,7 +142,7 @@ async function enterApp(user){
   if(error){await supabaseClient.auth.signOut();msg("authMessage","Không kiểm tra được hồ sơ: "+error.message);return}
   if(!data){await supabaseClient.auth.signOut();msg("authMessage","Chưa có hồ sơ nhân viên cho tài khoản này. Vui lòng liên hệ quản lý.");return}
   if(!data.active){await supabaseClient.auth.signOut();msg("authMessage","Tài khoản chưa được kích hoạt. Vui lòng liên hệ quản lý.");return}
-  profile=data; setupTaskAlerts(user.id); setupVehicleIntakeRealtime(user.id); show("authView",false);show("appView",true);show("logoutBtn",true);
+  profile=data; ensureClockInterval(); setupTaskAlerts(user.id); setupVehicleIntakeRealtime(user.id); show("authView",false);show("appView",true);show("logoutBtn",true);
   $("welcomeTitle").textContent="Xin chào, "+(profile.full_name||user.email.split("@")[0]);
   $("roleLabel").textContent=profile.work_role==="intake"?"CỐ VẤN DỊCH VỤ":profile.role==="admin"?"QUẢN LÝ":profile.work_role==="technician"?"KỸ THUẬT VIÊN":profile.work_role==="parts_clerk"?"KHO PHỤ TÙNG":"NHÂN VIÊN";
   show("summary",profile.work_role!=="parts_clerk");
@@ -534,6 +538,7 @@ function formatElapsedSeconds(total){
   return [hours,minutes,remainder].map(v=>String(v).padStart(2,"0")).join(":");
 }
 let advisorClockInterval=null;
+function ensureClockInterval(){if(!advisorClockInterval)advisorClockInterval=setInterval(tickAdvisorClocks,1000)}
 function tickAdvisorClocks(){
   document.querySelectorAll("[data-advisor-seconds]").forEach(el=>{
     const increment=Math.max(0,Number(el.dataset.advisorIncrement)||0);
@@ -570,7 +575,7 @@ async function loadAdvisorTechnicians(){
         :'';
       return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(t.full_name||"Kỹ thuật viên")+'</div><span class="pill '+(running?"doing":t.availability==="free"?"done":"todo")+'">'+esc(labels[t.availability]||"Không rõ")+'</span></div>'+detail+timer+'</article>';
     }).join("");
-    if(!advisorClockInterval)advisorClockInterval=setInterval(tickAdvisorClocks,1000);
+    ensureClockInterval();
   }catch(error){
     if(sequence!==loadAdvisorTechnicians.sequence||currentUser?.id!==userId)return;
     console.error("Advisor technician status load failed",error);
