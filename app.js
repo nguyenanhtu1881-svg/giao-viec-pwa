@@ -630,7 +630,7 @@ async function loadTechVehicles(){
       if(!Number.isFinite(at))return;
       if(ev.event_type==="started"||ev.event_type==="resumed"){
         if(activeSince===null)activeSince=at;
-      }else if(ev.event_type==="paused"||ev.event_type==="completed"){
+      }else if(ev.event_type==="paused"||ev.event_type==="completed"||ev.event_type==="admin_closed"||ev.event_type==="unassigned"){
         if(activeSince!==null)seconds+=Math.max(0,Math.floor((at-activeSince)/1000));
         activeSince=null;
       }
