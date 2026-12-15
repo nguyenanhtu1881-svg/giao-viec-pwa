@@ -855,12 +855,23 @@ $("intakeForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const form=$("intakeForm"),submitButton=form.querySelector('button[type="submit"]'),file=$("intakeImage").files[0];
   if(submitButton.disabled)return;
+  if($("ocrButton").disabled){msg("intakeMessage","Vui lòng đợi OCR hoàn tất hoặc nhập biển số thủ công trước khi lưu.");return}
   const imageValidationError=validateIntakeImage(file);
   if(imageValidationError){msg("intakeMessage",imageValidationError);return}
+  // Snapshot fields before network requests so the photo and vehicle details
+  // cannot drift apart while the upload is in progress.
   const plate=$("intakePlate").value.trim().toUpperCase();
   if(!/^\d{2}[A-Z]{1,2}-?\d{4,5}$/.test(plate)){msg("intakeMessage","Kiểm tra định dạng biển số, ví dụ 50H-00123.");return}
-
-  submitButton.disabled=true;
+  const intakeSnapshot={
+    plate_number:plate,
+    customer_name:$("intakeCustomer").value.trim()||null,
+    vehicle_model:$("intakeModel").value.trim()||null,
+    chassis_number:$("intakeChassis").value.trim()||null,
+    document_type:$("intakeDocumentType").value,
+    ocr_text:lastOcrText.trim()||null,
+    admin_notes:$("intakeNotes").value.trim()||null
+  };
+  form.querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=true);
   let uploadedPath=null;
   try{
     // Re-check the station mapping before uploading so a reassignment made
@@ -876,8 +887,6 @@ $("intakeForm").addEventListener("submit",async e=>{
     }
     stationNo=station.station_no;
     $("stationBadge").textContent="VỊ TRÍ "+stationNo;
-    form.querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=false);
-    submitButton.disabled=true;
 
     msg("intakeMessage","Đang tải ảnh và lưu hồ sơ...",false);
     const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
@@ -894,7 +903,7 @@ $("intakeForm").addEventListener("submit",async e=>{
       uploadedPath=null;
       return;
     }
-    const record={plate_number:plate,customer_name:$("intakeCustomer").value.trim()||null,vehicle_model:$("intakeModel").value.trim()||null,chassis_number:$("intakeChassis").value.trim()||null,document_type:$("intakeDocumentType").value,image_path:path,station_no:stationNo,received_by:currentUser.id,ocr_text:lastOcrText.trim()||null,admin_notes:$("intakeNotes").value.trim()||null};
+    const record={...intakeSnapshot,image_path:path,station_no:stationNo,received_by:currentUser.id};
     const {error}=await supabaseClient.from("vehicle_intakes").insert(record).select("id").single();
     if(error){
       const {error:cleanupError}=await supabaseClient.storage.from("vehicle-intakes").remove([path]);
@@ -939,7 +948,8 @@ $("intakeForm").addEventListener("submit",async e=>{
     }
     msg("intakeMessage","Có lỗi khi lưu hồ sơ. Vui lòng kiểm tra lịch sử trước khi gửi lại.");
   }finally{
-    // Keep the entire intake form locked if the station mapping was revoked.
+    // Re-enable controls only after the transaction; a revoked station stays locked.
+    form.querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);
     submitButton.disabled=!stationNo;
   }
 });
