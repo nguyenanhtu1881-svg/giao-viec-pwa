@@ -96,11 +96,16 @@ jobs:
           const queryStart = app.indexOf('async function loadTechVehicles');
           const queryEnd = app.indexOf('async function updateVehicleTechnicianStatus', queryStart);
           const technicianLoader = app.slice(queryStart, queryEnd);
+          const intakeStart = app.indexOf('async function loadIntakes');
+          const intakeEnd = app.indexOf('async function ', intakeStart + 10);
+          const intakeLoader = app.slice(intakeStart, intakeEnd);
           for (const [label, condition] of [
             ["Technician event query must be scoped to the signed-in technician", technicianLoader.includes('.eq("technician_id",currentUser.id)')],
             ["Technician event history must use stable timestamp/id ordering", technicianLoader.includes('.order("created_at",{ascending:true})') && technicianLoader.includes('.order("id",{ascending:true})')],
             ["Technician event history must paginate beyond the REST row cap", technicianLoader.includes(".range(offset,offset+999)")],
             ["Technician event history must fail closed at the safety cap", technicianLoader.includes("offset>=20000")],
+            ["Admin vehicle event history must paginate beyond the REST row cap", intakeLoader.includes(".range(offset,offset+499)") && intakeLoader.includes('.order("id",{ascending:false})')],
+            ["Admin vehicle event history must fail closed at the safety cap", intakeLoader.includes("offset>=20000")],
             ["Per-vehicle elapsed clock must be rendered in the status bar", technicianLoader.includes("tech-status-bar") && technicianLoader.includes("data-tech-elapsed-seconds")],
             ["Realtime event updates must refresh technician vehicles", app.includes('table:"vehicle_intake_technician_events"') && app.includes('profile?.work_role==="technician")loadTechVehicles()')],
             ["Technician elapsed clock must start ticking after login", app.includes("profile=data; ensureClockInterval();") && app.includes("function ensureClockInterval()")],
