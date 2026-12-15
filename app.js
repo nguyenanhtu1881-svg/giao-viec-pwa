@@ -1040,12 +1040,28 @@ async function loadIntakes(){
   const byIntake={};
   (assignments.data||[]).forEach(a=>(byIntake[a.vehicle_intake_id]??=[]).push(a));
 
-  const events=isAdmin
-    ? await supabaseClient.from("vehicle_intake_technician_events")
+  let events={data:[],error:null};
+  if(isAdmin){
+    // Fetch every page: one busy vehicle must not crowd older events for the
+    // other vehicles out of the REST row limit and hide their recent history.
+    const allEvents=[];let offset=0;
+    while(true){
+      const page=await supabaseClient.from("vehicle_intake_technician_events")
         .select("vehicle_intake_id,event_type,previous_status,new_status,reason,created_at,actor:profiles!vehicle_intake_technician_events_actor_id_fkey(full_name),technician:profiles!vehicle_intake_technician_events_technician_id_fkey(full_name)")
         .in("vehicle_intake_id",data.map(row=>row.id))
         .order("created_at",{ascending:false})
-    : {data:[],error:null};
+        .order("id",{ascending:false})
+        .range(offset,offset+499);
+      if(page.error){events={data:null,error:page.error};break;}
+      const rows=page.data||[];allEvents.push(...rows);
+      if(rows.length<500){events={data:allEvents,error:null};break;}
+      offset+=rows.length;
+      if(offset>=20000){
+        events={data:null,error:new Error("Lịch sử vượt giới hạn tải an toàn 20.000 sự kiện. Vui lòng liên hệ quản trị viên.")};
+        break;
+      }
+    }
+  }
   if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
   if(events.error) console.warn("Vehicle intake event history unavailable",events.error);
   const eventsByIntake={};
