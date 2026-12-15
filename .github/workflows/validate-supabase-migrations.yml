@@ -65,6 +65,10 @@ jobs:
           for (const [label, condition] of [
             ["CVDV must save urgent flag, promised delivery time, and external parts through the scoped RPC",
               app.includes('rpc("update_vehicle_intake_advisor_details"') && app.includes("data-advisor-urgent") && app.includes("data-advisor-delivery") && app.includes("data-advisor-parts")],
+            ["Returning to the app must refresh CVDV technician availability",
+              app.includes('if(profile.work_role==="intake")loadAdvisorTechnicians();') && app.includes('document.addEventListener("visibilitychange"')],
+            ["Returning to the app must refresh warehouse outside-parts requests",
+              app.includes('if(profile.work_role==="parts_clerk")loadPartsRequests();') && app.includes('window.addEventListener("online",refreshCurrentWorkspace)')],
             ["Technician vehicle cards must show urgent flag and expected delivery time",
               app.includes("r.is_urgent") && app.includes("r.expected_delivery_at")],
             ["Parts clerk must use the request-only RPC",
