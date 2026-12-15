@@ -14,15 +14,7 @@ alter table public.vehicle_intakes
   drop constraint if exists vehicle_intakes_outside_parts_check;
 alter table public.vehicle_intakes
   add constraint vehicle_intakes_outside_parts_check
-  check (
-    cardinality(outside_parts) <= 20
-    and array_position(outside_parts, null) is null
-    and not exists (
-      select 1
-      from unnest(outside_parts) as part
-      where char_length(btrim(part)) = 0 or char_length(btrim(part)) > 120
-    )
-  );
+  check (cardinality(outside_parts) <= 20 and array_position(outside_parts, null) is null);
 
 create or replace function public.update_vehicle_intake_outside_parts(
   p_vehicle_intake_id uuid,
@@ -69,11 +61,11 @@ begin
 
   select coalesce(array_agg(distinct btrim(part) order by btrim(part)), '{}'::text[])
     into v_parts
-  from unnest(coalesce(p_outside_parts, '{}'::text[])) as part
+  from unnest(coalesce(p_outside_parts, '{}'::text[])) as u(part)
   where nullif(btrim(part), '') is not null;
 
   if cardinality(v_parts) > 20
-     or exists (select 1 from unnest(v_parts) p where char_length(p) > 120) then
+     or exists (select 1 from unnest(v_parts) as u(part) where char_length(part) > 120) then
     raise exception 'Tối đa 20 loại phụ tùng, mỗi tên không quá 120 ký tự.';
   end if;
 
