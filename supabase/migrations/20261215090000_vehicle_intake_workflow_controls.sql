@@ -111,8 +111,22 @@ begin
     (vehicle_intake_id,technician_id,actor_id,event_type,previous_status,new_status,reason,created_at)
   values (p_vehicle_intake_id,v_user,v_user,v_event,v_old_status,p_status,
     case when p_status='paused' then btrim(p_pause_reason) else null end,v_now);
+
+  -- Close the repair intake only after every currently assigned technician is done.
+  if p_status='completed' and exists (
+    select 1 from public.vehicle_intake_technicians a
+    where a.vehicle_intake_id=p_vehicle_intake_id and a.unassigned_at is null
+  ) and not exists (
+    select 1 from public.vehicle_intake_technicians a
+    where a.vehicle_intake_id=p_vehicle_intake_id and a.unassigned_at is null
+      and a.status<>'completed'
+  ) then
+    update public.vehicle_intakes
+      set status='closed', closed_at=v_now
+      where id=p_vehicle_intake_id and status<>'closed';
+  end if;
 end;
-$$;
+$;
 revoke all on function public.update_vehicle_intake_technician_status(uuid,text,text) from public, anon;
 grant execute on function public.update_vehicle_intake_technician_status(uuid,text,text) to authenticated;
 
