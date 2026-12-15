@@ -53,7 +53,7 @@ PWA, camera và thông báo đẩy cần ngữ cảnh an toàn (HTTPS hoặc loc
 - Branch phát triển hiện tại: `codex/giao-viec-technical-fixes`.
 - Workflow GitHub Actions **Validate Supabase migrations** kiểm tra cú pháp JavaScript/Service Worker/Edge Functions và dựng lại database thử nghiệm để chạy regression tests.
 - Không merge vào `main`, không chạy migration trên Supabase Production và không deploy Edge Functions khi chưa hoàn tất rà soát, sao lưu và có xác nhận phát hành.
-- Bộ migration trên branch có 17 phiên bản: 11 migration lịch sử được khôi phục/đối chiếu với SQL Production và 6 migration bổ sung cho tiến độ xe/nhân viên, thời gian làm việc, giới hạn một xe đang chạy trên mỗi KTV, thông tin xe gấp/phụ tùng mua ngoài và bảo vệ phân công khỏi việc gỡ KTV khi đang làm. CI dựng lại PostgreSQL cô lập, áp dụng migration và chạy regression tests; không chạy lại 11 migration lịch sử trên Production như một đợt migration mới. Trước phát hành phải đối chiếu migration history thực tế và lập kế hoạch áp dụng riêng các migration bổ sung.
+- Bộ migration trên branch có 18 phiên bản: 11 migration lịch sử được khôi phục/đối chiếu với SQL Production và 7 migration bổ sung cho tiến độ xe/nhân viên, thời gian làm việc, giới hạn một xe đang chạy trên mỗi KTV, thông tin xe gấp/phụ tùng mua ngoài, bảo vệ phân công khỏi việc gỡ KTV khi đang làm và giới hạn quyền gọi hàm quản trị is_admin() cho vai trò authenticated. CI dựng lại PostgreSQL cô lập, áp dụng migration và chạy regression tests; không chạy lại 11 migration lịch sử trên Production như một đợt migration mới. Trước phát hành phải đối chiếu migration history thực tế và lập kế hoạch áp dụng riêng các migration bổ sung.
 - Việc chạy test trên database cô lập không thay thế kiểm thử tích hợp bằng tài khoản thực tế trên môi trường staging.
 
 ### Checklist UAT trước khi sử dụng
@@ -65,6 +65,7 @@ PWA, camera và thông báo đẩy cần ngữ cảnh an toàn (HTTPS hoặc loc
 - [ ] Cố vấn tải ảnh trong giới hạn, OCR gợi ý biển số, lưu và xem lại hồ sơ.
 - [ ] Admin phân công/gỡ nhiều kỹ thuật viên; mỗi kỹ thuật viên chỉ thấy phần việc của mình.
 - [ ] Kiểm tra Realtime khi hai thiết bị cùng mở ứng dụng.
+- [ ] Kiểm tra đồng thời trên hai thiết bị: cùng một KTV thử bắt đầu hai xe gần như cùng lúc; chỉ một thao tác được phép thành công, thao tác còn lại phải nhận thông báo đang có xe khác chạy. Regression test SQL hiện tại kiểm tra quy tắc một xe đang chạy theo trình tự; bài thử tranh chấp đồng thời thực tế vẫn cần được xác nhận trong UAT.
 - [ ] Cấp quyền thông báo trên hai thiết bị và xác nhận thông báo khi có giao việc.
 - [ ] Kiểm tra quyền truy cập trái vai trò, tài khoản bị khóa và trường hợp mất mạng.
 - [ ] Kiểm tra tác vụ lưu trữ chỉ xử lý hồ sơ đã đóng, đủ 45 ngày, có phân công và tất cả kỹ thuật viên đang được phân công đã hoàn thành.
