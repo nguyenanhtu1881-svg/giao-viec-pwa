@@ -97,6 +97,8 @@ jobs:
             ["Technician event history must fail closed at the safety cap", technicianLoader.includes("offset>=20000")],
             ["Per-vehicle elapsed clock must be rendered in the status bar", technicianLoader.includes("tech-status-bar") && technicianLoader.includes("data-tech-elapsed-seconds")],
             ["Realtime event updates must refresh technician vehicles", app.includes('table:"vehicle_intake_technician_events"') && app.includes('profile?.work_role==="technician")loadTechVehicles()')],
+            ["Technician elapsed clock must start ticking after login", app.includes("profile=data; ensureClockInterval();") && app.includes("function ensureClockInterval()")],
+            ["Elapsed clock must be cleared on both sign-out paths", (app.match(/if\(advisorClockInterval\)clearInterval\(advisorClockInterval\)/g) ?? []).length >= 2],
           ]) if (!condition) errors.push(label);
           if (errors.length) {
             console.error(errors.join("\\n"));
