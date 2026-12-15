@@ -974,19 +974,23 @@ $("technicianForm").addEventListener("submit",async e=>{
 
 async function loadPartsRequests(){
   const host=$("partsRequestsList");if(!host||profile?.work_role!=="parts_clerk")return;
+  const sequence=(loadPartsRequests.sequence||0)+1;loadPartsRequests.sequence=sequence;
+  const userId=currentUser?.id;
   host.innerHTML='<div class="empty">Đang tải yêu cầu mua phụ tùng...</div>';
   try{
     const {data,error}=await supabaseClient.rpc("get_parts_clerk_external_parts_requests");
+    if(sequence!==loadPartsRequests.sequence||currentUser?.id!==userId)return;
     if(error)throw error;
     if(!data?.length){host.innerHTML='<div class="empty">Hiện không có xe cần mua phụ tùng ngoài.</div>';return}
     host.innerHTML=data.map(row=>
       '<article class="task-card parts-request-card">'+
         '<div class="task-top"><div class="task-title">'+esc(row.plate_number||"Chưa có biển số")+'</div><span class="pill priority">Mua ngoài</span></div>'+
-        '<div class="task-notes"><strong>Phụ tùng cần mua:</strong>\n'+esc(row.external_parts||"")+'</div>'+
+        '<div class="task-notes"><strong>Phụ tùng cần mua:</strong>\\n'+esc(row.external_parts||"")+'</div>'+
         '<div class="task-meta"><span>CVDV phụ trách: <strong>'+esc(row.advisor_name||"Chưa rõ")+'</strong></span></div>'+
       '</article>'
     ).join("");
   }catch(error){
+    if(sequence!==loadPartsRequests.sequence||currentUser?.id!==userId)return;
     console.error("Parts request load failed",error);
     host.innerHTML='<div class="empty">Không tải được yêu cầu mua phụ tùng. Vui lòng thử tải lại.</div>';
   }
