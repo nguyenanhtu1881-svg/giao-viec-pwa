@@ -294,6 +294,10 @@ jobs:
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
           docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/advisor_external_parts.sql
 
+      - name: Verify concurrent starts cannot run two vehicles for one technician
+        shell: bash
+        run: bash .github/testdata/verify-concurrent-technician-timer.sh
+
       - name: Verify anonymous RPC access is disabled for admin helper
         shell: bash
         run: |
