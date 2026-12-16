@@ -1013,8 +1013,9 @@ async function loadPartsRequests(){
       const partList=partRows.map(part=>{
         const done=purchased.includes(part);
         return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+
-          (done?'<span class="pill done">Đã mua hàng</span>':
-            '<button class="btn btn-light" type="button" data-part-purchased="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'">Đã mua hàng</button>')+
+          (done
+            ? '<span class="pill done">Đã mua hàng</span><button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="false">Hoàn tác</button>'
+            : '<button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="true">Đã mua hàng</button>')+
           '</div>';
       }).join("");
       return '<article class="task-card parts-request-card">'+
@@ -1023,15 +1024,16 @@ async function loadPartsRequests(){
         '<div class="task-meta"><span>CVDV phụ trách: <strong>'+esc(row.advisor_name||"Chưa rõ")+'</strong></span></div>'+
       '</article>';
     }).join("");
-    host.querySelectorAll("[data-part-purchased]").forEach(button=>button.addEventListener("click",async()=>{
-      const vehicleId=button.dataset.partPurchased,partName=button.dataset.partName;
+    host.querySelectorAll("[data-part-purchase-toggle]").forEach(button=>button.addEventListener("click",async()=>{
+      const vehicleId=button.dataset.partPurchaseToggle,partName=button.dataset.partName;
+      const purchased=button.dataset.purchased==="true";
       button.disabled=true;
       try{
         const {error}=await supabaseClient.rpc("set_external_part_purchased",{
-          p_vehicle_intake_id:vehicleId,p_part_name:partName,p_purchased:true
+          p_vehicle_intake_id:vehicleId,p_part_name:partName,p_purchased:purchased
         });
         if(error)throw error;
-        toast("Đã cập nhật trạng thái phụ tùng: "+partName);
+        toast(purchased?"Đã xác nhận mua phụ tùng: "+partName:"Đã hoàn tác trạng thái mua: "+partName);
         await loadPartsRequests();
       }catch(error){
         console.error("External part purchase status update failed",error);
