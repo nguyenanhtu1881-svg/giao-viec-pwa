@@ -277,6 +277,7 @@ jobs:
             "supabase/migrations/20261214110000_one_active_vehicle_per_technician.sql"
             "supabase/migrations/20261214120000_advisor_urgent_delivery_and_external_parts.sql"
             "supabase/migrations/20261214130000_prevent_unassigning_active_technicians.sql"
+            "supabase/migrations/20261216100000_external_part_purchase_status.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
