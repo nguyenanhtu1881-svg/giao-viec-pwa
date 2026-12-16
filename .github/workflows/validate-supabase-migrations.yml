@@ -366,7 +366,7 @@ jobs:
           $$;
           SQL
 
-      - name: Verify local migration history has exactly the 19 tracked versions
+      - name: Verify local migration history has exactly the 20 tracked versions
         shell: bash
         run: |
           set -euo pipefail
