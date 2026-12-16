@@ -81,8 +81,8 @@ jobs:
               app.includes('rpc("get_parts_clerk_external_parts_requests"') && app.includes('work_role==="parts_clerk"')],
             ["Parts clerk screen must remain minimal",
               html.includes('id="partsClerkSection"') && html.includes('id="partsRequestsList"') && html.includes('id="taskBoardSection"')],
-            ["Parts clerk must render escaped multi-line part requests as separate lines",
-              app.includes('esc(row.external_parts||"").replace(/\\n/g,"<br>")')],
+            ["Parts clerk must render each requested part with its own purchase status",
+              app.includes('data-part-purchased') && app.includes('set_external_part_purchased') && app.includes('external_parts_purchased')],
             ["Admin must be able to assign the parts clerk work role",
               app.includes('option("parts_clerk",p.work_role,"Nhân viên kho phụ tùng")')],
           ]) if (!condition) errors.push(label);
