@@ -150,6 +150,23 @@ begin
 end
 $parts_clerk_all_purchased$;
 
+-- The advisor must still see the vehicle and every purchased item after the
+-- warehouse queue has hidden the fully purchased request.
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
+do $advisor_sees_fully_purchased_parts$
+begin
+  if not exists (
+    select 1 from public.vehicle_intakes
+    where id='91000000-0000-0000-0000-000000000010'
+      and 'Lọc dầu động cơ' = any(external_parts_purchased)
+      and 'Dây curoa' = any(external_parts_purchased)
+  ) then
+    raise exception 'The advisor must retain visibility of all purchased items after the warehouse queue is cleared.';
+  end if;
+end
+$advisor_sees_fully_purchased_parts$;
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000002',true);
+
 -- Editing the request must preserve purchase status for unchanged parts,
 -- while dropping status for removed parts.
 select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
