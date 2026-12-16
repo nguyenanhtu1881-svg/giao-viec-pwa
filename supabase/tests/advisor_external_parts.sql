@@ -193,8 +193,9 @@ begin
   if not exists (
     select 1 from public.vehicle_intakes
     where id='91000000-0000-0000-0000-000000000010'
-      and 'Lọc dầu động cơ' = any(external_parts_purchased)
       and 'Dây curoa' = any(external_parts_purchased)
+      and not ('Lọc dầu động cơ' = any(external_parts_purchased))
+      and not ('Lọc gió' = any(external_parts_purchased))
   ) then
     raise exception 'The responsible advisor cannot see the purchased-parts status.';
   end if;
