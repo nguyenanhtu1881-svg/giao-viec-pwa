@@ -198,6 +198,19 @@ select public.update_vehicle_intake_technician_status(
 -- Pin the resumed event to a known elapsed duration. This avoids depending on
 -- transaction-start timestamps or scheduler timing in the CI runner.
 reset role;
+-- Preserve event order: the prior pause happened 10 seconds ago and the
+-- resumed event happened 5 seconds ago. Otherwise the synthetic resumed
+-- timestamp could sort before the pause and the test would measure no running
+-- interval at all.
+update public.vehicle_intake_technician_events
+set created_at = clock_timestamp() - interval '10 seconds'
+where id = (
+  select id from public.vehicle_intake_technician_events
+  where vehicle_intake_id='90000000-0000-0000-0000-000000000010'
+    and technician_id='90000000-0000-0000-0000-000000000003'
+    and event_type='paused'
+  order by created_at desc,id desc limit 1
+);
 update public.vehicle_intake_technician_events
 set created_at = clock_timestamp() - interval '5 seconds'
 where id = (
