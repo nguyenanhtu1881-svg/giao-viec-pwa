@@ -208,6 +208,25 @@ $advisor_sees_purchase_status$;
 
 select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000002',true);
 
+-- Allow the warehouse to correct an accidental purchase confirmation.
+select public.set_external_part_purchased(
+  '91000000-0000-0000-0000-000000000010','Dây curoa',false
+);
+do $purchase_status_reopened$
+begin
+  if not exists (
+    select 1 from public.get_parts_clerk_external_parts_requests()
+    where vehicle_intake_id='91000000-0000-0000-0000-000000000010'
+      and not ('Dây curoa' = any(external_parts_purchased))
+  ) then
+    raise exception 'A reverted purchase confirmation must return the part to the pending warehouse list.';
+  end if;
+end
+$purchase_status_reopened$;
+select public.set_external_part_purchased(
+  '91000000-0000-0000-0000-000000000010','Dây curoa',true
+);
+
 -- The parts clerk must not receive direct table access; only the narrow RPC is allowed.
 do $parts_clerk_direct_access$
 declare v_visible integer;
