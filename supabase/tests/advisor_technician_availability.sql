@@ -283,5 +283,20 @@ begin
 end
 $advisor_access_guard$;
 
+-- Technician-side history lookup must use the dedicated covering index so
+-- timer reconstruction remains efficient as the event log grows.
+do $technician_event_history_index$
+begin
+  if not exists (
+    select 1
+    from pg_indexes
+    where schemaname = 'public'
+      and indexname = 'vehicle_intake_technician_events_technician_created_idx'
+  ) then
+    raise exception 'Technician event history index is missing.';
+  end if;
+end
+$technician_event_history_index$;
+
 reset role;
 rollback;
