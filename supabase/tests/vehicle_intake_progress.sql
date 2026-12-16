@@ -563,9 +563,10 @@ where id = '00000000-0000-0000-0000-000000000004';
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',true);
-update public.vehicle_intakes
-set outside_parts = array['Lọc nhiên liệu']::text[]
-where id = '10000000-0000-0000-0000-000000000001';
+select public.update_vehicle_intake_outside_parts(
+  '10000000-0000-0000-0000-000000000001',
+  array['Lọc nhiên liệu']::text[]
+);
 do $
 begin
   if not exists (
