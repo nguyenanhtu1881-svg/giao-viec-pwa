@@ -687,7 +687,7 @@ async function loadTechVehicles(){
   }).join("");
   // Keep the technician's own elapsed-time display ticking even when no
   // advisor dashboard is open in this browser session.
-  if(!advisorClockInterval)advisorClockInterval=setInterval(tickAdvisorClocks,1000);
+  ensureClockInterval();
   host.querySelectorAll("[data-intake-progress]").forEach(button=>button.addEventListener("click",()=>updateVehicleTechnicianStatus(button.dataset.intakeProgress,button.dataset.progressStatus,button)));
   }catch(error){
     if(loadSequence!==techVehicleLoadSequence||currentUser?.id!==userId)return;
