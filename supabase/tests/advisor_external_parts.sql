@@ -146,6 +146,46 @@ begin
 end
 $parts_clerk_all_purchased$;
 
+-- Editing the request must preserve purchase status for unchanged parts,
+-- while dropping status for removed parts.
+select public.update_vehicle_intake_advisor_details(
+  '91000000-0000-0000-0000-000000000010',
+  true,
+  now() + interval '4 hours',
+  E'Dây curoa\nLọc gió'
+);
+do $advisor_edit_parts_preserves_status$
+begin
+  if not exists (
+    select 1 from public.vehicle_intakes
+    where id='91000000-0000-0000-0000-000000000010'
+      and 'Dây curoa' = any(external_parts_purchased)
+      and not ('Lọc dầu động cơ' = any(external_parts_purchased))
+      and not ('Lọc gió' = any(external_parts_purchased))
+  ) then
+    raise exception 'Editing external-parts list did not preserve only the unchanged purchased item.';
+  end if;
+end
+$advisor_edit_parts_preserves_status$;
+
+-- A removed item must no longer be markable as purchased.
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000002',true);
+do $removed_part_rejected$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.set_external_part_purchased(
+      '91000000-0000-0000-0000-000000000010','Lọc dầu động cơ',true
+    );
+  exception when others then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'Warehouse unexpectedly updated a part removed from the request.';
+  end if;
+end
+$removed_part_rejected$;
+
 select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
 do $advisor_sees_purchase_status$
 begin
