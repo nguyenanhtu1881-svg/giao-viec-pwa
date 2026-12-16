@@ -117,16 +117,19 @@ jobs:
           SINGLE_ACTIVE_MIGRATION="supabase/migrations/20261214160000_one_active_vehicle_per_technician.sql"
           ADVISOR_MIGRATION="supabase/migrations/20261214170000_advisor_urgency_delivery_and_technician_status.sql"
           OUTSIDE_PARTS_MIGRATION="supabase/migrations/20261215100000_outside_parts_warehouse_queue.sql"
+          PURCHASE_STATUS_MIGRATION="supabase/migrations/20261216100000_outside_parts_purchase_status.sql"
           test -f "$VEHICLE_MIGRATION"
           test -f "$TASK_MIGRATION"
           test -f "$SINGLE_ACTIVE_MIGRATION"
           test -f "$ADVISOR_MIGRATION"
           test -f "$OUTSIDE_PARTS_MIGRATION"
+          test -f "$PURCHASE_STATUS_MIGRATION"
           mv "$VEHICLE_MIGRATION" /tmp/phase1-vehicle-intake-migration.sql
           mv "$TASK_MIGRATION" /tmp/phase2-task-assignee-migration.sql
           mv "$SINGLE_ACTIVE_MIGRATION" /tmp/phase3-single-active-vehicle-migration.sql
           mv "$ADVISOR_MIGRATION" /tmp/phase4-advisor-migration.sql
           mv "$OUTSIDE_PARTS_MIGRATION" /tmp/phase5-outside-parts-migration.sql
+          mv "$PURCHASE_STATUS_MIGRATION" /tmp/phase6-purchase-status-migration.sql
           restore_migrations() {
             if [ -f /tmp/phase1-vehicle-intake-migration.sql ]; then
               mv /tmp/phase1-vehicle-intake-migration.sql "$VEHICLE_MIGRATION"
@@ -142,6 +145,9 @@ jobs:
             fi
             if [ -f /tmp/phase5-outside-parts-migration.sql ]; then
               mv /tmp/phase5-outside-parts-migration.sql "$OUTSIDE_PARTS_MIGRATION"
+            fi
+            if [ -f /tmp/phase6-purchase-status-migration.sql ]; then
+              mv /tmp/phase6-purchase-status-migration.sql "$PURCHASE_STATUS_MIGRATION"
             fi
           }
           trap restore_migrations EXIT
@@ -170,7 +176,7 @@ jobs:
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
           docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/task_assignee_progress.sql
 
-      - name: Verify local migration history has exactly the 17 tracked versions
+      - name: Verify local migration history has exactly the 18 tracked versions
         shell: bash
         run: |
           set -euo pipefail
@@ -193,6 +199,7 @@ jobs:
             20261214160000
             20261214170000
             20261215100000
+            20261216100000
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
