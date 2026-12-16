@@ -82,7 +82,9 @@ jobs:
             ["Parts clerk screen must remain minimal",
               html.includes('id="partsClerkSection"') && html.includes('id="partsRequestsList"') && html.includes('id="taskBoardSection"')],
             ["Parts clerk must render each requested part with its own purchase status",
-              app.includes('data-part-purchased') && app.includes('set_external_part_purchased') && app.includes('external_parts_purchased')],
+              app.includes('data-part-purchase-toggle') && app.includes('set_external_part_purchased') && app.includes('external_parts_purchased')],
+            ["Parts clerk must be able to undo an accidental purchase confirmation",
+              app.includes('data-purchased="false"') && app.includes('p_purchased:purchased') && app.includes('Hoàn tác')],
             ["Admin must be able to assign the parts clerk work role",
               app.includes('option("parts_clerk",p.work_role,"Nhân viên kho phụ tùng")')],
           ]) if (!condition) errors.push(label);
