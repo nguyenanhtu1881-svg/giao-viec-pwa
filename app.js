@@ -1009,7 +1009,7 @@ async function loadPartsRequests(){
     if(!data?.length){host.innerHTML='<div class="empty">Hiện không có xe cần mua phụ tùng ngoài.</div>';return}
     host.innerHTML=data.map(row=>{
       const purchased=row.external_parts_purchased||[];
-      const partRows=(row.external_parts||"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+      const partRows=(row.external_parts||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
       const partList=partRows.map(part=>{
         const done=purchased.includes(part);
         return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+
@@ -1144,7 +1144,7 @@ async function loadIntakes(){
       :"";
     const partsInfo=r.external_parts
       ?'<div class="task-notes"><strong>Phụ tùng mua ngoài:</strong></div>'+
-        r.external_parts.split(/\\r?\\n/).map(part=>part.trim()).filter(Boolean).map(part=>{
+        r.external_parts.split(/\r?\n/).map(part=>part.trim()).filter(Boolean).map(part=>{
           const purchased=(r.external_parts_purchased||[]).includes(part);
           return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+
             (purchased?'<span class="pill done">Đã mua hàng</span>':'<span class="pill paused">Chờ mua</span>')+
