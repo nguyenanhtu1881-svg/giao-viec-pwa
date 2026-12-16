@@ -114,6 +114,54 @@ begin
 end
 $parts_clerk_visibility$;
 
+-- The warehouse can mark one requested item as purchased without closing
+-- the other items on the same vehicle.
+select public.set_external_part_purchased(
+  '91000000-0000-0000-0000-000000000010','Lọc dầu động cơ',true
+);
+do $parts_clerk_partial_purchase$
+begin
+  if not exists (
+    select 1 from public.get_parts_clerk_external_parts_requests()
+    where vehicle_intake_id='91000000-0000-0000-0000-000000000010'
+      and 'Lọc dầu động cơ' = any(external_parts_purchased)
+      and not ('Dây curoa' = any(external_parts_purchased))
+  ) then
+    raise exception 'Warehouse purchase status was not saved per part.';
+  end if;
+end
+$parts_clerk_partial_purchase$;
+
+select public.set_external_part_purchased(
+  '91000000-0000-0000-0000-000000000010','Dây curoa',true
+);
+do $parts_clerk_all_purchased$
+begin
+  if exists (
+    select 1 from public.get_parts_clerk_external_parts_requests()
+    where vehicle_intake_id='91000000-0000-0000-0000-000000000010'
+  ) then
+    raise exception 'A vehicle with all external parts purchased should leave the warehouse pending list.';
+  end if;
+end
+$parts_clerk_all_purchased$;
+
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
+do $advisor_sees_purchase_status$
+begin
+  if not exists (
+    select 1 from public.vehicle_intakes
+    where id='91000000-0000-0000-0000-000000000010'
+      and 'Lọc dầu động cơ' = any(external_parts_purchased)
+      and 'Dây curoa' = any(external_parts_purchased)
+  ) then
+    raise exception 'The responsible advisor cannot see the purchased-parts status.';
+  end if;
+end
+$advisor_sees_purchase_status$;
+
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000002',true);
+
 -- The parts clerk must not receive direct table access; only the narrow RPC is allowed.
 do $parts_clerk_direct_access$
 declare v_visible integer;
