@@ -357,7 +357,7 @@ jobs:
           $$;
           SQL
 
-      - name: Verify local migration history has exactly the 18 tracked versions
+      - name: Verify local migration history has exactly the 19 tracked versions
         shell: bash
         run: |
           set -euo pipefail
@@ -381,6 +381,7 @@ jobs:
             20261214120000
             20261214130000
             20261215100000
+            20261216100000
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
