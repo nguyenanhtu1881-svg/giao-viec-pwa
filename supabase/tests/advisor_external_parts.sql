@@ -8,13 +8,17 @@ insert into auth.users (
   ('91000000-0000-0000-0000-000000000001','authenticated','authenticated','parts-test-advisor@example.invalid','',now(),'{}','{}'),
   ('91000000-0000-0000-0000-000000000002','authenticated','authenticated','parts-test-clerk@example.invalid','',now(),'{}','{}'),
   ('91000000-0000-0000-0000-000000000003','authenticated','authenticated','parts-test-outsider@example.invalid','',now(),'{}','{}'),
-  ('91000000-0000-0000-0000-000000000004','authenticated','authenticated','parts-test-second-advisor@example.invalid','',now(),'{}','{}');
+  ('91000000-0000-0000-0000-000000000004','authenticated','authenticated','parts-test-second-advisor@example.invalid','',now(),'{}','{}'),
+  ('91000000-0000-0000-0000-000000000005','authenticated','authenticated','parts-test-disabled-clerk@example.invalid','',now(),'{}','{}'),
+  ('91000000-0000-0000-0000-000000000006','authenticated','authenticated','parts-test-disabled-advisor@example.invalid','',now(),'{}','{}');
 
 insert into public.profiles (id,full_name,email,role,active,work_role) values
   ('91000000-0000-0000-0000-000000000001','Parts Test Advisor','parts-test-advisor@example.invalid','employee',true,'intake'),
   ('91000000-0000-0000-0000-000000000002','Parts Test Clerk','parts-test-clerk@example.invalid','employee',true,'parts_clerk'),
   ('91000000-0000-0000-0000-000000000003','Parts Test Outsider','parts-test-outsider@example.invalid','employee',true,'unassigned'),
-  ('91000000-0000-0000-0000-000000000004','Parts Test Second Advisor','parts-test-second-advisor@example.invalid','employee',true,'intake')
+  ('91000000-0000-0000-0000-000000000004','Parts Test Second Advisor','parts-test-second-advisor@example.invalid','employee',true,'intake'),
+  ('91000000-0000-0000-0000-000000000005','Disabled Parts Clerk','parts-test-disabled-clerk@example.invalid','employee',false,'parts_clerk'),
+  ('91000000-0000-0000-0000-000000000006','Disabled Advisor','parts-test-disabled-advisor@example.invalid','employee',false,'intake')
 on conflict (id) do update set
   full_name=excluded.full_name,email=excluded.email,role=excluded.role,
   active=excluded.active,work_role=excluded.work_role;
@@ -220,6 +224,42 @@ begin
   end if;
 end
 $parts_clerk_direct_access$;
+
+-- Disabled warehouse and advisor accounts must be rejected even when
+-- an old authenticated JWT is still presented to the RPC.
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000005',true);
+do $disabled_parts_clerk$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.set_external_part_purchased(
+      '91000000-0000-0000-0000-000000000010','Dây curoa',false
+    );
+  exception when others then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'A disabled parts clerk unexpectedly changed purchase status.';
+  end if;
+end
+$disabled_parts_clerk$;
+
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000006',true);
+do $disabled_advisor$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.update_vehicle_intake_advisor_details(
+      '91000000-0000-0000-0000-000000000010',false,null,''
+    );
+  exception when others then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'A disabled advisor unexpectedly changed vehicle details.';
+  end if;
+end
+$disabled_advisor$;
 
 -- An ordinary employee cannot read parts requests.
 select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000003',true);
