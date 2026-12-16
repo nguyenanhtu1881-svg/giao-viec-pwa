@@ -1014,8 +1014,8 @@ async function loadPartsRequests(){
         const done=purchased.includes(part);
         return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+
           (done
-            ? '<span class="pill done">Đã mua hàng</span><button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="false">Hoàn tác</button>'
-            : '<button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="true">Đã mua hàng</button>')+
+            ? '<span class="pill done">Đã mua hàng</span><button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-purchased="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="false">Hoàn tác</button>'
+            : '<button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-purchased="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="true">Đã mua hàng</button>')+
           '</div>';
       }).join("");
       return '<article class="task-card parts-request-card">'+
