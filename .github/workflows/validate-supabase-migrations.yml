@@ -278,6 +278,7 @@ jobs:
             "supabase/migrations/20261214120000_advisor_urgent_delivery_and_external_parts.sql"
             "supabase/migrations/20261214130000_prevent_unassigning_active_technicians.sql"
             "supabase/migrations/20261216100000_external_part_purchase_status.sql"
+            "supabase/migrations/20261216110000_enforce_active_staff_intake_access.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
@@ -305,7 +306,7 @@ jobs:
           trap - EXIT
           # The two Phase 1 migrations are older than the baseline migration,
           # while the final guard and advisor metadata are deliberately deferred
-          # until after the Production-baseline comparison. Apply all six deferred migrations here.
+          # until after the Production-baseline comparison. Apply all eight deferred migrations here.
           supabase migration up --local --include-all
 
       - name: Verify vehicle intake progress, permissions, and retention behavior
@@ -335,6 +336,13 @@ jobs:
           set -euo pipefail
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
           docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/advisor_external_parts.sql
+
+      - name: Verify deactivated staff cannot read intake data
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
+          docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/active_staff_intake_access.sql
 
       - name: Verify concurrent starts cannot run two vehicles for one technician
         shell: bash
