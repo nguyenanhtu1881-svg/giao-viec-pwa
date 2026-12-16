@@ -51,7 +51,9 @@ begin
 end;
 $function$;
 
-create or replace function public.get_parts_clerk_external_parts_requests()
+drop function if exists public.get_parts_clerk_external_parts_requests();
+
+create function public.get_parts_clerk_external_parts_requests()
 returns table (
   vehicle_intake_id uuid,
   plate_number text,
