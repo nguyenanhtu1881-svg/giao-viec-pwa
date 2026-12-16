@@ -148,6 +148,7 @@ $parts_clerk_all_purchased$;
 
 -- Editing the request must preserve purchase status for unchanged parts,
 -- while dropping status for removed parts.
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
 select public.update_vehicle_intake_advisor_details(
   '91000000-0000-0000-0000-000000000010',
   true,
