@@ -527,7 +527,56 @@ begin
     raise exception 'Warehouse queue did not expose the expected minimal purchase record.';
   end if;
 end
-$$;
+$;
+
+-- Warehouse can mark a specific part purchased; the queue returns the updated state.
+select public.set_outside_part_purchased(
+  '10000000-0000-0000-0000-000000000001',
+  'Dây curoa',
+  true
+);
+do $
+begin
+  if not exists (
+    select 1 from public.vehicle_intakes
+    where id = '10000000-0000-0000-0000-000000000001'
+      and outside_parts_purchased = array['Dây curoa']::text[]
+  ) then
+    raise exception 'Warehouse purchased status was not saved for the selected part.';
+  end if;
+  if not exists (
+    select 1 from public.get_outside_parts_purchase_queue() q
+    where q.vehicle_intake_id = '10000000-0000-0000-0000-000000000001'
+      and q.outside_parts_purchased = array['Dây curoa']::text[]
+  ) then
+    raise exception 'Warehouse queue did not return the purchased status.';
+  end if;
+end
+$;
+
+-- The assigned advisor can see the purchased status, and changing the parts list
+-- automatically removes status for parts that are no longer required.
+reset role;
+set local role service_role;
+update public.profiles set work_role = 'intake'
+where id = '00000000-0000-0000-0000-000000000004';
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',true);
+update public.vehicle_intakes
+set outside_parts = array['Lọc nhiên liệu']::text[]
+where id = '10000000-0000-0000-0000-000000000001';
+do $
+begin
+  if not exists (
+    select 1 from public.vehicle_intakes
+    where id = '10000000-0000-0000-0000-000000000001'
+      and outside_parts_purchased = '{}'::text[]
+  ) then
+    raise exception 'Removing a requested part did not clear its stale purchased status.';
+  end if;
+end
+$;
 
 reset role;
 rollback;
