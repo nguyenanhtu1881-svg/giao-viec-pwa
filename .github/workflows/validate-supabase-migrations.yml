@@ -96,6 +96,26 @@ jobs:
           path.write_text("\n".join(lines) + "\n")
           PY
           rm -f supabase/config.jsonc.bak supabase/config.json.bak
+          # Avoid collisions with runner-level PostgreSQL services on the CLI default port.
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("supabase/config.toml")
+          lines = path.read_text().splitlines()
+          try:
+              start = lines.index("[db]")
+          except ValueError:
+              raise SystemExit("Missing [db] section in Supabase config")
+          end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("[")), len(lines))
+          section = lines[start + 1:end]
+          port = next((i for i, line in enumerate(section) if line.strip().startswith("port =")), None)
+          if port is None:
+              section.append("port = 54332")
+          else:
+              section[port] = "port = 54332"
+          lines[start + 1:end] = section
+          path.write_text("\\n".join(lines) + "\\n")
+          PY
 
       - name: Start isolated local Postgres without applying migrations
         run: supabase db start
