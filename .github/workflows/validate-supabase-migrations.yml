@@ -281,6 +281,7 @@ jobs:
             "supabase/migrations/20261216110000_enforce_active_staff_intake_access.sql"
             "supabase/migrations/20261216120000_enforce_active_advisor_intake_mutations.sql"
             "supabase/migrations/20261216130000_index_technician_event_history.sql"
+            "supabase/migrations/20261216140000_serialize_technician_reassignment.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
@@ -368,7 +369,7 @@ jobs:
           $$;
           SQL
 
-      - name: Verify local migration history has exactly the 22 tracked versions
+      - name: Verify local migration history has exactly the 23 tracked versions
         shell: bash
         run: |
           set -euo pipefail
@@ -396,6 +397,7 @@ jobs:
             20261216110000
             20261216120000
             20261216130000
+            20261216140000
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
