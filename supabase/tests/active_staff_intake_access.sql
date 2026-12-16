@@ -94,11 +94,20 @@ begin
     null;
   end;
 
-  delete from storage.objects
-  where bucket_id='vehicle-intakes'
-    and name='91000000-0000-0000-0000-000000000003/existing.jpg';
-  if found then
-    raise exception 'Disabled advisor unexpectedly deleted an existing image.';
+  -- Storage protects storage.objects from direct SQL DELETE before the
+  -- Storage API can be exercised. Verify the effective DELETE policy itself
+  -- retains the active-role predicate instead of issuing a raw table DELETE.
+  if not exists (
+    select 1
+    from pg_policies
+    where schemaname = 'storage'
+      and tablename = 'objects'
+      and policyname = 'intake users delete own intake images'
+      and cmd = 'DELETE'
+      and qual ilike '%active = true%'
+      and qual ilike '%work_role = ''intake''%'
+  ) then
+    raise exception 'Storage DELETE policy must require an active intake advisor.';
   end if;
 end
 $disabled_advisor$;
