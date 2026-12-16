@@ -101,7 +101,9 @@ begin
 end;
 $function$;
 
-create or replace function public.get_outside_parts_purchase_queue()
+drop function if exists public.get_outside_parts_purchase_queue();
+
+create function public.get_outside_parts_purchase_queue()
 returns table (
   vehicle_intake_id uuid,
   plate_number text,
