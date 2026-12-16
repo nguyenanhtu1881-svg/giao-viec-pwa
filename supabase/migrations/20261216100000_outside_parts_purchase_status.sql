@@ -21,9 +21,12 @@ set search_path = ''
 as $function$
 begin
   if new.outside_parts is distinct from old.outside_parts then
-    new.outside_parts_purchased :=
-      coalesce(new.outside_parts_purchased, '{}'::text[])
-      & new.outside_parts;
+    new.outside_parts_purchased := array(
+      select x
+      from unnest(coalesce(new.outside_parts_purchased, '{}'::text[])) as u(x)
+      where x = any(new.outside_parts)
+      order by x
+    );
   end if;
   return new;
 end;
