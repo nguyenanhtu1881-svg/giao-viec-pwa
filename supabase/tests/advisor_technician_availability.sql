@@ -205,7 +205,8 @@ begin
   if v_availability <> 'busy' then
     raise exception 'Resuming a paused vehicle must mark the technician busy.';
   end if;
-  perform pg_sleep(1.2);
+  -- The API exposes whole seconds; wait long enough to cross an integer boundary.
+  perform pg_sleep(2.2);
   select active_elapsed_seconds into v_after
   from public.get_advisor_technician_status()
   where technician_id='90000000-0000-0000-0000-000000000003';
