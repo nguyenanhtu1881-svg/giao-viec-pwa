@@ -190,6 +190,57 @@ begin
 end
 $advisor_paused_timer$;
 
+-- Resuming must continue the same accumulated active-work timer.
+select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000003',true);
+select public.update_vehicle_intake_technician_status(
+  '90000000-0000-0000-0000-000000000010','in_progress',null
+);
+select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000002',true);
+do $advisor_resumed_timer$
+declare v_availability text; v_before bigint; v_after bigint;
+begin
+  select availability,active_elapsed_seconds into v_availability,v_before
+  from public.get_advisor_technician_status()
+  where technician_id='90000000-0000-0000-0000-000000000003';
+  if v_availability <> 'busy' then
+    raise exception 'Resuming a paused vehicle must mark the technician busy.';
+  end if;
+  perform pg_sleep(1.2);
+  select active_elapsed_seconds into v_after
+  from public.get_advisor_technician_status()
+  where technician_id='90000000-0000-0000-0000-000000000003';
+  if v_after <= v_before then
+    raise exception 'Elapsed active time did not continue after the technician resumed work.';
+  end if;
+end
+$advisor_resumed_timer$;
+
+-- Completing the resumed vehicle must stop the timer while another vehicle
+-- remains paused and assigned to the same technician.
+select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000003',true);
+select public.update_vehicle_intake_technician_status(
+  '90000000-0000-0000-0000-000000000010','completed',null
+);
+select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000002',true);
+do $advisor_completed_timer$
+declare v_availability text; v_before bigint; v_after bigint;
+begin
+  select availability,active_elapsed_seconds into v_availability,v_before
+  from public.get_advisor_technician_status()
+  where technician_id='90000000-0000-0000-0000-000000000003';
+  if v_availability <> 'paused' then
+    raise exception 'A technician with only paused assignments must remain paused after completing another vehicle.';
+  end if;
+  perform pg_sleep(1.2);
+  select active_elapsed_seconds into v_after
+  from public.get_advisor_technician_status()
+  where technician_id='90000000-0000-0000-0000-000000000003';
+  if v_after <> v_before then
+    raise exception 'Elapsed active time continued increasing after the active vehicle was completed.';
+  end if;
+end
+$advisor_completed_timer$;
+
 -- A non-intake employee must not read the advisor-only roster.
 select set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000004',true);
 do $advisor_access_guard$
