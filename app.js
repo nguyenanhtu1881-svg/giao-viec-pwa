@@ -1007,13 +1007,38 @@ async function loadPartsRequests(){
     if(sequence!==loadPartsRequests.sequence||currentUser?.id!==userId)return;
     if(error)throw error;
     if(!data?.length){host.innerHTML='<div class="empty">Hiện không có xe cần mua phụ tùng ngoài.</div>';return}
-    host.innerHTML=data.map(row=>
-      '<article class="task-card parts-request-card">'+
+    host.innerHTML=data.map(row=>{
+      const purchased=row.external_parts_purchased||[];
+      const partRows=(row.external_parts||"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+      const partList=partRows.map(part=>{
+        const done=purchased.includes(part);
+        return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+
+          (done?'<span class="pill done">Đã mua hàng</span>':
+            '<button class="btn btn-light" type="button" data-part-purchased="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'">Đã mua hàng</button>')+
+          '</div>';
+      }).join("");
+      return '<article class="task-card parts-request-card">'+
         '<div class="task-top"><div class="task-title">'+esc(row.plate_number||"Chưa có biển số")+'</div><span class="pill priority">Mua ngoài</span></div>'+
-        '<div class="task-notes"><strong>Phụ tùng cần mua:</strong><br>'+esc(row.external_parts||"").replace(/\n/g,"<br>")+'</div>'+
+        '<div class="task-notes"><strong>Phụ tùng cần mua:</strong></div>'+partList+
         '<div class="task-meta"><span>CVDV phụ trách: <strong>'+esc(row.advisor_name||"Chưa rõ")+'</strong></span></div>'+
-      '</article>'
-    ).join("");
+      '</article>';
+    }).join("");
+    host.querySelectorAll("[data-part-purchased]").forEach(button=>button.addEventListener("click",async()=>{
+      const vehicleId=button.dataset.partPurchased,partName=button.dataset.partName;
+      button.disabled=true;
+      try{
+        const {error}=await supabaseClient.rpc("set_external_part_purchased",{
+          p_vehicle_intake_id:vehicleId,p_part_name:partName,p_purchased:true
+        });
+        if(error)throw error;
+        toast("Đã cập nhật trạng thái phụ tùng: "+partName);
+        await loadPartsRequests();
+      }catch(error){
+        console.error("External part purchase status update failed",error);
+        toast(error?.message||"Không cập nhật được trạng thái mua hàng. Vui lòng thử lại.");
+        button.disabled=false;
+      }
+    }));
   }catch(error){
     if(sequence!==loadPartsRequests.sequence||currentUser?.id!==userId)return;
     console.error("Parts request load failed",error);
@@ -1034,7 +1059,7 @@ async function loadIntakes(){
   const host=$("intakeHistory");if(!host)return;host.innerHTML='<div class="empty">Đang tải lịch sử...</div>';
   try{
   let q=supabaseClient.from("vehicle_intakes")
-    .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by,closed_at,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,external_parts")
+    .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by,closed_at,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,external_parts,external_parts_purchased")
     .order("received_at",{ascending:false}).limit(100);
   if(profile.role!=="admin"&&profile.work_role==="intake")q=q.eq("received_by",currentUser.id).neq("status","closed");
   const {data,error}=await q;
@@ -1118,7 +1143,13 @@ async function loadIntakes(){
       ?'<div class="task-meta delivery-time"><span>⏱ Dự kiến giao xe: <strong>'+esc(fmtDate(r.expected_delivery_at))+'</strong></span></div>'
       :"";
     const partsInfo=r.external_parts
-      ?'<div class="task-notes"><strong>Phụ tùng cần mua ngoài:</strong>\n'+esc(r.external_parts)+'</div>'
+      ?'<div class="task-notes"><strong>Phụ tùng mua ngoài:</strong></div>'+
+        r.external_parts.split(/\\r?\\n/).map(part=>part.trim()).filter(Boolean).map(part=>{
+          const purchased=(r.external_parts_purchased||[]).includes(part);
+          return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+
+            (purchased?'<span class="pill done">Đã mua hàng</span>':'<span class="pill paused">Chờ mua</span>')+
+            '</div>';
+        }).join("")
       :"";
     const advisorControls=!isAdmin&&r.status!=="closed"
       ?'<div class="advisor-repair-fields">'+
