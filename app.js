@@ -440,7 +440,27 @@ async function loadWarehouseQueue(){
   const {data,error}=await supabaseClient.rpc("get_outside_parts_purchase_queue");
   if(error){host.innerHTML='<div class="empty">Không tải được danh sách mua ngoài. Vui lòng kiểm tra quyền nhân viên kho.</div>';console.error(error);return}
   if(!data?.length){host.innerHTML='<div class="empty">Hiện không có xe cần mua phụ tùng ngoài.</div>';return}
-  host.innerHTML=data.map(row=>'<article class="task-card"><div class="task-top"><strong>'+esc(row.plate_number||"Chưa có biển số")+'</strong><span class="pill doing">CẦN MUA</span></div><div class="task-meta">'+esc(row.vehicle_model||"") + '</div><div class="task-notes"><strong>Phụ tùng:</strong> '+esc((row.outside_parts||[]).join(", ")) + '</div><div class="task-meta">CVDV: '+esc(row.advisor_name||"") + '</div></article>').join("");
+  host.innerHTML=data.map(row=>{
+    const purchased=new Set(row.outside_parts_purchased||[]);
+    const parts=(row.outside_parts||[]).map(part=>{
+      const done=purchased.has(part);
+      return '<div class="task-actions"><span>'+esc(part)+'</span><button class="btn '+(done?'btn-light':'btn-primary')+'" type="button" data-mark-part="'+esc(row.vehicle_intake_id)+'" data-part="'+esc(part)+'" data-purchased="'+(done?'false':'true')+'">'+(done?'Đã mua hàng ✓':'Đánh dấu đã mua')+'</button></div>';
+    }).join("");
+    const complete=(row.outside_parts||[]).length>0&&(row.outside_parts||[]).every(part=>purchased.has(part));
+    return '<article class="task-card"><div class="task-top"><strong>'+esc(row.plate_number||"Chưa có biển số")+'</strong><span class="pill '+(complete?'done':'doing')+'">'+(complete?'ĐÃ ĐỦ PHỤ TÙNG':'CẦN MUA')+'</span></div><div class="task-meta">'+esc(row.vehicle_model||"")+'</div><div class="task-notes"><strong>Phụ tùng:</strong>'+parts+'</div><div class="task-meta">CVDV: '+esc(row.advisor_name||"")+'</div></article>';
+  }).join("");
+  host.querySelectorAll("[data-mark-part]").forEach(btn=>btn.addEventListener("click",async()=>{
+    btn.disabled=true;
+    const {error}=await supabaseClient.rpc("set_outside_part_purchased",{
+      p_vehicle_intake_id:btn.dataset.markPart,
+      p_part_name:btn.dataset.part,
+      p_is_purchased:btn.dataset.purchased==="true"
+    });
+    if(error){toast(error.message||"Không cập nhật được trạng thái mua hàng.");btn.disabled=false;console.error(error);return}
+    toast(btn.dataset.purchased==="true"?"Đã xác nhận mua phụ tùng.":"Đã chuyển phụ tùng về trạng thái cần mua.");
+    await loadWarehouseQueue();
+    if(profile?.role==="admin"||profile?.work_role==="intake")await loadIntakes();
+  }));
 }
 $("refreshWarehouseBtn")?.addEventListener("click",loadWarehouseQueue);
 // Warehouse reads are served by a role-guarded RPC; refresh periodically because row-level realtime intentionally does not expose full vehicle records to warehouse accounts.
@@ -450,7 +470,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&profile?.
 async function loadIntakes(){
   const host=$("intakeHistory");if(!host)return;host.innerHTML='<div class="empty">Đang tải lịch sử...</div>';
   let q=supabaseClient.from("vehicle_intakes")
-    .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by,closed_at,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,outside_parts")
+    .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by,closed_at,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,outside_parts,outside_parts_purchased")
     .order("received_at",{ascending:false}).limit(100);
   if(profile.work_role==="intake")q=q.eq("received_by",currentUser.id);
   const {data,error}=await q;
@@ -538,7 +558,7 @@ async function loadIntakes(){
       (signed[i].data?.signedUrl?'<a href="'+esc(signed[i].data.signedUrl)+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':"")+
       '<div class="task-meta">Tiến độ kỹ thuật viên: '+techLine+'</div>'+
       (isAdmin&&r.admin_close_reason?'<div class="task-notes"><strong>Lý do Admin đóng:</strong> '+esc(r.admin_close_reason)+'</div>':"")+
-      (r.outside_parts?.length?'<div class="task-notes"><strong>Phụ tùng mua ngoài:</strong> '+esc(r.outside_parts.join(", ")) + '</div>':"")+history+advisorDetails+adminControls+'</article>';
+      (r.outside_parts?.length?'<div class="task-notes"><strong>Phụ tùng mua ngoài:</strong> '+r.outside_parts.map(part=>esc(part)+' — '+((r.outside_parts_purchased||[]).includes(part)?'<strong>ĐÃ MUA</strong>':'<span>CHỜ MUA</span>')).join(' · ')+'</div>':"")+history+advisorDetails+adminControls+'</article>';
   }).join("");
 
   host.querySelectorAll("[data-assign-intake]").forEach(btn=>btn.addEventListener("click",async()=>{
