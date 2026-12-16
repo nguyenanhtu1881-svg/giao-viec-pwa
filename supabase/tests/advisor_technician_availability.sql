@@ -2,6 +2,30 @@
 -- and elapsed active-work time. All fixtures are rolled back.
 begin;
 
+-- Reassignment and timer transitions must lock technician profiles before
+-- vehicle rows, preventing an Admin/Start race and avoiding lock-order cycles.
+do $assignment_lock_order$
+declare
+  v_definition text;
+  v_profile_lock_position integer;
+  v_intake_lock_position integer;
+begin
+  select pg_get_functiondef(
+    'public.replace_vehicle_intake_technicians(uuid,uuid[])'::regprocedure
+  ) into v_definition;
+  v_profile_lock_position := strpos(v_definition, 'perform p.id');
+  v_intake_lock_position := strpos(v_definition, 'select i.status, i.cleanup_claimed_at');
+  if v_profile_lock_position = 0 or v_intake_lock_position = 0
+     or v_profile_lock_position > v_intake_lock_position
+     or strpos(
+       substring(v_definition from v_profile_lock_position for v_intake_lock_position - v_profile_lock_position),
+       'for update'
+     ) = 0 then
+    raise exception 'Technician reassignment must lock profiles before locking the vehicle intake.';
+  end if;
+end
+$assignment_lock_order$;
+
 insert into auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data
