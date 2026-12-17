@@ -114,11 +114,27 @@ jobs:
           else:
               section[port] = "port = 54332"
           lines[start + 1:end] = section
-          path.write_text("\\n".join(lines) + "\\n")
+          path.write_text("\n".join(lines) + "\n")
           PY
 
       - name: Start isolated local Postgres without applying migrations
-        run: supabase db start
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The CLI applies migrations during db start despite the config toggle.
+          # Temporarily hide them so the test-only baseline can be bootstrapped first.
+          mv supabase/migrations /tmp/ci-supabase-migrations
+          mkdir -p supabase/migrations
+          restore_migrations() {
+            rmdir supabase/migrations 2>/dev/null || true
+            if [ -d /tmp/ci-supabase-migrations ]; then
+              mv /tmp/ci-supabase-migrations supabase/migrations
+            fi
+          }
+          trap restore_migrations EXIT
+          supabase db start
+          restore_migrations
+          trap - EXIT
 
       - name: Bootstrap test-only core schema
         shell: bash
