@@ -486,7 +486,13 @@ $$;
 reset role;
 set local role service_role;
 update public.vehicle_intakes
-set received_by = '00000000-0000-0000-0000-000000000004'
+set status = 'assigned',
+    closed_at = null,
+    admin_closed_at = null,
+    admin_closed_by = null,
+    cleanup_claimed_at = null,
+    cleanup_claim_token = null,
+    received_by = '00000000-0000-0000-0000-000000000004'
 where id = '10000000-0000-0000-0000-000000000001';
 update public.profiles set work_role = 'intake'
 where id = '00000000-0000-0000-0000-000000000004';
@@ -535,7 +541,7 @@ select public.set_outside_part_purchased(
   'Dây curoa',
   true
 );
-do $
+do $$
 begin
   if not exists (
     select 1 from public.vehicle_intakes
@@ -567,7 +573,7 @@ select public.update_vehicle_intake_outside_parts(
   '10000000-0000-0000-0000-000000000001',
   array['Lọc nhiên liệu']::text[]
 );
-do $
+do $$
 begin
   if not exists (
     select 1 from public.vehicle_intakes
