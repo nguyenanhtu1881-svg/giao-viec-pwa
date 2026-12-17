@@ -527,7 +527,7 @@ begin
     raise exception 'Warehouse queue did not expose the expected minimal purchase record.';
   end if;
 end
-$;
+$$;
 
 -- Warehouse can mark a specific part purchased; the queue returns the updated state.
 select public.set_outside_part_purchased(
@@ -552,7 +552,7 @@ begin
     raise exception 'Warehouse queue did not return the purchased status.';
   end if;
 end
-$;
+$$;
 
 -- The assigned advisor can see the purchased status, and changing the parts list
 -- automatically removes status for parts that are no longer required.
@@ -577,7 +577,7 @@ begin
     raise exception 'Removing a requested part did not clear its stale purchased status.';
   end if;
 end
-$;
+$$;
 
 reset role;
 rollback;
