@@ -380,6 +380,7 @@ async function loadAdvisorSetup(){
   employees=data||[];
   $("stationEmployee").innerHTML='<option value="">Chọn nhân viên</option>'+employees.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.full_name||p.email||"Nhân viên")+' · '+esc(p.work_role||"unassigned")+'</option>').join("");
   $("technicianEmployee").innerHTML='<option value="">Chọn kỹ thuật viên</option>'+employees.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.full_name||p.email||"Nhân viên")+' · '+esc(p.work_role||"unassigned")+'</option>').join("");
+  $("warehouseEmployee").innerHTML='<option value="">Chọn nhân viên kho</option>'+employees.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.full_name||p.email||"Nhân viên")+' · '+esc(p.work_role||"unassigned")+'</option>').join("");
 }
 $("stationForm").addEventListener("submit",async e=>{
   e.preventDefault();
@@ -425,6 +426,13 @@ $("intakeForm").addEventListener("submit",async e=>{
   if(error){await supabaseClient.storage.from("vehicle-intakes").remove([path]);msg("intakeMessage","Không lưu được hồ sơ: "+error.message);return}
   
   $("intakeForm").reset();lastOcrText="";toast("Đã lưu tiếp nhận xe.");msg("intakeMessage","Đã lưu hồ sơ.",false);await loadIntakes();
+});
+$("warehouseForm").addEventListener("submit",async e=>{
+  e.preventDefault();const id=$("warehouseEmployee").value;
+  msg("warehouseMessage","Đang cập nhật vai trò...",false);
+  const {error}=await supabaseClient.from("profiles").update({work_role:"warehouse"}).eq("id",id);
+  if(error){msg("warehouseMessage","Không cập nhật được. Cần tài khoản quản lý chính.");return}
+  msg("warehouseMessage","Đã gán vai trò nhân viên kho.",false);await loadAdvisorSetup();
 });
 $("technicianForm").addEventListener("submit",async e=>{
   e.preventDefault();const id=$("technicianEmployee").value;
