@@ -297,6 +297,22 @@ begin
 end
 $disabled_advisor$;
 
+-- A disabled parts clerk must also lose read access to the queue with an old JWT.
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000005',true);
+do $disabled_parts_clerk_queue$
+declare v_denied boolean := false;
+begin
+  begin
+    perform * from public.get_parts_clerk_external_parts_requests();
+  exception when others then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'A disabled parts clerk unexpectedly read the external-parts queue.';
+  end if;
+end
+$disabled_parts_clerk_queue$;
+
 -- An ordinary employee cannot read parts requests.
 select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000003',true);
 do $outsider_visibility$
