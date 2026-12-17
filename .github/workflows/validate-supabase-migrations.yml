@@ -85,6 +85,8 @@ jobs:
               app.includes('data-part-purchase-toggle') && app.includes('set_external_part_purchased') && app.includes('external_parts_purchased')],
             ["Parts clerk must be able to undo an accidental purchase confirmation",
               app.includes('data-purchased="false"') && app.includes('p_purchased:purchased') && app.includes('Hoàn tác')],
+            ["A warehouse purchase that clears the final pending row must still offer a short undo action",
+              app.includes("function toastWithAction(message,label,action)") && app.includes('toastWithAction("Đã xác nhận mua phụ tùng: "+partName,"Hoàn tác"') && app.includes("await loadPartsRequests();")],
             ["Admin must be able to assign the parts clerk work role",
               app.includes('option("parts_clerk",p.work_role,"Nhân viên kho phụ tùng")')],
           ]) if (!condition) errors.push(label);
