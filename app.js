@@ -28,7 +28,33 @@ function taskStatusForViewer(task){return profile?.role==="admin"?task.status:(c
 function isLate(t){return taskStatusForViewer(t)!=="done" && new Date(t.due_at).getTime()<Date.now()}
 function fmtDate(v){return new Intl.DateTimeFormat("vi-VN",{dateStyle:"short",timeStyle:"short"}).format(new Date(v))}
 function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2800)}
+let toastTimeout=null;
+function toast(msg){
+  const el=$("toast");
+  if(toastTimeout)clearTimeout(toastTimeout);
+  el.textContent=msg;
+  el.classList.add("show");
+  toastTimeout=setTimeout(()=>el.classList.remove("show"),2800);
+}
+function toastWithAction(message,label,action){
+  const el=$("toast");
+  if(toastTimeout)clearTimeout(toastTimeout);
+  el.replaceChildren();
+  const textNode=document.createElement("span");
+  textNode.textContent=message;
+  const button=document.createElement("button");
+  button.type="button";
+  button.className="btn btn-light";
+  button.textContent=label;
+  button.addEventListener("click",async()=>{
+    button.disabled=true;
+    try{await action();}
+    catch(error){console.error("Toast action failed",error);toast(error?.message||"Không thực hiện được thao tác. Vui lòng tải lại.");}
+  },{once:true});
+  el.append(textNode,button);
+  el.classList.add("show");
+  toastTimeout=setTimeout(()=>el.classList.remove("show"),6000);
+}
 function show(el,on=true){$(el).classList.toggle("hidden",!on)}
 function msg(id,text,isError=true){$(id).textContent=text;$(id).style.color=isError?"#d92d3a":"#16845b"}
 
@@ -1033,8 +1059,19 @@ async function loadPartsRequests(){
           p_vehicle_intake_id:vehicleId,p_part_name:partName,p_purchased:purchased
         });
         if(error)throw error;
-        toast(purchased?"Đã xác nhận mua phụ tùng: "+partName:"Đã hoàn tác trạng thái mua: "+partName);
         await loadPartsRequests();
+        if(purchased){
+          toastWithAction("Đã xác nhận mua phụ tùng: "+partName,"Hoàn tác",async()=>{
+            const {error:undoError}=await supabaseClient.rpc("set_external_part_purchased",{
+              p_vehicle_intake_id:vehicleId,p_part_name:partName,p_purchased:false
+            });
+            if(undoError)throw undoError;
+            await loadPartsRequests();
+            toast("Đã hoàn tác trạng thái mua: "+partName);
+          });
+        }else{
+          toast("Đã hoàn tác trạng thái mua: "+partName);
+        }
       }catch(error){
         console.error("External part purchase status update failed",error);
         toast(error?.message||"Không cập nhật được trạng thái mua hàng. Vui lòng thử lại.");
