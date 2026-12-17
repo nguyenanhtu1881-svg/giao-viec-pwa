@@ -329,5 +329,41 @@ begin
 end
 $outsider_visibility$;
 
+
+-- Neither an ordinary employee nor an advisor may mutate warehouse purchase status.
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000003',true);
+do $outsider_purchase_write$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.set_external_part_purchased(
+      '91000000-0000-0000-0000-000000000010','Dây curoa',false
+    );
+  exception when others then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'An ordinary employee unexpectedly changed warehouse purchase status.';
+  end if;
+end
+$outsider_purchase_write$;
+
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
+do $advisor_purchase_write$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.set_external_part_purchased(
+      '91000000-0000-0000-0000-000000000010','Dây curoa',false
+    );
+  exception when others then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'An advisor unexpectedly changed warehouse purchase status directly.';
+  end if;
+end
+$advisor_purchase_write$;
+
 reset role;
 rollback;
