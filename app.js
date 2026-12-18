@@ -97,18 +97,20 @@ $("signupForm").addEventListener("submit", async e => {
   if (!supabaseClient) return;
   const form=$("signupForm"),button=form.querySelector('button[type="submit"]');
   const full_name=$("signupName").value.trim(),email=$("signupEmail").value.trim(),password=$("signupPassword").value;
+  const requested_work_role=$("signupWorkRole").value;
   if(!full_name){msg("signupMessage","Vui lòng nhập họ và tên.");return}
+  if(!["intake","technician","parts_clerk","manager"].includes(requested_work_role)){msg("signupMessage","Vui lòng chọn vị trí công việc.");return}
   button.disabled=true;
   msg("signupMessage","Đang tạo tài khoản...",false);
   try{
-    const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name}}});
+    const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name,requested_work_role}}});
     if(error)throw error;
     if(data.session){
       const {error:signOutError}=await supabaseClient.auth.signOut();
       if(signOutError)console.warn("Could not end the temporary signup session",signOutError);
     }
     form.reset();
-    msg("signupMessage","Đăng ký thành công. Vui lòng chờ quản lý kích hoạt tài khoản.",false);
+    msg("signupMessage","Đăng ký thành công. Vị trí đã chọn sẽ được gửi quản lý duyệt. Bạn có thể đăng nhập sau khi tài khoản và vị trí được kích hoạt.",false);
   }catch(error){
     console.error("Signup failed",error);
     msg("signupMessage","Đăng ký chưa thành công: "+(error?.message||"Lỗi kết nối. Vui lòng thử lại."));
@@ -171,8 +173,9 @@ async function enterApp(user){
   profile=data; ensureClockInterval(); setupTaskAlerts(user.id); setupVehicleIntakeRealtime(user.id); show("authView",false);show("appView",true);show("logoutBtn",true);
   $("welcomeTitle").textContent="Xin chào, "+(profile.full_name||user.email.split("@")[0]);
   $("roleLabel").textContent=profile.work_role==="intake"?"CỐ VẤN DỊCH VỤ":profile.role==="admin"?"QUẢN LÝ":profile.work_role==="technician"?"KỸ THUẬT VIÊN":profile.work_role==="parts_clerk"?"KHO PHỤ TÙNG":"NHÂN VIÊN";
-  show("summary",profile.work_role!=="parts_clerk");
-  show("taskBoardSection",profile.work_role!=="parts_clerk");
+  const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk"].includes(profile.work_role);
+  show("summary",!isRoleSpecificEmployee);
+  show("taskBoardSection",!isRoleSpecificEmployee);
   if($("intakeHistorySection").querySelector("h2"))$("intakeHistorySection").querySelector("h2").textContent=profile.role==="admin"?"Xe đã tiếp nhận":"Xe đang sửa chữa";
   show("createSection",profile.role==="admin");
   show("positionsSection",profile.role==="admin");
@@ -537,7 +540,7 @@ async function loadStaff(){
     if(error)throw error;
   if(!data?.length){host.innerHTML='<div class="empty">Chưa có tài khoản đăng ký.</div>';return}
   const option=(value,current,label)=>'<option value="'+value+'" '+(current===value?'selected':'')+'>'+label+'</option>';
-  host.innerHTML=data.map(p=>'<article class="task-card staff-card"><div class="task-top"><div><div class="task-title">'+esc(p.full_name||"Chưa có tên")+'</div><div class="task-meta">'+esc(p.email||"")+'</div></div><span class="pill '+(p.active?"done":"todo")+'">'+(p.active?"Đang hoạt động":"Chờ kích hoạt")+'</span></div><div class="two-col"><label>Trạng thái<select data-active="'+esc(p.id)+'">'+option("true",String(p.active),"Đang hoạt động")+option("false",String(p.active),"Chờ kích hoạt")+'</select></label><label>Quyền<select data-role="'+esc(p.id)+'">'+option("employee",p.role,"Nhân viên")+option("admin",p.role,"Admin")+'</select></label><label>Vị trí công việc<select data-work-role="'+esc(p.id)+'">'+option("unassigned",p.work_role,"Chưa phân loại")+option("intake",p.work_role,"Cố vấn dịch vụ")+option("technician",p.work_role,"Kỹ thuật viên")+option("manager",p.work_role,"Quản lý")+option("parts_clerk",p.work_role,"Nhân viên kho phụ tùng")+'</select></label><button class="btn btn-light" type="button" data-save-staff="'+esc(p.id)+'">Lưu thay đổi</button></div></article>').join("");
+  host.innerHTML=data.map(p=>'<article class="task-card staff-card"><div class="task-top"><div><div class="task-title">'+esc(p.full_name||"Chưa có tên")+'</div><div class="task-meta">'+esc(p.email||"")+'</div></div><span class="pill '+(p.active?"done":"todo")+'">'+(p.active?"Đang hoạt động":"Chờ kích hoạt")+'</span></div><div class="two-col"><label>Trạng thái<select data-active="'+esc(p.id)+'">'+option("true",String(p.active),"Đang hoạt động")+option("false",String(p.active),"Chờ kích hoạt")+'</select></label><label>Quyền<select data-role="'+esc(p.id)+'">'+option("employee",p.role,"Nhân viên")+option("admin",p.role,"Admin")+'</select></label><label>Vị trí công việc (đã chọn khi đăng ký)<select data-work-role="'+esc(p.id)+'">'+option("unassigned",p.work_role,"Chưa phân loại")+option("intake",p.work_role,"Cố vấn dịch vụ")+option("technician",p.work_role,"Kỹ thuật viên")+option("manager",p.work_role,"Quản lý")+option("parts_clerk",p.work_role,"Nhân viên kho phụ tùng")+'</select></label><button class="btn btn-light" type="button" data-save-staff="'+esc(p.id)+'">Lưu thay đổi</button></div></article>').join("");
   host.querySelectorAll("[data-save-staff]").forEach(button=>button.addEventListener("click",async()=>{
     const id=button.dataset.saveStaff;
     const changes={active:host.querySelector('[data-active="'+id+'"]').value==="true",role:host.querySelector('[data-role="'+id+'"]').value,work_role:host.querySelector('[data-work-role="'+id+'"]').value};
