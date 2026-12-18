@@ -53,7 +53,14 @@ begin
   -- starts from another device.
   perform p.id
   from public.profiles p
-  where p.id in (select unnest(coalesce(p_technician_ids, array[]::uuid[])))
+  where p.id in (
+    select a.technician_id
+    from public.vehicle_intake_technicians a
+    where a.vehicle_intake_id = p_vehicle_intake_id
+      and a.unassigned_at is null
+    union
+    select unnest(coalesce(p_technician_ids, array[]::uuid[]))
+  )
   order by p.id
   for update;
 
