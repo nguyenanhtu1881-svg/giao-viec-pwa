@@ -1119,8 +1119,10 @@ async function loadIntakes(){
   if(!data?.length){host.innerHTML='<div class="empty">Chưa có xe nào được tiếp nhận.</div>';return}
 
   const isAdmin=profile.role==="admin";
+  const isManager=isAdmin||(profile.role==="employee"&&profile.work_role==="manager");
+  const isAdvisor=profile.role==="employee"&&profile.work_role==="intake";
   const [techRes,assignments]=await Promise.all([
-    isAdmin
+    isManager
       ? supabaseClient.from("profiles").select("id,full_name,active").eq("work_role","technician").order("full_name")
       : Promise.resolve({data:[],error:null}),
     supabaseClient.from("vehicle_intake_technicians")
@@ -1142,7 +1144,7 @@ async function loadIntakes(){
   (assignments.data||[]).forEach(a=>(byIntake[a.vehicle_intake_id]??=[]).push(a));
 
   let events={data:[],error:null};
-  if(isAdmin){
+  if(isManager){
     // Fetch every page: one busy vehicle must not crowd older events for the
     // other vehicles out of the REST row limit and hide their recent history.
     const allEvents=[];let offset=0;
