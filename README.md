@@ -21,6 +21,7 @@
 | Vai trò | Quyền chính |
 |---|---|
 | Admin | Giao việc, quản lý nhân sự/vị trí, xem toàn bộ công việc và hồ sơ xe, phân công kỹ thuật viên, đóng hồ sơ ngoại lệ |
+| Quản lý xưởng | Xem hồ sơ xe, phân công/điều động KTV, theo dõi tiến độ và lịch sử; không có quyền quản trị tài khoản hoặc đóng ngoại lệ |
 | Cố vấn dịch vụ | Tiếp nhận xe tại vị trí được gán, theo dõi KTV bận/rảnh, đánh dấu xe gấp, nhập giờ giao dự kiến và phụ tùng cần mua ngoài |
 | Kỹ thuật viên | Xem xe được phân công, bắt đầu/tạm dừng/tiếp tục/hoàn thành phần việc; mỗi lần chỉ có một xe đang chạy |
 | Nhân viên kho phụ tùng | Chỉ xem các xe có yêu cầu mua ngoài, phụ tùng cần mua và CVDV phụ trách |
@@ -53,7 +54,7 @@ PWA, camera và thông báo đẩy cần ngữ cảnh an toàn (HTTPS hoặc loc
 - Branch phát triển hiện tại: `codex/giao-viec-technical-fixes`.
 - Workflow GitHub Actions **Validate Supabase migrations** kiểm tra cú pháp JavaScript/Service Worker/Edge Functions và dựng lại database thử nghiệm để chạy regression tests.
 - Không merge vào `main`, không chạy migration trên Supabase Production và không deploy Edge Functions khi chưa hoàn tất rà soát, sao lưu và có xác nhận phát hành.
-- Bộ migration trên branch có 25 phiên bản: 11 migration lịch sử được khôi phục/đối chiếu với SQL Production và 14 migration bổ sung cho tiến độ xe/nhân viên, thời gian làm việc, giới hạn một xe đang chạy trên mỗi KTV, thông tin xe gấp/phụ tùng mua ngoài và trạng thái mua theo từng phụ tùng, bảo vệ phân công khỏi việc gỡ KTV khi đang làm và tuần tự hóa khóa giữa phân công với thao tác bắt đầu/dừng đồng hồ, giới hạn quyền gọi hàm quản trị is_admin() và thu hồi quyền đọc, tạo hồ sơ và thay đổi ảnh tiếp nhận của tài khoản đã bị khóa. CI dựng lại PostgreSQL cô lập, áp dụng migration và chạy regression tests; không chạy lại 11 migration lịch sử trên Production như một đợt migration mới. Trước phát hành phải đối chiếu migration history thực tế và lập kế hoạch áp dụng riêng các migration bổ sung.
+- Bộ migration trên branch có 26 phiên bản: 11 migration lịch sử được khôi phục/đối chiếu với SQL Production và 15 migration bổ sung cho tiến độ xe/nhân viên, thời gian làm việc, giới hạn một xe đang chạy trên mỗi KTV, thông tin xe gấp/phụ tùng mua ngoài và trạng thái mua theo từng phụ tùng, bảo vệ phân công khỏi việc gỡ KTV khi đang làm và tuần tự hóa khóa giữa phân công với thao tác bắt đầu/dừng đồng hồ, giới hạn quyền gọi hàm quản trị is_admin() và thu hồi quyền đọc, tạo hồ sơ và thay đổi ảnh tiếp nhận của tài khoản đã bị khóa và cấp quyền điều phối giới hạn cho vị trí Quản lý xưởng. CI dựng lại PostgreSQL cô lập, áp dụng migration và chạy regression tests; không chạy lại 11 migration lịch sử trên Production như một đợt migration mới. Trước phát hành phải đối chiếu migration history thực tế và lập kế hoạch áp dụng riêng các migration bổ sung.
 - Việc chạy test trên database cô lập không thay thế kiểm thử tích hợp bằng tài khoản thực tế trên môi trường staging.
 
 ### Checklist UAT trước khi sử dụng
