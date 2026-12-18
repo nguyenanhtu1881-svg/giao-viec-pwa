@@ -176,7 +176,7 @@ async function enterApp(user){
   const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk","manager"].includes(profile.work_role);
   show("summary",!isRoleSpecificEmployee);
   show("taskBoardSection",!isRoleSpecificEmployee);
-  if($("intakeHistorySection").querySelector("h2"))$("intakeHistorySection").querySelector("h2").textContent=profile.role==="admin"?"Xe đã tiếp nhận":"Xe đang sửa chữa";
+  if($("intakeHistorySection").querySelector("h2"))$("intakeHistorySection").querySelector("h2").textContent=profile.role==="admin"?"Xe đã tiếp nhận":profile.work_role==="manager"?"Điều phối xưởng – xe đang sửa chữa":"Xe đang sửa chữa";
   show("createSection",profile.role==="admin");
   show("positionsSection",profile.role==="admin");
   show("staffSection",profile.role==="admin");
