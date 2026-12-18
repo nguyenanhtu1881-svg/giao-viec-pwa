@@ -460,13 +460,14 @@ window.addEventListener("online",refreshCurrentWorkspace);
 
 async function setupVehicleIntakeRealtime(userId){
   if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
-  if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="technician"))return;
+  if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="technician"||profile?.work_role==="parts_clerk"))return;
   let hasSubscribed=false;
   const refreshVehicleViews=()=>{
     if(currentUser?.id!==userId)return;
     if(profile?.role==="admin"||profile?.work_role==="intake")loadIntakes();
     if(profile?.work_role==="intake")loadAdvisorTechnicians();
     if(profile?.work_role==="technician")loadTechVehicles();
+    if(profile?.work_role==="parts_clerk")loadPartsRequests();
   };
   vehicleIntakeChannel=supabaseClient.channel("vehicle-intake-progress-"+userId)
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intakes"},refreshVehicleViews)
