@@ -1,5 +1,26 @@
 -- Regression coverage for the public signup position request.
 -- A requested position is stored for review but never grants activation or Admin.
+-- The isolated database bootstrap does not install Supabase Auth's hosted
+-- on_auth_user_created trigger. Add the same trigger only when absent so this
+-- test exercises the real handle_new_user() function on local Postgres too.
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_trigger t
+    join pg_proc p on p.oid = t.tgfoid
+    where t.tgrelid = 'auth.users'::regclass
+      and not t.tgisinternal
+      and p.pronamespace = 'public'::regnamespace
+      and p.proname = 'handle_new_user'
+  ) then
+    execute 'create trigger test_signup_requested_work_role\n'
+         || 'after insert on auth.users\n'
+         || 'for each row execute function public.handle_new_user()';
+  end if;
+end
+$$;
+
 begin;
 
 insert into auth.users (
