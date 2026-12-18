@@ -96,7 +96,7 @@ jobs:
               app.includes("function toastWithAction(message,label,action)") && app.includes('toastWithAction("Đã xác nhận mua phụ tùng: "+partName,"Hoàn tác"') && app.includes("await loadPartsRequests();")],
             ["Admin must be able to assign the parts clerk work role",
               app.includes('option("parts_clerk",p.work_role,"Nhân viên kho phụ tùng")')],
-            ["Admin dispatch of a working technician must require an explicit confirmation and call the atomic dispatch RPC",
+            ["Admin and manager dispatch of a working technician must require an explicit confirmation and call the atomic dispatch RPC",
               app.includes("KTV đang trong tình trạng làm việc:") && app.includes("Quản lý điều động") && app.includes('rpc("admin_dispatch_vehicle_intake_technicians"') && app.includes("p_confirm_active_dispatch:confirmedActiveDispatch")],
             ["Signup must require the employee to choose one of the supported work positions",
               html.includes('id="signupWorkRole"') && html.includes('value="intake"') && html.includes('value="technician"') && html.includes('value="parts_clerk"') && html.includes('value="manager"')],
@@ -105,7 +105,7 @@ jobs:
             ["Signup migration must store only allowed requested roles and keep new profiles inactive",
               migration.includes("new.raw_user_meta_data->>'requested_work_role'") && migration.includes("v_requested_work_role not in ('intake','technician','parts_clerk','manager')") && migration.includes("'employee'") && migration.includes("false")],
             ["Role-specific employee workspaces must hide the generic task board and summary",
-              app.includes('const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk"].includes(profile.work_role)') && app.includes('show("summary",!isRoleSpecificEmployee)') && app.includes('show("taskBoardSection",!isRoleSpecificEmployee)')],
+              app.includes('const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk","manager"].includes(profile.work_role)') && app.includes('show("summary",!isRoleSpecificEmployee)') && app.includes('show("taskBoardSection",!isRoleSpecificEmployee)')],
           ]) if (!condition) errors.push(label);
           if (errors.length) {
             console.error(errors.join("\\n"));
