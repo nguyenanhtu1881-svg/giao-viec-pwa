@@ -401,8 +401,16 @@ async function setupTaskAlerts(userId){
       button.onclick=async()=>{
         button.disabled=true;
         try{
+          if(Notification.permission==="denied"){
+            button.textContent="Thông báo đang bị chặn";
+            toast("Trình duyệt đang chặn thông báo của ứng dụng. Hãy mở cài đặt quyền của trang web, chọn Thông báo > Cho phép, rồi bấm nút này lại.");
+            return;
+          }
           const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
-          if(permission!=="granted"){toast("Cho phép thông báo trên trình duyệt để bật thông báo nền.");return}
+          if(permission!=="granted"){
+            toast("Bạn chưa cấp quyền thông báo. Chọn Cho phép trên trình duyệt để nhận thông báo giao việc.");
+            return;
+          }
           const {data,error}=await supabaseClient.functions.invoke("push-notifications",{body:{action:"public-key"}});
           if(error||!data?.publicKey)throw error||new Error("Không lấy được khóa thông báo.");
           const current=await registration.pushManager.getSubscription();
