@@ -85,7 +85,7 @@ if ! grep -q 'Không thể gỡ kỹ thuật viên đang làm xe' "$REMOVE_LOG";
   exit 1
 fi
 
-RESULT="$(docker exec "$DB_CONTAINER" psql -X -A -t -v ON_ERROR_STOP=1 -U postgres -d postgres <<'SQL'
+RESULT="$(docker exec -i "$DB_CONTAINER" psql -X -A -t -v ON_ERROR_STOP=1 -U postgres -d postgres <<'SQL'
 select
   (select count(*) from public.vehicle_intake_technicians
    where vehicle_intake_id='81000000-0000-0000-0000-000000000010'
@@ -106,5 +106,4 @@ if [ "$RESULT" != "1:1" ]; then
   exit 1
 fi
 
-rm -f /tmp/reassign-race-verification.txt
 echo "Concurrent reassignment guard passed: active technician remains assigned and timer history is intact."
