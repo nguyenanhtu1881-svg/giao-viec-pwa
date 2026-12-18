@@ -5,6 +5,13 @@
 
 begin;
 
+-- Manager actions are recorded with their own actor role in the audit trail.
+alter table public.vehicle_intake_technician_events
+  drop constraint if exists vehicle_intake_technician_events_actor_role_check;
+alter table public.vehicle_intake_technician_events
+  add constraint vehicle_intake_technician_events_actor_role_check
+  check (actor_role in ('admin','manager','technician','system'));
+
 create or replace function public.is_active_workshop_manager()
 returns boolean
 language sql
