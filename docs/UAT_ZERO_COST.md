@@ -34,6 +34,8 @@ Dùng tên/biển số giả, ví dụ 50H-00123, không nhập thông tin khác
 - [ ] Với tài khoản chọn Quản lý nhưng chưa được cấp quyền Admin, danh sách duyệt hiển thị nhắc nhở phân biệt vị trí công việc và quyền điều hành hệ thống.
 - [ ] Sau khi được duyệt, đăng nhập từng tài khoản và xác nhận chỉ màn hình đúng vị trí được hiển thị; không thấy các khu vực của bộ phận khác.
 - [ ] Admin kích hoạt và gán đúng vai trò: tài khoản chỉ thấy màn hình tương ứng.
+- [ ] Tài khoản vị trí Quản lý đã được duyệt chỉ thấy màn hình điều phối xưởng; xem được xe, KTV và lịch sử nhưng không thấy quản trị nhân sự/cấu hình hoặc nút đóng ngoại lệ.
+- [ ] Quản lý phân công KTV; khi điều động KTV đang làm xe khác, hệ thống yêu cầu xác nhận, tự tạm dừng xe cũ và ghi đúng lý do “Quản lý điều động”; Admin vẫn giữ quyền quản trị riêng.
 - [ ] Khóa một tài khoản đang đăng nhập: thao tác tiếp theo bị từ chối; đăng nhập lại không thành công.
 - [ ] Tài khoản kho không xem được màn hình CVDV/KTV và không truy cập trực tiếp dữ liệu tiếp nhận.
 
@@ -91,7 +93,7 @@ Với mỗi lỗi, ghi: mã kịch bản; vai trò đang đăng nhập; thiết 
 ## 5. Điều kiện đề nghị phát hành
 1. Tất cả kịch bản quan trọng về phân quyền, đồng hồ KTV, phụ tùng và lưu trữ đều đạt.
 2. Không còn lỗi nghiêm trọng hoặc lỗi có nguy cơ sai dữ liệu.
-3. Đã đối chiếu 11 migration lịch sử với migration history thực tế; có kế hoạch áp dụng riêng 14 migration mới.
+3. Đã đối chiếu 11 migration lịch sử với migration history thực tế; có kế hoạch áp dụng riêng 15 migration mới.
 4. Đã sao lưu, chuẩn bị phương án rollback và xác nhận cấu hình Edge Functions/Storage/Realtime.
 5. Chủ dự án phê duyệt rõ việc triển khai Production.
 
