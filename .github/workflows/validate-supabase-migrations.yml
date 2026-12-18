@@ -355,6 +355,10 @@ jobs:
         shell: bash
         run: bash .github/testdata/verify-concurrent-technician-timer.sh
 
+      - name: Verify concurrent reassignment cannot orphan an active technician timer
+        shell: bash
+        run: bash .github/testdata/verify-concurrent-technician-reassignment.sh
+
       - name: Verify anonymous RPC access is disabled for admin helper
         shell: bash
         run: |
