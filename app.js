@@ -173,7 +173,7 @@ async function enterApp(user){
   profile=data; ensureClockInterval(); setupTaskAlerts(user.id); setupVehicleIntakeRealtime(user.id); show("authView",false);show("appView",true);show("logoutBtn",true);
   $("welcomeTitle").textContent="Xin chào, "+(profile.full_name||user.email.split("@")[0]);
   $("roleLabel").textContent=profile.role==="admin"||profile.work_role==="manager"?"QUẢN LÝ":profile.work_role==="intake"?"CỐ VẤN DỊCH VỤ":profile.work_role==="technician"?"KỸ THUẬT VIÊN":profile.work_role==="parts_clerk"?"KHO PHỤ TÙNG":"NHÂN VIÊN";
-  const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk"].includes(profile.work_role);
+  const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk","manager"].includes(profile.work_role);
   show("summary",!isRoleSpecificEmployee);
   show("taskBoardSection",!isRoleSpecificEmployee);
   if($("intakeHistorySection").querySelector("h2"))$("intakeHistorySection").querySelector("h2").textContent=profile.role==="admin"?"Xe đã tiếp nhận":"Xe đang sửa chữa";
@@ -182,7 +182,7 @@ async function enterApp(user){
   show("staffSection",profile.role==="admin");
   show("technicianSection",profile.work_role==="technician");
   show("advisorSetupSection",profile.role==="admin");
-  show("intakeHistorySection",profile.role==="admin"||profile.work_role==="intake");
+  show("intakeHistorySection",profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager");
   show("advisorSection",profile.work_role==="intake");
   show("advisorTechniciansSection",profile.work_role==="intake");
   show("partsClerkSection",profile.work_role==="parts_clerk");
@@ -194,7 +194,7 @@ async function enterApp(user){
     partsRequestRefreshInterval=setInterval(loadPartsRequests,30000);
   }
   if(profile.work_role==="intake"){await loadAdvisorTechnicians();const {data:station}=await supabaseClient.from("intake_station_users").select("station_no").eq("profile_id",user.id).maybeSingle();stationNo=station?.station_no||null; $("stationBadge").textContent=stationNo?`VỊ TRÍ ${stationNo}`:"Chưa được gán vị trí"; $("intakeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);}
-  if(profile.role==="admin"||profile.work_role==="intake") await loadIntakes();
+  if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager") await loadIntakes();
   $("listHeading").textContent=profile.role==="admin"?"Tất cả công việc":"Công việc của tôi";
   if(profile.role==="admin")await loadEmployees();
   if(!isRoleSpecificEmployee)await loadTasks();
@@ -1112,7 +1112,7 @@ async function loadIntakes(){
   let q=supabaseClient.from("vehicle_intakes")
     .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by,closed_at,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,external_parts,external_parts_purchased")
     .order("received_at",{ascending:false}).limit(100);
-  if(profile.role!=="admin"&&profile.work_role==="intake")q=q.eq("received_by",currentUser.id).neq("status","closed");
+  if(profile.role==="employee"&&profile.work_role==="intake")q=q.eq("received_by",currentUser.id).neq("status","closed");
   const {data,error}=await q;
   if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
   if(error){host.innerHTML='<div class="empty">Không tải được lịch sử tiếp nhận.</div>';console.error(error);return}
