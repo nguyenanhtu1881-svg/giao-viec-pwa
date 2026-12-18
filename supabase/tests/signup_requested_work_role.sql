@@ -14,9 +14,7 @@ begin
       and p.pronamespace = 'public'::regnamespace
       and p.proname = 'handle_new_user'
   ) then
-    execute 'create trigger test_signup_requested_work_role\n'
-         || 'after insert on auth.users\n'
-         || 'for each row execute function public.handle_new_user()';
+    execute 'create trigger test_signup_requested_work_role after insert on auth.users for each row execute function public.handle_new_user()';
   end if;
 end
 $$;
