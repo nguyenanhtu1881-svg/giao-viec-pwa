@@ -1219,43 +1219,43 @@ async function loadIntakes(){
   }).join("");
 
   host.querySelectorAll("[data-assign-intake]").forEach(btn=>btn.addEventListener("click",async()=>{
-    const id=btn.dataset.assignIntake;
-    const picker=host.querySelector('[data-tech-choice="'+id+'"]');
-    const selected=[...(picker?.selectedOptions||[])].map(o=>o.value);
-    const current=(byIntake[id]||[]);
-    const newlyAssignedIds=selected.filter(technicianId=>!current.some(a=>a.technician_id===technicianId));
-    const removed=current.filter(a=>!selected.includes(a.technician_id));
-    let confirmedActiveDispatch=false;
-    if(selected.length){
-      const {data:activeRows,error:activeError}=await supabaseClient.from("vehicle_intake_technicians")
-        .select("vehicle_intake_id,technician_id,profile:profiles!vehicle_intake_technicians_technician_id_fkey(full_name)")
-        .in("technician_id",selected)
-        .neq("vehicle_intake_id",id)
-        .eq("status","in_progress")
-        .is("unassigned_at",null);
-      if(activeError)throw activeError;
-      if(activeRows?.length){
-        const oldVehicleIds=[...new Set(activeRows.map(row=>row.vehicle_intake_id))];
-        const {data:oldVehicles,error:vehicleError}=await supabaseClient.from("vehicle_intakes")
-          .select("id,plate_number").in("id",oldVehicleIds);
-        if(vehicleError)throw vehicleError;
-        const plateById=Object.fromEntries((oldVehicles||[]).map(vehicle=>[vehicle.id,vehicle.plate_number||"xe chưa có biển số"]));
-        const dispatchLines=activeRows.map(row=>(row.profile?.full_name||"Kỹ thuật viên")+" đang làm xe "+(plateById[row.vehicle_intake_id]||"khác"));
-        const warning="KTV đang trong tình trạng làm việc:\n"+dispatchLines.join("\n")+
-          "\n\nNếu tiếp tục, hệ thống sẽ tự tạm dừng xe hiện tại, chốt thời gian làm đến thời điểm điều động và ghi lý do “Quản lý điều động”. KTV sẽ nhận xe mới ở trạng thái chờ bắt đầu. Bạn có muốn tiếp tục không?";
-        if(!window.confirm(warning))return;
-        confirmedActiveDispatch=true;
-      }
-    }
-    if(removed.length){
-      const names=removed.map(a=>a.profile?.full_name||"Kỹ thuật viên").join(", ");
-      const warning=selected.length
-        ? "Các kỹ thuật viên bị gỡ sẽ không thể tiếp tục cập nhật hồ sơ này. Nếu phân công lại sau đó, tiến độ hiện tại của họ sẽ được đặt lại; lịch sử sự kiện vẫn được giữ."
-        : "Bạn đang gỡ toàn bộ kỹ thuật viên khỏi hồ sơ. Hồ sơ sẽ không tự hoàn thành và không đủ điều kiện dọn dữ liệu cho đến khi có phân công hoàn tất.";
-      if(!window.confirm("Xác nhận gỡ "+removed.length+" kỹ thuật viên: "+names+"?\n\n"+warning))return;
-    }
     btn.disabled=true;
     try{
+      const id=btn.dataset.assignIntake;
+      const picker=host.querySelector('[data-tech-choice="'+id+'"]');
+      const selected=[...(picker?.selectedOptions||[])].map(o=>o.value);
+      const current=(byIntake[id]||[]);
+      const newlyAssignedIds=selected.filter(technicianId=>!current.some(a=>a.technician_id===technicianId));
+      const removed=current.filter(a=>!selected.includes(a.technician_id));
+      let confirmedActiveDispatch=false;
+      if(selected.length){
+        const {data:activeRows,error:activeError}=await supabaseClient.from("vehicle_intake_technicians")
+          .select("vehicle_intake_id,technician_id,profile:profiles!vehicle_intake_technicians_technician_id_fkey(full_name)")
+          .in("technician_id",selected)
+          .neq("vehicle_intake_id",id)
+          .eq("status","in_progress")
+          .is("unassigned_at",null);
+        if(activeError)throw activeError;
+        if(activeRows?.length){
+          const oldVehicleIds=[...new Set(activeRows.map(row=>row.vehicle_intake_id))];
+          const {data:oldVehicles,error:vehicleError}=await supabaseClient.from("vehicle_intakes")
+            .select("id,plate_number").in("id",oldVehicleIds);
+          if(vehicleError)throw vehicleError;
+          const plateById=Object.fromEntries((oldVehicles||[]).map(vehicle=>[vehicle.id,vehicle.plate_number||"xe chưa có biển số"]));
+          const dispatchLines=activeRows.map(row=>(row.profile?.full_name||"Kỹ thuật viên")+" đang làm xe "+(plateById[row.vehicle_intake_id]||"khác"));
+          const warning="KTV đang trong tình trạng làm việc:\n"+dispatchLines.join("\n")+
+            "\n\nNếu tiếp tục, hệ thống sẽ tự tạm dừng xe hiện tại, chốt thời gian làm đến thời điểm điều động và ghi lý do “Quản lý điều động”. KTV sẽ nhận xe mới ở trạng thái chờ bắt đầu. Bạn có muốn tiếp tục không?";
+          if(!window.confirm(warning))return;
+          confirmedActiveDispatch=true;
+        }
+      }
+      if(removed.length){
+        const names=removed.map(a=>a.profile?.full_name||"Kỹ thuật viên").join(", ");
+        const warning=selected.length
+          ? "Các kỹ thuật viên bị gỡ sẽ không thể tiếp tục cập nhật hồ sơ này. Nếu phân công lại sau đó, tiến độ hiện tại của họ sẽ được đặt lại; lịch sử sự kiện vẫn được giữ."
+          : "Bạn đang gỡ toàn bộ kỹ thuật viên khỏi hồ sơ. Hồ sơ sẽ không tự hoàn thành và không đủ điều kiện dọn dữ liệu cho đến khi có phân công hoàn tất.";
+        if(!window.confirm("Xác nhận gỡ "+removed.length+" kỹ thuật viên: "+names+"?\n\n"+warning))return;
+      }
       const {error}=await supabaseClient.rpc("admin_dispatch_vehicle_intake_technicians",{
         p_vehicle_intake_id:id,
         p_technician_ids:selected,
