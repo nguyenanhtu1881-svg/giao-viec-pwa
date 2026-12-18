@@ -65,6 +65,8 @@ jobs:
           for (const [label, condition] of [
             ["CVDV must save urgent flag, promised delivery time, and external parts through the scoped RPC",
               app.includes('rpc("update_vehicle_intake_advisor_details"') && app.includes("data-advisor-urgent") && app.includes("data-advisor-delivery") && app.includes("data-advisor-parts")],
+            ["Blocked browser notification permission must explain how to re-enable site notifications",
+              app.includes('Notification.permission==="denied"') && app.includes("Thông báo > Cho phép") && app.includes("Notification.requestPermission()")],
             ["Returning to the app must refresh CVDV technician availability",
               app.includes('if(profile.work_role==="intake")loadAdvisorTechnicians();') && app.includes('document.addEventListener("visibilitychange"')],
             ["Realtime reconnect must refresh authoritative vehicle and technician views",
