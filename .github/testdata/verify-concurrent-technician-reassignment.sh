@@ -63,11 +63,11 @@ START_PID=$!
 
 # Session B dispatches the technician while the Start transaction is in flight.
 sleep 0.25
-if docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres >"$REMOVE_LOG" 2>&1 <<'SQL'
+if ! docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres >"$REMOVE_LOG" 2>&1 <<'SQL'
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','81000000-0000-0000-0000-000000000001',true);
-select public.replace_vehicle_intake_technicians(
+select public.admin_dispatch_vehicle_intake_technicians(
   '81000000-0000-0000-0000-000000000011',
   array['81000000-0000-0000-0000-000000000002'::uuid],
   true
