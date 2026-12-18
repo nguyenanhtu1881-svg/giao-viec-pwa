@@ -1132,7 +1132,7 @@ async function loadIntakes(){
 
   // Never render an empty technician picker when its source query failed:
   // saving that empty picker could unintentionally remove every assignment.
-  if(assignments.error || (isAdmin && techRes.error)){
+  if(assignments.error || (isManager && techRes.error)){
     host.innerHTML='<div class="empty">Không tải được danh sách kỹ thuật viên hoặc phân công hiện tại. Để tránh ghi đè nhầm, chức năng phân công đang tạm khóa. Vui lòng tải lại.</div>';
     console.error("Intake assignment data unavailable",assignments.error||techRes.error);
     return;
@@ -1202,7 +1202,7 @@ async function loadIntakes(){
             '</div>';
         }).join("")
       :"";
-    const advisorControls=!isAdmin&&r.status!=="closed"
+    const advisorControls=isAdvisor&&r.status!=="closed"
       ?'<div class="advisor-repair-fields">'+
         '<label class="urgent-toggle"><input type="checkbox" data-advisor-urgent="'+r.id+'" '+(r.is_urgent?'checked':"")+'> <strong>Xe gấp</strong></label>'+
         '<label>Thời gian dự kiến giao xe<input type="datetime-local" data-advisor-delivery="'+r.id+'" value="'+esc(toLocalDateTimeInput(r.expected_delivery_at))+'"></label>'+
@@ -1216,9 +1216,9 @@ async function loadIntakes(){
       return '<option value="'+esc(t.id)+'"'+(selected?' selected':"")+(disabled?' disabled':"")+'>'+
         esc(t.full_name||"Kỹ thuật viên")+(t.active?"":" · Đã khóa")+'</option>';
     }).join("");
-    const adminControls=isAdmin
+    const assignmentControls=isManager
       ? '<div class="task-actions"><select multiple data-tech-choice="'+r.id+'" aria-label="Chọn kỹ thuật viên" size="3" '+(r.status==="closed"?"disabled":"")+'>'+options+'</select><button class="btn btn-light" type="button" data-assign-intake="'+r.id+'" '+(r.status==="closed"?"disabled":"")+'>Lưu phân công</button>'+
-        (r.status!=="closed"?'<button class="btn btn-light" type="button" data-admin-close="'+r.id+'">Đóng ngoại lệ</button>':"")+'</div>'
+        (isAdmin&&r.status!=="closed"?'<button class="btn btn-light" type="button" data-admin-close="'+r.id+'">Đóng ngoại lệ</button>':"")+'</div>'
       : "";
     return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(r.plate_number||"Chưa có biển số")+'</div><div class="task-actions">'+urgencyBadge+'<span class="pill '+esc(r.status)+'">'+esc(intakeLabel)+'</span></div></div>'+
       '<div class="task-meta"><span>Vị trí '+r.station_no+'</span><span>'+esc(fmtDate(r.received_at))+'</span><span>'+esc(r.document_type==="quotation"?"Báo giá":"Phiếu kiểm tra")+'</span></div>'+
@@ -1227,7 +1227,7 @@ async function loadIntakes(){
       (signed[i]?'<a href="'+esc(signed[i])+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':'<small>Ảnh tạm thời không khả dụng.</small>')+
       '<div class="task-meta">Tiến độ kỹ thuật viên: '+techLine+'</div>'+
       (isAdmin&&r.admin_close_reason?'<div class="task-notes"><strong>Lý do Admin đóng:</strong> '+esc(r.admin_close_reason)+'</div>':"")+
-      advisorControls+history+adminControls+'</article>';
+      advisorControls+history+assignmentControls+'</article>';
   }).join("");
 
   host.querySelectorAll("[data-assign-intake]").forEach(btn=>btn.addEventListener("click",async()=>{
