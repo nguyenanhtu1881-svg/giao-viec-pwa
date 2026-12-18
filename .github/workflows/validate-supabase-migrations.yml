@@ -74,7 +74,7 @@ jobs:
             ["Returning to the app must refresh warehouse outside-parts requests",
               app.includes('if(profile.work_role==="parts_clerk")loadPartsRequests();') && app.includes('window.addEventListener("online",refreshCurrentWorkspace)')],
             ["Warehouse screen must refresh immediately when vehicle or assignment records change in Realtime",
-              app.includes('profile?.work_role==="parts_clerk"')) && app.includes('if(profile?.work_role==="parts_clerk")loadPartsRequests();') && app.includes('table:"vehicle_intakes"')],
+              app.includes('profile?.work_role==="parts_clerk"') && app.includes('if(profile?.work_role==="parts_clerk")loadPartsRequests();') && app.includes('table:"vehicle_intakes"')],
             ["Warehouse request refreshes must ignore stale responses after a newer refresh or account change",
               app.includes("const sequence=(loadPartsRequests.sequence||0)+1;loadPartsRequests.sequence=sequence;") && app.includes("sequence!==loadPartsRequests.sequence||currentUser?.id!==userId")],
             ["Technician vehicle cards must show urgent flag and expected delivery time",
