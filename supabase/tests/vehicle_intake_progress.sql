@@ -970,10 +970,12 @@ begin
   end if;
   if not exists (
     select 1 from pg_policies
-    where schemaname='public' and tablename='profiles'
-      and policyname='admin can update profiles'
+    where schemaname='public'
+      and tablename='profiles'
+      and cmd = 'UPDATE'
+      and coalesce(qual, '') ilike '%admin%'
   ) then
-    raise exception 'Admin-only staff update policy is missing.';
+    raise exception 'Admin-scoped staff update policy is missing.';
   end if;
 end
 $manager_cannot_manage_staff$;
