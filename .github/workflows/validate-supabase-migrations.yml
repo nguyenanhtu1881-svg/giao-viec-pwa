@@ -89,6 +89,8 @@ jobs:
               app.includes("function toastWithAction(message,label,action)") && app.includes('toastWithAction("Đã xác nhận mua phụ tùng: "+partName,"Hoàn tác"') && app.includes("await loadPartsRequests();")],
             ["Admin must be able to assign the parts clerk work role",
               app.includes('option("parts_clerk",p.work_role,"Nhân viên kho phụ tùng")')],
+            ["Admin dispatch of a working technician must require an explicit confirmation and call the atomic dispatch RPC",
+              app.includes("KTV đang trong tình trạng làm việc:") && app.includes("Quản lý điều động") && app.includes('rpc("admin_dispatch_vehicle_intake_technicians"') && app.includes("p_confirm_active_dispatch:confirmedActiveDispatch")],
           ]) if (!condition) errors.push(label);
           if (errors.length) {
             console.error(errors.join("\\n"));
@@ -406,6 +408,7 @@ jobs:
             20261216120000
             20261216130000
             20261216140000
+            20261218100000
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
