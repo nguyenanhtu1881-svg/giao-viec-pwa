@@ -808,12 +808,15 @@ $paused_reassignment_allowed$;
 
 -- Confirmed Admin dispatch pauses the old vehicle with an auditable reason,
 -- then assigns the technician to the new vehicle without overlapping timers.
+reset role;
 insert into public.vehicle_intakes (
   id, plate_number, image_path, station_no, received_by, received_at
 ) values (
   '10000000-0000-0000-0000-000000000011','50H-00011',
   'phase1/test-11.jpg',1,'00000000-0000-0000-0000-000000000001',now()
 );
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
 
 select public.replace_vehicle_intake_technicians(
   '10000000-0000-0000-0000-000000000010',
