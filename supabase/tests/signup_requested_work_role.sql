@@ -1,0 +1,57 @@
+-- Regression coverage for the public signup position request.
+-- A requested position is stored for review but never grants activation or Admin.
+begin;
+
+insert into auth.users (
+  id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data
+)
+values
+  ('20000000-0000-0000-0000-000000000001','authenticated','authenticated','signup-manager@example.invalid','',now(),'{}','{"full_name":"Requested Manager","requested_work_role":"manager"}'),
+  ('20000000-0000-0000-0000-000000000002','authenticated','authenticated','signup-tech@example.invalid','',now(),'{}','{"full_name":"Requested Technician","requested_work_role":"technician"}'),
+  ('20000000-0000-0000-0000-000000000003','authenticated','authenticated','signup-invalid@example.invalid','',now(),'{}','{"full_name":"Invalid Role","requested_work_role":"super_admin"}'),
+  ('20000000-0000-0000-0000-000000000004','authenticated','authenticated','signup-no-role@example.invalid','',now(),'{}','{"full_name":"No Requested Role"}');
+
+do $$
+declare
+  v_manager public.profiles%rowtype;
+  v_technician public.profiles%rowtype;
+  v_invalid public.profiles%rowtype;
+  v_missing public.profiles%rowtype;
+begin
+  select * into v_manager from public.profiles where id='20000000-0000-0000-0000-000000000001';
+  select * into v_technician from public.profiles where id='20000000-0000-0000-0000-000000000002';
+  select * into v_invalid from public.profiles where id='20000000-0000-0000-0000-000000000003';
+  select * into v_missing from public.profiles where id='20000000-0000-0000-0000-000000000004';
+
+  if v_manager.id is null or v_manager.work_role <> 'manager'
+     or v_manager.role <> 'employee' or v_manager.active is distinct from false then
+    raise exception 'Requested manager signup must be pending and must not grant Admin.';
+  end if;
+  if v_technician.id is null or v_technician.work_role <> 'technician'
+     or v_technician.role <> 'employee' or v_technician.active is distinct from false then
+    raise exception 'Requested technician position was not stored as a pending employee.';
+  end if;
+  if v_invalid.id is null or v_invalid.work_role <> 'unassigned'
+     or v_invalid.role <> 'employee' or v_invalid.active is distinct from false then
+    raise exception 'Unsupported requested position must fall back to unassigned pending employee.';
+  end if;
+  if v_missing.id is null or v_missing.work_role <> 'unassigned'
+     or v_missing.role <> 'employee' or v_missing.active is distinct from false then
+    raise exception 'Missing requested position must fall back to unassigned pending employee.';
+  end if;
+end
+$$;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
+
+do $$
+begin
+  if public.is_admin() then
+    raise exception 'A public signup requesting manager position must not become an Admin.';
+  end if;
+end
+$$;
+
+rollback;
