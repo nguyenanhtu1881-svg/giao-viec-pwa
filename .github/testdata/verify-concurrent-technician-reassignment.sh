@@ -29,9 +29,19 @@ insert into auth.users (
   ('81000000-0000-0000-0000-000000000001','authenticated','authenticated','reassign-race-admin@example.invalid','',now(),'{}','{}'),
   ('81000000-0000-0000-0000-000000000002','authenticated','authenticated','reassign-race-tech@example.invalid','',now(),'{}','{}');
 
-insert into public.profiles (id,full_name,email,role,active,work_role) values
-  ('81000000-0000-0000-0000-000000000001','Reassign Race Admin','reassign-race-admin@example.invalid','admin',true,'manager'),
-  ('81000000-0000-0000-0000-000000000002','Reassign Race Technician','reassign-race-tech@example.invalid','employee',true,'technician');
+update public.profiles
+set full_name = case id
+      when '81000000-0000-0000-0000-000000000001'::uuid then 'Reassign Race Admin'
+      else 'Reassign Race Technician'
+    end,
+    email = case id
+      when '81000000-0000-0000-0000-000000000001'::uuid then 'reassign-race-admin@example.invalid'
+      else 'reassign-race-tech@example.invalid'
+    end,
+    role = case when id = '81000000-0000-0000-0000-000000000001'::uuid then 'admin' else 'employee' end,
+    active = true,
+    work_role = case when id = '81000000-0000-0000-0000-000000000001'::uuid then 'manager' else 'technician' end
+where id in ('81000000-0000-0000-0000-000000000001', '81000000-0000-0000-0000-000000000002');
 
 insert into public.vehicle_intakes
   (id,plate_number,image_path,station_no,received_by,received_at)
