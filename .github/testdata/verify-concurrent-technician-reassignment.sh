@@ -85,7 +85,7 @@ if ! grep -q 'Không thể gỡ kỹ thuật viên đang làm xe' "$REMOVE_LOG";
   exit 1
 fi
 
-docker exec "$DB_CONTAINER" psql -X -A -t -v ON_ERROR_STOP=1 -U postgres -d postgres <<'SQL' > /tmp/reassign-race-verification.txt
+RESULT="$(docker exec "$DB_CONTAINER" psql -X -A -t -v ON_ERROR_STOP=1 -U postgres -d postgres <<'SQL'
 select
   (select count(*) from public.vehicle_intake_technicians
    where vehicle_intake_id='81000000-0000-0000-0000-000000000010'
@@ -97,10 +97,12 @@ select
      and technician_id='81000000-0000-0000-0000-000000000002'
      and event_type='started');
 SQL
+)"
+RESULT="$(printf '%s' "$RESULT" | tr -d '[:space:]')"
 
-if ! grep -qx '1:1' /tmp/reassign-race-verification.txt; then
-  echo "ERROR: active assignment or its start event was lost during reassignment race."
-  cat /tmp/reassign-race-verification.txt "$START_LOG" "$REMOVE_LOG"
+if [ "$RESULT" != "1:1" ]; then
+  echo "ERROR: active assignment or its start event was lost during reassignment race (observed: $RESULT)."
+  cat "$START_LOG" "$REMOVE_LOG"
   exit 1
 fi
 
