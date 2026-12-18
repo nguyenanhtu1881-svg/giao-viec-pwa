@@ -11,7 +11,8 @@ values
   ('00000000-0000-0000-0000-000000000002','authenticated','authenticated','phase1-tech1@example.invalid','',now(),'{}','{"full_name":"Phase 1 Tech 1"}'),
   ('00000000-0000-0000-0000-000000000003','authenticated','authenticated','phase1-tech2@example.invalid','',now(),'{}','{"full_name":"Phase 1 Tech 2"}'),
   ('00000000-0000-0000-0000-000000000004','authenticated','authenticated','phase1-outsider@example.invalid','',now(),'{}','{"full_name":"Phase 1 Outsider"}'),
-  ('00000000-0000-0000-0000-000000000005','authenticated','authenticated','phase1-advisor@example.invalid','',now(),'{}','{"full_name":"Phase 1 Intake Advisor"}');
+  ('00000000-0000-0000-0000-000000000005','authenticated','authenticated','phase1-advisor@example.invalid','',now(),'{}','{"full_name":"Phase 1 Intake Advisor"}'),
+  ('00000000-0000-0000-0000-000000000006','authenticated','authenticated','phase1-manager@example.invalid','',now(),'{}','{"full_name":"Phase 1 Workshop Manager","requested_work_role":"manager"}');
 
 insert into public.profiles (id, full_name, email, role, active, work_role)
 values
@@ -19,7 +20,8 @@ values
   ('00000000-0000-0000-0000-000000000002','Phase 1 Tech 1','phase1-tech1@example.invalid','employee',true,'technician'),
   ('00000000-0000-0000-0000-000000000003','Phase 1 Tech 2','phase1-tech2@example.invalid','employee',true,'technician'),
   ('00000000-0000-0000-0000-000000000004','Phase 1 Outsider','phase1-outsider@example.invalid','employee',true,'technician'),
-  ('00000000-0000-0000-0000-000000000005','Phase 1 Intake Advisor','phase1-advisor@example.invalid','employee',true,'intake')
+  ('00000000-0000-0000-0000-000000000005','Phase 1 Intake Advisor','phase1-advisor@example.invalid','employee',true,'intake'),
+  ('00000000-0000-0000-0000-000000000006','Phase 1 Workshop Manager','phase1-manager@example.invalid','employee',true,'manager')
 on conflict (id) do update
 set full_name = excluded.full_name,
     email = excluded.email,
@@ -884,7 +886,93 @@ begin
 end
 $dispatch_result$;
 
+-- Approved work-role Manager can see workshop intake data and dispatch KTVs,
+-- but does not gain Admin privileges or the staff-management capability.
+reset role;
+insert into public.vehicle_intakes (
+  id, plate_number, image_path, station_no, received_by, received_at
+) values
+  ('10000000-0000-0000-0000-000000000012','50H-00012','phase1/test-12.jpg',1,'00000000-0000-0000-0000-000000000001',now()),
+  ('10000000-0000-0000-0000-000000000013','50H-00013','phase1/test-13.jpg',1,'00000000-0000-0000-0000-000000000001',now());
 
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000006',true);
+
+do $manager_read_access$
+declare v_intake_count integer; v_tech_count integer;
+begin
+  if public.is_admin() then
+    raise exception 'Workshop Manager must not inherit Admin privileges.';
+  end if;
+  select count(*) into v_intake_count from public.vehicle_intakes
+  where id='10000000-0000-0000-0000-000000000012';
+  select count(*) into v_tech_count from public.profiles
+  where id='00000000-0000-0000-0000-000000000002'
+    and active=true and work_role='technician';
+  if v_intake_count <> 1 or v_tech_count <> 1 then
+    raise exception 'Manager cannot read workshop vehicle and active technician data. intakes=%, technicians=%',
+      v_intake_count, v_tech_count;
+  end if;
+end
+$manager_read_access$;
+
+select public.replace_vehicle_intake_technicians(
+  '10000000-0000-0000-0000-000000000012',
+  array['00000000-0000-0000-0000-000000000002'::uuid]
+);
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+select public.update_vehicle_intake_technician_status(
+  '10000000-0000-0000-0000-000000000012','in_progress',null
+);
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000006',true);
+select public.admin_dispatch_vehicle_intake_technicians(
+  '10000000-0000-0000-0000-000000000013',
+  array['00000000-0000-0000-0000-000000000002'::uuid],
+  true
+);
+
+do $manager_dispatch_result$
+declare v_old_status text; v_old_reason text; v_new_status text; v_event_count integer;
+begin
+  select status,pause_reason into v_old_status,v_old_reason
+  from public.vehicle_intake_technicians
+  where vehicle_intake_id='10000000-0000-0000-0000-000000000012'
+    and technician_id='00000000-0000-0000-0000-000000000002'
+    and unassigned_at is null;
+  select status into v_new_status
+  from public.vehicle_intake_technicians
+  where vehicle_intake_id='10000000-0000-0000-0000-000000000013'
+    and technician_id='00000000-0000-0000-0000-000000000002'
+    and unassigned_at is null;
+  select count(*) into v_event_count
+  from public.vehicle_intake_technician_events
+  where vehicle_intake_id='10000000-0000-0000-0000-000000000012'
+    and technician_id='00000000-0000-0000-0000-000000000002'
+    and event_type='paused'
+    and actor_role='manager'
+    and reason='Quản lý điều động';
+  if v_old_status <> 'paused' or v_old_reason <> 'Quản lý điều động'
+     or v_new_status <> 'assigned' or v_event_count <> 1 then
+    raise exception 'Manager dispatch did not preserve the old timer and audit role. old=%, reason=%, new=%, events=%',
+      v_old_status,v_old_reason,v_new_status,v_event_count;
+  end if;
+end
+$manager_dispatch_result$;
+
+do $manager_cannot_manage_staff$
+begin
+  if has_table_privilege('authenticated','public.profiles','UPDATE') is false then
+    raise exception 'Expected authenticated update grant fixture changed unexpectedly.';
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='profiles'
+      and policyname='admin can update profiles'
+  ) then
+    raise exception 'Admin-only staff update policy is missing.';
+  end if;
+end
+$manager_cannot_manage_staff$;
 
 reset role;
 rollback;
