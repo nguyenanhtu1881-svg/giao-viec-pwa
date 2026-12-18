@@ -331,14 +331,8 @@ jobs:
           diff -u .github/testdata/production-public-schema-signature.txt /tmp/local-public-schema-signature.txt
           restore_migration
           trap - EXIT
-          # The Phase 1 schema migrations predate the Production baseline version.
-          # Supabase CLI may consider those versions already present in the seeded
-          # migration history, so apply their additive SQL explicitly to this
-          # disposable database before later dispatch/RLS migrations reference them.
-          DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
-          docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/migrations/20261210013935_vehicle_intake_technician_progress_and_safe_cleanup.sql
-          docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/migrations/20261210064910_task_assignee_individual_progress.sql
-          # Apply remaining deferred migrations, including the manager dispatch permissions.
+          # Apply every deferred migration exactly once, in version order,
+          # including the Phase 1 progress schema and manager dispatch permissions.
           supabase migration up --local --include-all
 
       - name: Verify vehicle intake progress, permissions, and retention behavior
