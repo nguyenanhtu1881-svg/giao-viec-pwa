@@ -69,6 +69,7 @@ Dùng tên/biển số giả, ví dụ 50H-00123, không nhập thông tin khác
 - [ ] Đưa ứng dụng xuống nền rồi mở lại: dữ liệu được tải lại đúng.
 - [ ] Ngắt mạng rồi kết nối lại: dữ liệu được đồng bộ, không nhân đôi thao tác.
 - [ ] Cấp quyền thông báo và thử giao việc: thiết bị nhận thông báo; nếu không nhận, giao việc vẫn được lưu và giao diện báo rõ.
+- [ ] Nếu trước đó đã chặn thông báo trong trình duyệt: nút bật thông báo hướng dẫn mở cài đặt quyền của trang web, chuyển Thông báo sang Cho phép, rồi đồng bộ lại thành công.
 - [ ] Đăng xuất tài khoản A rồi đăng nhập B trên cùng thiết bị: không còn hiển thị dữ liệu của A.
 
 ### G. Lưu trữ 45 ngày
