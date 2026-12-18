@@ -97,6 +97,12 @@ jobs:
               app.includes('option("parts_clerk",p.work_role,"Nhân viên kho phụ tùng")')],
             ["Admin dispatch of a working technician must require an explicit confirmation and call the atomic dispatch RPC",
               app.includes("KTV đang trong tình trạng làm việc:") && app.includes("Quản lý điều động") && app.includes('rpc("admin_dispatch_vehicle_intake_technicians"') && app.includes("p_confirm_active_dispatch:confirmedActiveDispatch")],
+            ["Signup must require the employee to choose one of the supported work positions",
+              html.includes('id="signupWorkRole"') && html.includes('value="intake"') && html.includes('value="technician"') && html.includes('value="parts_clerk"') && html.includes('value="manager"')],
+            ["Signup must submit the requested position as metadata without granting an active account",
+              app.includes('requested_work_role=$("signupWorkRole").value') && app.includes("requested_work_role}}") && app.includes("Bạn có thể đăng nhập sau khi tài khoản và vị trí được kích hoạt.")],
+            ["Role-specific employee workspaces must hide the generic task board and summary",
+              app.includes('const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk"].includes(profile.work_role)') && app.includes('show("summary",!isRoleSpecificEmployee)') && app.includes('show("taskBoardSection",!isRoleSpecificEmployee)')],
           ]) if (!condition) errors.push(label);
           if (errors.length) {
             console.error(errors.join("\\n"));
@@ -385,7 +391,7 @@ jobs:
           $$;
           SQL
 
-      - name: Verify local migration history has exactly the 23 tracked versions
+      - name: Verify local migration history has exactly the 24 tracked versions
         shell: bash
         run: |
           set -euo pipefail
