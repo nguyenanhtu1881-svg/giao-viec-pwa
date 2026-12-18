@@ -172,7 +172,7 @@ async function enterApp(user){
   if(!data.active){await supabaseClient.auth.signOut();msg("authMessage","Tài khoản chưa được kích hoạt. Vui lòng liên hệ quản lý.");return}
   profile=data; ensureClockInterval(); setupTaskAlerts(user.id); setupVehicleIntakeRealtime(user.id); show("authView",false);show("appView",true);show("logoutBtn",true);
   $("welcomeTitle").textContent="Xin chào, "+(profile.full_name||user.email.split("@")[0]);
-  $("roleLabel").textContent=profile.work_role==="intake"?"CỐ VẤN DỊCH VỤ":profile.role==="admin"?"QUẢN LÝ":profile.work_role==="technician"?"KỸ THUẬT VIÊN":profile.work_role==="parts_clerk"?"KHO PHỤ TÙNG":"NHÂN VIÊN";
+  $("roleLabel").textContent=profile.role==="admin"||profile.work_role==="manager"?"QUẢN LÝ":profile.work_role==="intake"?"CỐ VẤN DỊCH VỤ":profile.work_role==="technician"?"KỸ THUẬT VIÊN":profile.work_role==="parts_clerk"?"KHO PHỤ TÙNG":"NHÂN VIÊN";
   const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk"].includes(profile.work_role);
   show("summary",!isRoleSpecificEmployee);
   show("taskBoardSection",!isRoleSpecificEmployee);
@@ -197,7 +197,7 @@ async function enterApp(user){
   if(profile.role==="admin"||profile.work_role==="intake") await loadIntakes();
   $("listHeading").textContent=profile.role==="admin"?"Tất cả công việc":"Công việc của tôi";
   if(profile.role==="admin")await loadEmployees();
-  if(profile.work_role!=="parts_clerk")await loadTasks();
+  if(!isRoleSpecificEmployee)await loadTasks();
 }
 async function loadEmployees(){
   const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email").eq("active",true).eq("role","employee").order("full_name");
