@@ -960,9 +960,13 @@ end
 $manager_dispatch_result$;
 
 do $manager_cannot_manage_staff$
+declare v_rows integer;
 begin
-  if has_table_privilege('authenticated','public.profiles','UPDATE') is false then
-    raise exception 'Expected authenticated update grant fixture changed unexpectedly.';
+  update public.profiles set full_name='Manager must not edit staff'
+  where id='00000000-0000-0000-0000-000000000002';
+  get diagnostics v_rows = row_count;
+  if v_rows <> 0 then
+    raise exception 'Workshop Manager unexpectedly changed a technician profile.';
   end if;
   if not exists (
     select 1 from pg_policies
