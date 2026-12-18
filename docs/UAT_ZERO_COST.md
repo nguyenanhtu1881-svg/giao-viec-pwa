@@ -30,6 +30,8 @@ Dùng tên/biển số giả, ví dụ 50H-00123, không nhập thông tin khác
 - [ ] Đăng ký mới bắt buộc chọn vị trí công việc: CVDV, KTV, Kho phụ tùng hoặc Quản lý.
 - [ ] Hồ sơ mới lưu vị trí đã chọn nhưng vẫn ở trạng thái chưa kích hoạt; người dùng chưa vào được màn hình nghiệp vụ.
 - [ ] Admin nhìn thấy vị trí người đăng ký đã chọn, kiểm tra/điều chỉnh vị trí rồi mới kích hoạt tài khoản.
+- [ ] Đăng ký vị trí Quản lý không tự cấp quyền Admin; chỉ Admin chính được chủ động duyệt quyền Admin riêng nếu tài khoản thực sự cần điều hành hệ thống.
+- [ ] Với tài khoản chọn Quản lý nhưng chưa được cấp quyền Admin, danh sách duyệt hiển thị nhắc nhở phân biệt vị trí công việc và quyền điều hành hệ thống.
 - [ ] Sau khi được duyệt, đăng nhập từng tài khoản và xác nhận chỉ màn hình đúng vị trí được hiển thị; không thấy các khu vực của bộ phận khác.
 - [ ] Admin kích hoạt và gán đúng vai trò: tài khoản chỉ thấy màn hình tương ứng.
 - [ ] Khóa một tài khoản đang đăng nhập: thao tác tiếp theo bị từ chối; đăng nhập lại không thành công.
