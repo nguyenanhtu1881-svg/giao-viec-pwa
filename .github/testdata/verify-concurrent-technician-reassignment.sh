@@ -7,12 +7,13 @@ test -n "$DB_CONTAINER"
 ADMIN_ID="81000000-0000-0000-0000-000000000001"
 TECH_ID="81000000-0000-0000-0000-000000000002"
 VEHICLE_ID="81000000-0000-0000-0000-000000000010"
+TARGET_VEHICLE_ID="81000000-0000-0000-0000-000000000011"
 START_LOG="$(mktemp)"
 REMOVE_LOG="$(mktemp)"
 
 cleanup() {
   docker exec "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres >/dev/null <<SQL
-  delete from public.vehicle_intakes where id = '$VEHICLE_ID';
+  delete from public.vehicle_intakes where id in ('$VEHICLE_ID', '$TARGET_VEHICLE_ID');
   delete from public.profiles where id in ('$ADMIN_ID', '$TECH_ID');
   delete from auth.users where id in ('$ADMIN_ID', '$TECH_ID');
 SQL
@@ -35,7 +36,8 @@ insert into public.profiles (id,full_name,email,role,active,work_role) values
 insert into public.vehicle_intakes
   (id,plate_number,image_path,station_no,received_by,received_at)
 values
-  ('81000000-0000-0000-0000-000000000010','50H-81010','reassign-race/a.jpg',1,'81000000-0000-0000-0000-000000000001',now());
+  ('81000000-0000-0000-0000-000000000010','50H-81010','reassign-race/a.jpg',1,'81000000-0000-0000-0000-000000000001',now()),
+  ('81000000-0000-0000-0000-000000000011','50H-81011','reassign-race/b.jpg',1,'81000000-0000-0000-0000-000000000001',now());
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','81000000-0000-0000-0000-000000000001',false);
@@ -59,28 +61,29 @@ commit;
 SQL
 START_PID=$!
 
-# Session B tries to remove the technician while the start transaction is in flight.
+# Session B dispatches the technician while the Start transaction is in flight.
 sleep 0.25
 if docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres >"$REMOVE_LOG" 2>&1 <<'SQL'
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','81000000-0000-0000-0000-000000000001',true);
 select public.replace_vehicle_intake_technicians(
-  '81000000-0000-0000-0000-000000000010',
-  array[]::uuid[]
+  '81000000-0000-0000-0000-000000000011',
+  array['81000000-0000-0000-0000-000000000002'::uuid],
+  true
 );
 commit;
 SQL
 then
-  echo "ERROR: reassignment removed a technician whose Start request was in flight."
+  echo "ERROR: dispatch unexpectedly failed while the technician Start request was in flight."
   cat "$START_LOG" "$REMOVE_LOG"
   wait "$START_PID" || true
   exit 1
 fi
 
 wait "$START_PID"
-if ! grep -q 'Không thể gỡ kỹ thuật viên đang làm xe' "$REMOVE_LOG"; then
-  echo "ERROR: reassignment failed for an unexpected reason."
+if ! grep -q '(1 row)' "$REMOVE_LOG"; then
+  echo "ERROR: dispatch failed or returned an unexpected result."
   cat "$START_LOG" "$REMOVE_LOG"
   exit 1
 fi
@@ -90,20 +93,26 @@ select
   (select count(*) from public.vehicle_intake_technicians
    where vehicle_intake_id='81000000-0000-0000-0000-000000000010'
      and technician_id='81000000-0000-0000-0000-000000000002'
-     and unassigned_at is null and status='in_progress')
+     and unassigned_at is null and status='paused'
+     and pause_reason='Quản lý điều động')
+  || ':' ||
+  (select count(*) from public.vehicle_intake_technicians
+   where vehicle_intake_id='81000000-0000-0000-0000-000000000011'
+     and technician_id='81000000-0000-0000-0000-000000000002'
+     and unassigned_at is null and status='assigned')
   || ':' ||
   (select count(*) from public.vehicle_intake_technician_events
    where vehicle_intake_id='81000000-0000-0000-0000-000000000010'
      and technician_id='81000000-0000-0000-0000-000000000002'
-     and event_type='started');
+     and event_type='paused' and reason='Quản lý điều động');
 SQL
 )"
 RESULT="$(printf '%s' "$RESULT" | tr -d '[:space:]')"
 
-if [ "$RESULT" != "1:1" ]; then
-  echo "ERROR: active assignment or its start event was lost during reassignment race (observed: $RESULT)."
+if [ "$RESULT" != "1:1:1" ]; then
+  echo "ERROR: concurrent dispatch did not pause the active vehicle and assign the new one (observed: $RESULT)."
   cat "$START_LOG" "$REMOVE_LOG"
   exit 1
 fi
 
-echo "Concurrent reassignment guard passed: active technician remains assigned and timer history is intact."
+echo "Concurrent dispatch passed: Start serialized with manager dispatch; old work paused with audit reason and new work assigned."
