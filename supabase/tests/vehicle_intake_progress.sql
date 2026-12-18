@@ -806,6 +806,82 @@ end
 $paused_reassignment_allowed$;
 
 
+-- Confirmed Admin dispatch pauses the old vehicle with an auditable reason,
+-- then assigns the technician to the new vehicle without overlapping timers.
+insert into public.vehicle_intakes (
+  id, plate_number, image_path, station_no, received_by, received_at
+) values (
+  '10000000-0000-0000-0000-000000000011','50H-00011',
+  'phase1/test-11.jpg',1,'00000000-0000-0000-0000-000000000001',now()
+);
+
+select public.replace_vehicle_intake_technicians(
+  '10000000-0000-0000-0000-000000000010',
+  array['00000000-0000-0000-0000-000000000002'::uuid]
+);
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+select public.update_vehicle_intake_technician_status(
+  '10000000-0000-0000-0000-000000000010','in_progress',null
+);
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+
+do $dispatch_confirmation_required$
+declare v_failed boolean := false;
+begin
+  begin
+    perform public.admin_dispatch_vehicle_intake_technicians(
+      '10000000-0000-0000-0000-000000000011',
+      array['00000000-0000-0000-0000-000000000002'::uuid],
+      false
+    );
+  exception when others then
+    v_failed := position('Cần xác nhận điều động' in sqlerrm) > 0;
+  end;
+  if not v_failed then
+    raise exception 'Dispatch did not require explicit confirmation for a working technician.';
+  end if;
+end
+$dispatch_confirmation_required$;
+
+select public.admin_dispatch_vehicle_intake_technicians(
+  '10000000-0000-0000-0000-000000000011',
+  array['00000000-0000-0000-0000-000000000002'::uuid],
+  true
+);
+
+do $dispatch_result$
+declare
+  v_old_status text;
+  v_old_reason text;
+  v_new_status text;
+  v_event_count integer;
+begin
+  select status, pause_reason into v_old_status, v_old_reason
+  from public.vehicle_intake_technicians
+  where vehicle_intake_id='10000000-0000-0000-0000-000000000010'
+    and technician_id='00000000-0000-0000-0000-000000000002'
+    and unassigned_at is null;
+  select status into v_new_status
+  from public.vehicle_intake_technicians
+  where vehicle_intake_id='10000000-0000-0000-0000-000000000011'
+    and technician_id='00000000-0000-0000-0000-000000000002'
+    and unassigned_at is null;
+  select count(*) into v_event_count
+  from public.vehicle_intake_technician_events
+  where vehicle_intake_id='10000000-0000-0000-0000-000000000010'
+    and technician_id='00000000-0000-0000-0000-000000000002'
+    and event_type='paused'
+    and actor_role='admin'
+    and reason='Quản lý điều động';
+  if v_old_status <> 'paused' or v_old_reason <> 'Quản lý điều động'
+     or v_new_status <> 'assigned' or v_event_count <> 1 then
+    raise exception 'Dispatch did not pause old work, preserve reason, and assign new work correctly. old=%, reason=%, new=%, events=%',
+      v_old_status, v_old_reason, v_new_status, v_event_count;
+  end if;
+end
+$dispatch_result$;
+
+
 
 reset role;
 rollback;
