@@ -91,7 +91,7 @@ Với mỗi lỗi, ghi: mã kịch bản; vai trò đang đăng nhập; thiết 
 ## 5. Điều kiện đề nghị phát hành
 1. Tất cả kịch bản quan trọng về phân quyền, đồng hồ KTV, phụ tùng và lưu trữ đều đạt.
 2. Không còn lỗi nghiêm trọng hoặc lỗi có nguy cơ sai dữ liệu.
-3. Đã đối chiếu 11 migration lịch sử với migration history thực tế; có kế hoạch áp dụng riêng 12 migration mới.
+3. Đã đối chiếu 11 migration lịch sử với migration history thực tế; có kế hoạch áp dụng riêng 14 migration mới.
 4. Đã sao lưu, chuẩn bị phương án rollback và xác nhận cấu hình Edge Functions/Storage/Realtime.
 5. Chủ dự án phê duyệt rõ việc triển khai Production.
 
