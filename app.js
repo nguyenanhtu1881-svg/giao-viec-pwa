@@ -1664,7 +1664,14 @@ async function loadIntakes(savedAdvisorId=null){
       await loadIntakes(id);
     }catch(error){
       console.error("Advisor vehicle details update failed",error);
-      toast(error?.message||"Không lưu được thông tin xe. Vui lòng thử lại.");
+      const message=String(error?.message||"");
+      if(message.includes("Dữ liệu xe đã thay đổi")||message.includes("Thiếu phiên bản dữ liệu")){
+        toast("Thông tin xe đã thay đổi ở nơi khác. Nội dung bạn đang nhập vẫn được giữ; vui lòng đối chiếu với dữ liệu mới trước khi lưu lại.");
+      }else if(message.includes("Chỉ cố vấn dịch vụ đang hoạt động")){
+        toast("Tài khoản không còn quyền cập nhật hồ sơ này. Vui lòng tải lại màn hình hoặc liên hệ quản lý.");
+      }else{
+        toast("Không lưu được thông tin xe do lỗi kết nối hoặc quyền truy cập. Nội dung đang nhập vẫn được giữ; vui lòng thử lại.");
+      }
     }finally{
       fields.forEach(field=>field.disabled=false);
       btn.disabled=false;btn.textContent="Lưu thông tin xe";
