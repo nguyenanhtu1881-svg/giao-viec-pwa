@@ -78,6 +78,19 @@
         <button id="notificationsBtn" class="btn btn-light hidden" type="button">Bật thông báo nền</button><button id="installBtn" class="btn btn-light hidden">Cài app</button>
       </div>
 
+      <section id="passwordSection" class="panel">
+        <div class="section-heading"><div><div class="eyebrow">TÀI KHOẢN</div><h2>Đổi mật khẩu</h2></div></div>
+        <form id="changePasswordForm" class="task-form">
+          <label>Mật khẩu hiện tại<input id="currentPassword" type="password" autocomplete="current-password" minlength="6" required></label>
+          <div class="two-col">
+            <label>Mật khẩu mới<input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+            <label>Nhập lại mật khẩu mới<input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+          </div>
+          <button class="btn btn-light" type="submit">Cập nhật mật khẩu</button>
+          <p id="passwordMessage" class="message" aria-live="polite"></p>
+        </form>
+      </section>
+
       <div id="summary" class="summary-grid">
         <div class="summary-card"><span>Chưa làm</span><strong id="countTodo">0</strong></div>
         <div class="summary-card"><span>Đang làm</span><strong id="countDoing">0</strong></div>
