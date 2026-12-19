@@ -319,10 +319,10 @@ jobs:
           const intakeEnd = app.indexOf('async function ', intakeStart + 10);
           const intakeLoader = app.slice(intakeStart, intakeEnd);
           for (const [label, condition] of [
-            ["Technician event query must be scoped to the signed-in technician", technicianLoader.includes('.eq("technician_id",currentUser.id)')],
+            ["Technician event query must be scoped to the signed-in technician", technicianLoader.includes('.eq("technician_id",userId)')],
             ["Technician event history must use stable timestamp/id ordering", technicianLoader.includes('.order("created_at",{ascending:true})') && technicianLoader.includes('.order("id",{ascending:true})')],
             ["Technician event history must paginate beyond the REST row cap", technicianLoader.includes(".range(offset,offset+999)")],
-            ["Technician event history must fail closed at the safety cap", technicianLoader.includes("offset>=20000")],
+            ["Technician event history must fail closed at the safety cap", technicianLoader.includes("allEvents.length>20000")],
             ["Admin vehicle event history must paginate beyond the REST row cap", intakeLoader.includes(".range(offset,offset+499)") && intakeLoader.includes('.order("id",{ascending:false})')],
             ["Admin vehicle event history must fail closed at the safety cap", intakeLoader.includes("offset>=20000")],
             ["Admin must see a warning when vehicle event history cannot be fully loaded", intakeLoader.includes("Không tải được lịch sử thao tác. Vui lòng tải lại để kiểm tra đầy đủ.")],
