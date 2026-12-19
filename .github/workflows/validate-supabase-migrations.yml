@@ -97,6 +97,18 @@ jobs:
           if (!app.includes('if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager"||profile?.work_role==="technician"||profile?.work_role==="parts_clerk"))return;')) {
             errors.push("Manager role must subscribe to vehicle intake realtime updates.");
           }
+          const assignStart = app.indexOf('host.querySelectorAll("[data-assign-intake]")');
+          const assignEnd = app.indexOf('host.querySelectorAll("[data-admin-close]")', assignStart);
+          const assignHandler = app.slice(assignStart, assignEnd);
+          if (assignStart < 0 || assignEnd < 0 ||
+              !assignHandler.includes('window.confirm(warning)') ||
+              assignHandler.indexOf('window.confirm(warning)') > assignHandler.indexOf('confirmedActiveDispatch=true') ||
+              !assignHandler.includes('p_confirm_active_dispatch:confirmedActiveDispatch') ||
+              !assignHandler.includes('rpc("admin_dispatch_vehicle_intake_technicians"') ||
+              !assignHandler.includes('Quản lý điều động') ||
+              !assignHandler.includes('if(error)throw error')) {
+            errors.push("Manager dispatch must require confirmation for active technicians and commit through the concurrency-safe RPC.");
+          }
           if (errors.length) {
             console.error(errors.join("\\n"));
             process.exit(1);
