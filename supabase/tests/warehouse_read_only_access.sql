@@ -27,9 +27,14 @@ begin
   select count(*) into v_images from storage.objects where bucket_id='vehicle-intakes' and name='93000000-0000-0000-0000-000000000002/warehouse-test.jpg';
   select count(*) into v_events from public.vehicle_intake_technician_events where vehicle_intake_id='93000000-0000-0000-0000-000000000010';
   if v_intakes<>1 or v_images<>1 or v_events<>1 then raise exception 'Warehouse read access failed: vehicles %, images %, events %.',v_intakes,v_images,v_events; end if;
-  update public.vehicle_intakes set plate_number='MUST-NOT-CHANGE'
-  where id='93000000-0000-0000-0000-000000000010';
-  get diagnostics v_updated = row_count;
+  begin
+    update public.vehicle_intakes set plate_number='MUST-NOT-CHANGE'
+    where id='93000000-0000-0000-0000-000000000010';
+    get diagnostics v_updated = row_count;
+  exception when insufficient_privilege then
+    -- A missing UPDATE grant is also a valid denial; RLS may instead return zero rows.
+    v_updated := 0;
+  end;
   if v_updated <> 0 then
     raise exception 'Warehouse unexpectedly updated a vehicle record.';
   end if;
