@@ -851,6 +851,21 @@ async function loadTechVehicles(){
     })()
   ]);
   if(loadSequence!==techVehicleLoadSequence||currentUser?.id!==userId)return;
+  const technicianAttachmentRows=[];
+  for(let batchStart=0;batchStart<data.length;batchStart+=100){
+    const batchIds=data.slice(batchStart,batchStart+100).map(row=>row.id);
+    const page=await supabaseClient.from("vehicle_intake_attachments")
+      .select("id,vehicle_intake_id,document_type,storage_path,file_name,created_at")
+      .in("vehicle_intake_id",batchIds)
+      .order("created_at",{ascending:false}).order("id",{ascending:false});
+    if(page.error){console.warn("Technician attachment list unavailable",page.error);break;}
+    technicianAttachmentRows.push(...(page.data||[]));
+    if(loadSequence!==techVehicleLoadSequence||currentUser?.id!==userId)return;
+  }
+  const technicianAttachmentUrls=await createIntakeAttachmentUrls(technicianAttachmentRows);
+  const technicianAttachmentsByVehicle={};
+  const technicianAttachmentLabels={plate:"Ảnh biển số",quotation:"Báo giá",repair_order:"Phiếu sửa chữa",inspection:"Phiếu kiểm tra"};
+  technicianAttachmentRows.forEach((row,index)=>(technicianAttachmentsByVehicle[row.vehicle_intake_id]??=[]).push({...row,signedUrl:technicianAttachmentUrls[index]}));
   const eventsByVehicle={};
   if(eventsResult.error){
     console.warn("Không tải được đầy đủ lịch sử thời gian KTV; bộ đếm sẽ hiển thị trạng thái chưa xác minh.",eventsResult.error);
@@ -898,6 +913,7 @@ async function loadTechVehicles(){
       (status==="paused"&&assignment?.pause_reason?'<div class="task-notes"><strong>Lý do tạm dừng:</strong> '+esc(assignment.pause_reason)+'</div>':"")+
       (r.admin_closed_at&&r.admin_close_reason?'<div class="task-notes"><strong>Ghi chú đóng hồ sơ:</strong> '+esc(r.admin_close_reason)+'</div>':"")+
       (signed[i]?'<a href="'+esc(signed[i])+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':'<small>Ảnh tạm thời không khả dụng.</small>')+
+      ((technicianAttachmentsByVehicle[r.id]||[]).length?'<div class="task-notes"><strong>Tài liệu xe:</strong></div>'+(technicianAttachmentsByVehicle[r.id]||[]).map(file=>'<div class="task-meta attachment-row"><span>'+esc(technicianAttachmentLabels[file.document_type]||file.document_type)+' · '+esc(file.file_name)+'</span>'+(file.signedUrl?'<a href="'+esc(file.signedUrl)+'" target="_blank" rel="noopener">Xem ảnh</a>':'<small>Ảnh không khả dụng</small>')+'</div>').join(""):"")+
       (actions?'<div class="task-actions">'+actions+'</div>':"")+'</article>';
   }).join("");
   // Keep the technician's own elapsed-time display ticking even when no
