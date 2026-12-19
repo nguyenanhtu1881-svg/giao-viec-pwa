@@ -349,6 +349,44 @@ jobs:
           console.log("Advisor urgency, delivery, external-parts, and parts-clerk UI checks passed.");
           NODE
 
+      - name: Verify CVDV drafts survive realtime refresh without overwriting newer data
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const start = app.indexOf("async function loadIntakes(savedAdvisorId=null){");
+          const end = app.indexOf('$("refreshIntakesBtn")', start);
+          const loader = app.slice(start, end);
+          const saveStart = loader.indexOf('host.querySelectorAll("[data-save-advisor-details]")');
+          const saveEnd = loader.indexOf('host.querySelectorAll("[data-assign-intake]")', saveStart);
+          const saveHandler = loader.slice(saveEnd);
+          const errors = [];
+          if (start < 0 || end < 0 ||
+              !loader.includes("const advisorDrafts=new Map();") ||
+              !loader.includes("urgent.checked!==urgent.defaultChecked") ||
+              !loader.includes("delivery.value!==delivery.defaultValue") ||
+              !loader.includes("parts.value!==parts.defaultValue") ||
+              !loader.includes("advisorDrafts.set(id,{urgent:urgent.checked,delivery:delivery.value,parts:parts.value") ||
+              !loader.includes("urgent.checked=draft.urgent;delivery.value=draft.delivery;parts.value=draft.parts;")) {
+            errors.push("CVDV urgent flag, delivery time, and outside-parts drafts must survive background refreshes.");
+          }
+          if (!loader.includes("Thông tin xe đã được cập nhật ở nơi khác. Nội dung đang nhập được giữ") ||
+              !loader.includes("button.disabled=true;") ||
+              !loader.includes("if(id===savedAdvisorId)return")) {
+            errors.push("A stale CVDV draft must be preserved and blocked from overwriting a newer server version.");
+          }
+          if (saveStart < 0 || saveEnd < 0 ||
+              !saveHandler.includes('rpc("update_vehicle_intake_advisor_details"') ||
+              !saveHandler.includes("fields.forEach(field=>field.disabled=true)") ||
+              !saveHandler.includes("await loadIntakes(id)")) {
+            errors.push("CVDV save must use the scoped RPC, lock fields while saving, and reload the saved record.");
+          }
+          if (errors.length) {
+            console.error(errors.join("\\n"));
+            process.exit(1);
+          }
+          console.log("CVDV draft preservation and stale-data safeguards are covered.");
+          NODE
       - name: Verify temporary-password gate runs before operational data access
         run: |
           node --input-type=module <<'NODE'
