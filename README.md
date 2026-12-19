@@ -39,6 +39,8 @@ Tài khoản tự đăng ký ở trạng thái chờ kích hoạt. Chỉ tài kh
 - `supabase/migrations/`: lịch sử thay đổi cấu trúc và hàm nghiệp vụ.
 - `supabase/functions/push-notifications/`: gửi Web Push.
 - `supabase/functions/login-by-username/`: ánh xạ tên tài khoản sang email nội bộ rồi xác thực bằng Supabase Auth; endpoint không trả email cho trình duyệt.
+- `supabase/functions/admin-reset-password/`: Admin cấp mật khẩu tạm thời cho nhân viên; mật khẩu chỉ trả về một lần và bắt buộc đổi khi đăng nhập.
+- `supabase/functions/complete-password-change/`: xác nhận hoàn tất đổi mật khẩu tạm thời.
 - `supabase/functions/cleanup-vehicle-intakes/`: dọn hồ sơ đã đủ điều kiện.
 
 ## Chạy giao diện để kiểm tra
@@ -55,13 +57,15 @@ PWA, camera và thông báo đẩy cần ngữ cảnh an toàn (HTTPS hoặc loc
 - Branch phát triển hiện tại: `codex/giao-viec-technical-fixes`.
 - Workflow GitHub Actions **Validate Supabase migrations** kiểm tra cú pháp JavaScript/Service Worker/Edge Functions và dựng lại database thử nghiệm để chạy regression tests.
 - Không merge vào `main`, không chạy migration trên Supabase Production và không deploy Edge Functions khi chưa hoàn tất rà soát, sao lưu và có xác nhận phát hành.
-- Bộ migration trên branch có 27 phiên bản: 11 migration lịch sử được khôi phục/đối chiếu với SQL Production và 15 migration bổ sung cho tiến độ xe/nhân viên, thời gian làm việc, giới hạn một xe đang chạy trên mỗi KTV, thông tin xe gấp/phụ tùng mua ngoài và trạng thái mua theo từng phụ tùng, bảo vệ phân công khỏi việc gỡ KTV khi đang làm và tuần tự hóa khóa giữa phân công với thao tác bắt đầu/dừng đồng hồ, giới hạn quyền gọi hàm quản trị is_admin() và thu hồi quyền đọc, tạo hồ sơ và thay đổi ảnh tiếp nhận của tài khoản đã bị khóa và cấp quyền điều phối giới hạn cho vị trí Quản lý xưởng và lưu tên gợi nhớ KTV riêng theo từng quản lý. CI dựng lại PostgreSQL cô lập, áp dụng migration và chạy regression tests; không chạy lại 11 migration lịch sử trên Production như một đợt migration mới. Trước phát hành phải đối chiếu migration history thực tế và lập kế hoạch áp dụng riêng các migration bổ sung.
+- Bộ migration trên branch hiện được workflow kiểm tra theo danh sách 29 phiên bản: các migration lịch sử được khôi phục/đối chiếu với SQL Production và các migration bổ sung cho tiến độ xe/nhân viên, thời gian làm việc, giới hạn một xe đang chạy trên mỗi KTV, thông tin xe gấp/phụ tùng mua ngoài và trạng thái mua theo từng phụ tùng, bảo vệ phân công khỏi việc gỡ KTV khi đang làm và tuần tự hóa khóa giữa phân công với thao tác bắt đầu/dừng đồng hồ, giới hạn quyền gọi hàm quản trị is_admin() và thu hồi quyền đọc, tạo hồ sơ và thay đổi ảnh tiếp nhận của tài khoản đã bị khóa và cấp quyền điều phối giới hạn cho vị trí Quản lý xưởng và lưu tên gợi nhớ KTV riêng theo từng quản lý, đăng nhập bằng tên tài khoản và yêu cầu đổi mật khẩu tạm thời do Admin cấp. CI dựng lại PostgreSQL cô lập, áp dụng migration và chạy regression tests; không chạy lại 11 migration lịch sử trên Production như một đợt migration mới. Trước phát hành phải đối chiếu migration history thực tế và lập kế hoạch áp dụng riêng các migration bổ sung.
 - Việc chạy test trên database cô lập không thay thế kiểm thử tích hợp bằng tài khoản thực tế trên môi trường staging.
 
 ### Checklist UAT trước khi sử dụng
 
 - [ ] Đăng ký tên tài khoản hợp lệ; thử tên trùng và tên sai định dạng.
 - [ ] Đăng nhập bằng tên tài khoản đúng/sai; xác nhận không hiển thị email ở màn hình đăng nhập.
+- [ ] Admin cấp lại mật khẩu; xác nhận nhân viên chỉ thấy màn hình đổi mật khẩu và không tải dữ liệu vận hành trước khi đổi.
+- [ ] Đổi mật khẩu tạm thời thành công; xác nhận lần đăng nhập tiếp theo vào đúng màn hình theo vai trò.
 - [ ] Admin kích hoạt tài khoản và gán đúng vai trò.
 - [ ] Gán cố vấn vào từng vị trí tiếp nhận; tài khoản chỉ thấy chức năng phù hợp.
 - [ ] Tạo công việc cho một người và nhiều người; kiểm tra mỗi người có trạng thái riêng.
