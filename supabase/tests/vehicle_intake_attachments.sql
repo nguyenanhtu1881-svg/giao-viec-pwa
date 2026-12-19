@@ -54,6 +54,11 @@ begin
  select count(*) into v_count from public.vehicle_intake_attachments;
  select count(*) into v_storage from storage.objects where bucket_id='vehicle-intakes' and name like '96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/%';
  if v_count<>3 or v_storage<>3 then raise exception 'Owner should see all 3 own attachments and objects; rows %, objects %.',v_count,v_storage; end if;
+ insert into public.vehicle_intake_attachments(vehicle_intake_id,document_type,storage_path,file_name,mime_type,file_size_bytes,uploaded_by)
+ values('96000000-0000-0000-0000-000000000010','quotation','96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/quote-revision-2.jpg','quote-revision-2.jpg','image/jpeg',1024,'96000000-0000-0000-0000-000000000002');
+ if (select count(*) from public.vehicle_intake_attachments where vehicle_intake_id='96000000-0000-0000-0000-000000000010' and document_type='quotation')<>2 then
+  raise exception 'Advisor must be able to append a second quotation image without replacing the first.';
+ end if;
  insert into storage.objects(bucket_id,name)
  values('vehicle-intakes','96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/new-owner-upload.jpg');
  if not exists(select 1 from storage.objects where bucket_id='vehicle-intakes' and name='96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/new-owner-upload.jpg') then
@@ -100,7 +105,7 @@ declare v_count integer; v_storage integer;
 begin
  select count(*) into v_count from public.vehicle_intake_attachments where vehicle_intake_id='96000000-0000-0000-0000-000000000010';
  select count(*) into v_storage from storage.objects where bucket_id='vehicle-intakes' and name like '96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/%';
- if v_count<>1 or v_storage<>1 then raise exception 'Warehouse should see quotation only; rows %, objects %.',v_count,v_storage; end if;
+ if v_count<>2 or v_storage<>2 then raise exception 'Warehouse should see all quotation versions only; rows %, objects %.',v_count,v_storage; end if;
 end
 $warehouse$;
 
@@ -110,7 +115,7 @@ do $technician$
 declare v_count integer;
 begin
  select count(*) into v_count from public.vehicle_intake_attachments where vehicle_intake_id='96000000-0000-0000-0000-000000000010';
- if v_count<>3 then raise exception 'Assigned technician should see documents on their vehicle.'; end if;
+ if v_count<>4 then raise exception 'Assigned technician should see all documents on their vehicle, including appended quotation versions.'; end if;
  select count(*) into v_count from public.vehicle_intake_attachments where vehicle_intake_id='96000000-0000-0000-0000-000000000011';
  if v_count<>0 then raise exception 'Technician can see another vehicle attachments.'; end if;
 end
@@ -122,7 +127,7 @@ do $manager$
 declare v_count integer;
 begin
  select count(*) into v_count from public.vehicle_intake_attachments;
- if v_count<>4 then raise exception 'Manager should see all workshop attachments.'; end if;
+ if v_count<>5 then raise exception 'Manager should see all workshop attachments.'; end if;
 end
 $manager$;
 select set_config('request.jwt.claim.sub','96000000-0000-0000-0000-000000000001',true);
@@ -130,7 +135,7 @@ do $admin$
 declare v_count integer;
 begin
  select count(*) into v_count from public.vehicle_intake_attachments;
- if v_count<>4 then raise exception 'Admin should see all attachments.'; end if;
+ if v_count<>5 then raise exception 'Admin should see all attachments.'; end if;
 end
 $admin$;
 
