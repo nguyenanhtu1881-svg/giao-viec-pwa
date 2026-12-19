@@ -1561,7 +1561,7 @@ async function loadIntakes(savedAdvisorId=null){
     }
   });
   const visibleData=activeIntakeScreen==="queue"
-    ? data.filter(r=>r.status!=="closed" && !(byIntake[r.id]||[]).some(a=>a.status==="in_progress"))
+    ? data.filter(r=>r.status!=="closed" && !(byIntake[r.id]||[]).some(a=>a.status==="in_progress") && !((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="done")))
     : activeIntakeScreen==="doing"
       ? data.filter(r=>(byIntake[r.id]||[]).some(a=>a.status==="in_progress"))
       : activeIntakeScreen==="completed"
