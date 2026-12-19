@@ -168,8 +168,8 @@ $("changePasswordForm")?.addEventListener("submit",async e=>{
     const {error:updateError}=await supabaseClient.auth.updateUser({password:newPassword});
     if(updateError)throw updateError;
     if(profile?.must_change_password){
-      const {error:flagError}=await supabaseClient.from("profiles").update({must_change_password:false}).eq("id",currentUser.id);
-      if(flagError)throw new Error("Mật khẩu đã đổi nhưng chưa cập nhật trạng thái tài khoản. Vui lòng liên hệ Admin.");
+      const {data:flagResult,error:flagError}=await supabaseClient.functions.invoke("complete-password-change",{body:{}});
+      if(flagError||!flagResult?.success)throw new Error(flagResult?.error||"Mật khẩu đã đổi nhưng chưa cập nhật trạng thái tài khoản. Vui lòng liên hệ Admin.");
       window.alert("Đổi mật khẩu thành công. Bạn có thể tiếp tục sử dụng app.");
       window.location.reload();
       return;
