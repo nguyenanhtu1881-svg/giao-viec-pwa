@@ -1333,7 +1333,7 @@ async function loadIntakes(savedAdvisorId=null){
     const delivery=host.querySelector('[data-advisor-delivery="'+id+'"]');
     const parts=host.querySelector('[data-advisor-parts="'+id+'"]');
     if(urgent&&delivery&&parts&&(urgent.checked!==urgent.defaultChecked||delivery.value!==delivery.defaultValue||parts.value!==parts.defaultValue)){
-      advisorDrafts.set(id,{urgent:urgent.checked,delivery:delivery.value,parts:parts.value,original:{urgent:urgent.defaultChecked,delivery:delivery.defaultValue,parts:parts.defaultValue}});
+      advisorDrafts.set(id,{urgent:urgent.checked,delivery:delivery.value,parts:parts.value,original:button._advisorDraftOriginal||{urgent:urgent.defaultChecked,delivery:delivery.defaultValue,parts:parts.defaultValue}});
     }
   });
   host.innerHTML=data.map((r,i)=>{
@@ -1421,6 +1421,7 @@ async function loadIntakes(savedAdvisorId=null){
         const button=host.querySelector('[data-save-advisor-details="'+id+'"]');
         if(button){
           button.disabled=true;
+          button._advisorDraftOriginal=draft.original;
           const warning=document.createElement("p");
           warning.className="task-notes";
           warning.textContent="Thông tin xe đã được cập nhật ở nơi khác. Nội dung đang nhập được giữ; vui lòng tải lại và đối chiếu trước khi lưu.";
