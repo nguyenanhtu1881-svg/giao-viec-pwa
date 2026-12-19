@@ -135,8 +135,13 @@ begin
     where vehicle_intake_id='91000000-0000-0000-0000-000000000010'
       and 'Lọc dầu động cơ' = any(external_parts_purchased)
       and not ('Dây curoa' = any(external_parts_purchased))
+      and jsonb_array_length(purchase_events)=1
+      and purchase_events->0->>'part_name'='Lọc dầu động cơ'
+      and purchase_events->0->>'action'='purchased'
+      and nullif(purchase_events->0->>'created_at','') is not null
+      and purchase_events->0->>'actor_name'='Parts Test Clerk'
   ) then
-    raise exception 'Warehouse purchase status was not saved per part.';
+    raise exception 'Purchase action must include an auditable timestamp and actor for the individual part.';
   end if;
 end
 $parts_clerk_partial_purchase$;
@@ -243,8 +248,15 @@ begin
     select 1 from public.get_parts_clerk_external_parts_requests()
     where vehicle_intake_id='91000000-0000-0000-0000-000000000010'
       and not ('Dây curoa' = any(external_parts_purchased))
+      and exists (
+        select 1 from jsonb_array_elements(purchase_events) event
+        where event->>'part_name'='Dây curoa'
+          and event->>'action'='purchase_undone'
+          and nullif(event->>'created_at','') is not null
+          and event->>'actor_name'='Parts Test Clerk'
+      )
   ) then
-    raise exception 'A reverted purchase confirmation must return the part to the pending warehouse list.';
+    raise exception 'Undo action must retain its own timestamp and actor in purchase history.';
   end if;
 end
 $purchase_status_reopened$;
