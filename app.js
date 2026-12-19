@@ -167,6 +167,13 @@ $("changePasswordForm")?.addEventListener("submit",async e=>{
     if(verifyError)throw new Error("Mật khẩu hiện tại không chính xác.");
     const {error:updateError}=await supabaseClient.auth.updateUser({password:newPassword});
     if(updateError)throw updateError;
+    if(profile?.must_change_password){
+      const {error:flagError}=await supabaseClient.from("profiles").update({must_change_password:false}).eq("id",currentUser.id);
+      if(flagError)throw new Error("Mật khẩu đã đổi nhưng chưa cập nhật trạng thái tài khoản. Vui lòng liên hệ Admin.");
+      window.alert("Đổi mật khẩu thành công. Bạn có thể tiếp tục sử dụng app.");
+      window.location.reload();
+      return;
+    }
     form.reset();
     msg("passwordMessage","Đổi mật khẩu thành công.",false);
   }catch(error){
@@ -230,6 +237,12 @@ async function enterApp(user){
   $("listHeading").textContent=profile.role==="admin"?"Tất cả công việc":"Công việc của tôi";
   if(profile.role==="admin")await loadEmployees();
   if(!isRoleSpecificEmployee)await loadTasks();
+  if(profile.must_change_password){
+    ["summary","createSection","positionsSection","staffSection","technicianSection","advisorSetupSection","intakeHistorySection","advisorSection","advisorTechniciansSection","partsClerkSection","taskBoardSection"].forEach(id=>show(id,false));
+    show("passwordSection",true);
+    $("welcomeTitle").textContent="Bạn cần đổi mật khẩu tạm thời";
+    msg("passwordMessage","Admin đã cấp mật khẩu tạm thời. Hãy nhập mật khẩu tạm thời ở ô hiện tại và tạo mật khẩu mới để tiếp tục.",false);
+  }
 }
 async function loadEmployees(){
   const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email").eq("active",true).eq("role","employee").order("full_name");
