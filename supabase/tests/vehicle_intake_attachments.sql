@@ -6,7 +6,7 @@ insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,r
  ('96000000-0000-0000-0000-000000000002','authenticated','authenticated','attach-advisor-a@example.invalid','',now(),'{}','{}'),
  ('96000000-0000-0000-0000-000000000003','authenticated','authenticated','attach-advisor-b@example.invalid','',now(),'{}','{}'),
  ('96000000-0000-0000-0000-000000000004','authenticated','authenticated','attach-tech@example.invalid','',now(),'{}','{}'),
- ('96000000-0000-0000-0000/000000000005','authenticated','authenticated','attach-warehouse@example.invalid','',now(),'{}','{}'),
+ ('96000000-0000-0000-0000-000000000005','authenticated','authenticated','attach-warehouse@example.invalid','',now(),'{}','{}'),
  ('96000000-0000-0000-0000-000000000006','authenticated','authenticated','attach-manager@example.invalid','',now(),'{}','{}');
 
 insert into public.profiles(id,full_name,email,role,active,work_role) values
