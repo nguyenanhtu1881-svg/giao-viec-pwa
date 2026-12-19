@@ -422,6 +422,13 @@ jobs:
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
           docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/advisor_external_parts.sql
 
+      - name: Verify workshop manager access boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
+          docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/workshop_manager_access.sql
+
       - name: Verify deactivated staff cannot read intake data
         shell: bash
         run: |
