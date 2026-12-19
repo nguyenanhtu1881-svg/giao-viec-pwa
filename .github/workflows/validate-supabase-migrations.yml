@@ -119,6 +119,24 @@ jobs:
           }
           console.log("Task realtime reconnection refresh and signed-in account guard are present.");
           NODE
+      - name: Verify task realtime is independent of push readiness
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const start = app.indexOf("async function setupTaskAlerts(userId){");
+          const end = app.indexOf("// Revalidate every live work view", start);
+          const setup = app.slice(start, end);
+          const channel = setup.indexOf('taskAssignmentChannel=supabaseClient.channel("task-assignees-"+userId)');
+          const pushWait = setup.indexOf("navigator.serviceWorker.ready");
+          const pushBranch = setup.indexOf("if(pushSupported){");
+          if (start < 0 || channel < 0 || pushWait < 0 || pushBranch < 0 ||
+              channel > pushBranch || channel > pushWait) {
+            console.error("Task realtime must subscribe before any asynchronous Service Worker/push readiness wait.");
+            process.exit(1);
+          }
+          console.log("Task realtime setup is independent of push readiness.");
+          NODE
       - name: Verify vehicle realtime refreshes are coalesced
         run: |
           node --input-type=module <<'NODE'
