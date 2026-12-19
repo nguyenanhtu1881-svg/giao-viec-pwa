@@ -96,6 +96,29 @@ jobs:
           }
           console.log("Role-specific workspace refresh and task realtime isolation guards are present.");
           NODE
+      - name: Verify task board refreshes after realtime reconnect
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const start = app.indexOf('taskAssignmentChannel=supabaseClient.channel("task-assignees-"+userId)');
+          const end = app.indexOf("\\n}", start);
+          const channel = app.slice(start, end);
+          const errors = [];
+          if (start < 0 || !channel.includes('.subscribe(status=>')) {
+            errors.push("Generic task realtime channel must observe subscription status.");
+          }
+          if (!channel.includes('if(status==="SUBSCRIBED"){') ||
+              !channel.includes("if(hasSubscribed&&currentUser?.id===userId)loadTasks();") ||
+              !channel.includes("hasSubscribed=true;")) {
+            errors.push("Task board must reload after reconnect, but only for the same signed-in user.");
+          }
+          if (errors.length) {
+            console.error(errors.join("\\n"));
+            process.exit(1);
+          }
+          console.log("Task realtime reconnection refresh and signed-in account guard are present.");
+          NODE
       - name: Verify vehicle realtime refreshes are coalesced
         run: |
           node --input-type=module <<'NODE'
