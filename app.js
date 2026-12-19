@@ -31,7 +31,7 @@ async function createIntakeAttachmentUrls(rows){
   }));
 }
 const attachmentUploadsInProgress=new Set();
-let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], taskHistory = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", lastOcrPlate = "", intakeImageRevision = 0, taskAssignmentChannel = null, vehicleIntakeChannel = null, taskLoadSequence = 0, intakeLoadSequence = 0, techVehicleLoadSequence = 0, partsRequestRefreshInterval = null, vehicleIntakeRefreshTimeout = null, activeIntakeScreen = "queue";
+let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], taskHistory = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", lastOcrPlate = "", intakeImageRevision = 0, taskAssignmentChannel = null, vehicleIntakeChannel = null, taskLoadSequence = 0, intakeLoadSequence = 0, techVehicleLoadSequence = 0, partsRequestRefreshInterval = null, vehicleIntakeRefreshTimeout = null, activeIntakeScreen = "queue", activeTechTab = "queue", activePartsTab = "pending", activeWarehouseTab = "pending";
 const vehicleProgressUpdates = new Set();
 const taskProgressUpdates = new Set();
 
@@ -892,7 +892,12 @@ async function loadTechVehicles(){
     elapsedByVehicle[row.id]={seconds,running:activeSince!==null,available:!eventsResult.error};
   });
   const labels={assigned:"Chờ bắt đầu",in_progress:"Đang làm",paused:"Tạm dừng",completed:"Hoàn thành"};
-  host.innerHTML=data.map((r,i)=>{
+  const visibleTechVehicles=data.filter(r=>{
+    const assignment=(r.assignments||[]).find(a=>a.technician_id===currentUser.id);
+    const status=assignment?.status||"assigned";
+    return activeTechTab==="completed" ? status==="completed" : status!=="completed";
+  });
+  host.innerHTML=visibleTechVehicles.map((r,i)=>{
     const assignment=(r.assignments||[]).find(a=>a.technician_id===currentUser.id);
     const status=assignment?.status||"assigned";
     let actions="";
@@ -922,6 +927,8 @@ async function loadTechVehicles(){
   // Keep the technician's own elapsed-time display ticking even when no
   // advisor dashboard is open in this browser session.
   ensureClockInterval();
+  document.querySelectorAll("[data-tech-tab]").forEach(button=>button.classList.toggle("active",button.dataset.techTab===activeTechTab));
+  document.querySelectorAll("[data-tech-tab]").forEach(button=>button.onclick=()=>{activeTechTab=button.dataset.techTab;loadTechVehicles();});
   host.querySelectorAll("[data-intake-progress]").forEach(button=>button.addEventListener("click",()=>updateVehicleTechnicianStatus(button.dataset.intakeProgress,button.dataset.progressStatus,button)));
   }catch(error){
     if(loadSequence!==techVehicleLoadSequence||currentUser?.id!==userId)return;
@@ -1259,6 +1266,8 @@ async function loadPartsRequests(){
         '<div class="task-meta"><span>CVDV phụ trách: <strong>'+esc(row.advisor_name||"Chưa rõ")+'</strong></span></div>'+
       '</article>';
     }).join("");
+    document.querySelectorAll("[data-parts-tab]").forEach(button=>button.classList.toggle("active",button.dataset.partsTab===activePartsTab));
+    document.querySelectorAll("[data-parts-tab]").forEach(button=>button.onclick=()=>{activePartsTab=button.dataset.partsTab;loadPartsRequests();});
     host.querySelectorAll("[data-part-purchase-toggle]").forEach(button=>button.addEventListener("click",async()=>{
       const vehicleId=button.dataset.partPurchaseToggle,partName=button.dataset.partName;
       const purchased=button.dataset.purchased==="true";
@@ -1560,7 +1569,13 @@ async function loadIntakes(savedAdvisorId=null){
       advisorDrafts.set(id,{urgent:urgent.checked,delivery:delivery.value,parts:parts.value,original:button._advisorDraftOriginal||{urgent:urgent.defaultChecked,delivery:delivery.defaultValue,parts:parts.defaultValue,updatedAt:button.dataset.advisorUpdatedAt||""}});
     }
   });
-  const visibleData=activeIntakeScreen==="queue"
+  const visibleData=isWarehouse
+    ? data.filter(r=>{
+        const status=warehouseStatusByIntake[r.id]||{stock_status:"pending",quotation_status:"unknown"};
+        const completed=status.stock_status==="full"&&status.quotation_status==="available";
+        return activeWarehouseTab==="completed" ? completed : !completed;
+      })
+    : activeIntakeScreen==="queue"
     ? data.filter(r=>r.status!=="closed" && !(byIntake[r.id]||[]).some(a=>a.status==="in_progress") && !((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="done")))
     : activeIntakeScreen==="doing"
       ? data.filter(r=>(byIntake[r.id]||[]).some(a=>a.status==="in_progress"))
@@ -1670,6 +1685,10 @@ async function loadIntakes(savedAdvisorId=null){
   }).join("");
   }
 
+  if(isWarehouse){
+    document.querySelectorAll("[data-warehouse-tab]").forEach(button=>button.classList.toggle("active",button.dataset.warehouseTab===activeWarehouseTab));
+    document.querySelectorAll("[data-warehouse-tab]").forEach(button=>button.onclick=()=>{activeWarehouseTab=button.dataset.warehouseTab;loadIntakes();});
+  }
   assignmentDrafts.forEach((draft,id)=>{
     const select=host.querySelector('[data-tech-choice="'+id+'"]');
     const button=host.querySelector('[data-assign-intake="'+id+'"]');
