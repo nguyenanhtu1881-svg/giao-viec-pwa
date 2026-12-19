@@ -1,0 +1,122 @@
+-- Persist private vehicle documents and quotation revisions per intake.
+-- This migration must precede the Storage deletion policy that checks registered paths.
+begin;
+
+create table if not exists public.vehicle_intake_attachments (
+  id uuid primary key default gen_random_uuid(),
+  vehicle_intake_id uuid not null references public.vehicle_intakes(id) on delete cascade,
+  document_type text not null check (document_type in ('plate','quotation','repair_order','inspection')),
+  storage_path text not null unique,
+  file_name text not null check (char_length(file_name) between 1 and 255),
+  mime_type text not null check (mime_type in ('image/jpeg','image/png','image/webp')),
+  file_size_bytes bigint not null check (file_size_bytes > 0 and file_size_bytes <= 8388608),
+  uploaded_by uuid not null references public.profiles(id),
+  uploaded_by_name text not null default '',
+  created_at timestamptz not null default now(),
+  constraint vehicle_intake_attachments_storage_path_matches_owner
+    check (storage_path like uploaded_by::text || '/' || vehicle_intake_id::text || '/%')
+);
+
+create index if not exists vehicle_intake_attachments_vehicle_created_idx
+  on public.vehicle_intake_attachments(vehicle_intake_id, created_at desc);
+
+create index if not exists vehicle_intake_attachments_uploader_created_idx
+  on public.vehicle_intake_attachments(uploaded_by, created_at desc);
+
+create or replace function public.set_vehicle_intake_attachment_uploader_name()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  select coalesce(nullif(btrim(p.full_name), ''), 'Nhân viên')
+    into new.uploaded_by_name
+  from public.profiles p
+  where p.id = new.uploaded_by;
+
+  if new.uploaded_by_name is null then
+    raise exception 'Không tìm thấy hồ sơ nhân viên tải ảnh.';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists set_vehicle_intake_attachment_uploader_name
+  on public.vehicle_intake_attachments;
+create trigger set_vehicle_intake_attachment_uploader_name
+before insert on public.vehicle_intake_attachments
+for each row execute function public.set_vehicle_intake_attachment_uploader_name();
+
+alter table public.vehicle_intake_attachments enable row level security;
+
+drop policy if exists "vehicle attachments read permitted vehicle documents"
+  on public.vehicle_intake_attachments;
+create policy "vehicle attachments read permitted vehicle documents"
+on public.vehicle_intake_attachments
+for select
+to authenticated
+using (
+  exists (
+    select 1
+    from public.profiles p
+    where p.id = (select auth.uid())
+      and p.active = true
+      and (
+        p.role = 'admin'
+        or (p.role = 'employee' and p.work_role = 'manager')
+        or (
+          p.role = 'employee'
+          and p.work_role = 'intake'
+          and exists (
+            select 1 from public.vehicle_intakes vi
+            where vi.id = vehicle_intake_attachments.vehicle_intake_id
+              and vi.received_by = (select auth.uid())
+          )
+        )
+        or (
+          p.role = 'employee'
+          and p.work_role = 'technician'
+          and exists (
+            select 1 from public.vehicle_intake_technicians vit
+            where vit.vehicle_intake_id = vehicle_intake_attachments.vehicle_intake_id
+              and vit.technician_id = (select auth.uid())
+          )
+        )
+        or (
+          p.role = 'employee'
+          and p.work_role = 'warehouse'
+          and vehicle_intake_attachments.document_type = 'quotation'
+        )
+      )
+  )
+);
+
+drop policy if exists "active intake advisors append own vehicle attachments"
+  on public.vehicle_intake_attachments;
+create policy "active intake advisors append own vehicle attachments"
+on public.vehicle_intake_attachments
+for insert
+to authenticated
+with check (
+  uploaded_by = (select auth.uid())
+  and exists (
+    select 1
+    from public.profiles p
+    where p.id = (select auth.uid())
+      and p.active = true
+      and p.role = 'employee'
+      and p.work_role = 'intake'
+  )
+  and exists (
+    select 1
+    from public.vehicle_intakes vi
+    where vi.id = vehicle_intake_attachments.vehicle_intake_id
+      and vi.received_by = (select auth.uid())
+      and vi.status <> 'closed'
+  )
+);
+
+grant select, insert on public.vehicle_intake_attachments to authenticated;
+
+commit;
