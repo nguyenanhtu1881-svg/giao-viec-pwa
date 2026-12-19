@@ -1252,6 +1252,7 @@ async function loadIntakes(savedAdvisorId=null){
       const technicianId=btn.dataset.saveTechNickname;
       const input=nicknamePanel.querySelector('[data-tech-nickname="'+technicianId+'"]');
       const nickname=(input?.value||"").trim();
+      if(input)input.disabled=true;
       btn.disabled=true;
       try{
         let result;
@@ -1271,7 +1272,7 @@ async function loadIntakes(savedAdvisorId=null){
       }catch(error){
         console.error("Technician nickname save failed",error);
         toast(error?.message||"Không thể lưu tên gợi nhớ. Vui lòng thử lại.");
-      }finally{btn.disabled=false;}
+      }finally{if(input)input.disabled=false;btn.disabled=false;}
     }));
   }
 
