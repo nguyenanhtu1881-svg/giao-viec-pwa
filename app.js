@@ -1079,8 +1079,7 @@ async function loadPartsRequests(){
     if(!data?.length){host.innerHTML='<div class="empty">Hiện không có xe cần mua phụ tùng ngoài.</div>';return}
     host.innerHTML=data.map(row=>{
       const purchased=row.external_parts_purchased||[];
-      const partRows=(row.external_parts||"").split(/\r?
-/).map(x=>x.trim()).filter(Boolean);
+      const partRows=(row.external_parts||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
       const partList=partRows.map(part=>{
         const done=purchased.includes(part);
         return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+
@@ -1274,8 +1273,7 @@ async function loadIntakes(){
       :"";
     const partsInfo=r.external_parts
       ?'<div class="task-notes"><strong>Phụ tùng mua ngoài:</strong></div>'+
-        r.external_parts.split(/\r?
-/).map(part=>part.trim()).filter(Boolean).map(part=>{
+        r.external_parts.split(/\r?\n/).map(part=>part.trim()).filter(Boolean).map(part=>{
           const purchased=(r.external_parts_purchased||[]).includes(part);
           return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+
             (purchased?'<span class="pill done">Đã mua hàng</span>':'<span class="pill paused">Chờ mua</span>')+
@@ -1335,12 +1333,8 @@ async function loadIntakes(){
           if(vehicleError)throw vehicleError;
           const plateById=Object.fromEntries((oldVehicles||[]).map(vehicle=>[vehicle.id,vehicle.plate_number||"xe chưa có biển số"]));
           const dispatchLines=activeRows.map(row=>displayTechnicianName(row.technician_id,row.profile?.full_name)+" đang làm xe "+(plateById[row.vehicle_intake_id]||"khác"));
-          const warning="KTV đang trong tình trạng làm việc:
-"+dispatchLines.join("
-")+
-            "
-
-Nếu tiếp tục, hệ thống sẽ tự tạm dừng xe hiện tại, chốt thời gian làm đến thời điểm điều động và ghi lý do “Quản lý điều động”. KTV sẽ nhận xe mới ở trạng thái chờ bắt đầu. Bạn có muốn tiếp tục không?";
+          const warning="KTV đang trong tình trạng làm việc:\n"+dispatchLines.join("\n")+
+            "\n\nNếu tiếp tục, hệ thống sẽ tự tạm dừng xe hiện tại, chốt thời gian làm đến thời điểm điều động và ghi lý do “Quản lý điều động”. KTV sẽ nhận xe mới ở trạng thái chờ bắt đầu. Bạn có muốn tiếp tục không?";
           if(!window.confirm(warning))return;
           confirmedActiveDispatch=true;
         }
