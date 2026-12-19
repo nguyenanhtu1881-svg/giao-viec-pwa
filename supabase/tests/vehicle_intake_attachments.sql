@@ -18,6 +18,11 @@ insert into public.profiles(id,full_name,email,role,active,work_role) values
  ('96000000-0000-0000-0000-000000000006','Workshop Manager','attach-manager@example.invalid','employee',true,'manager')
 on conflict(id) do update set full_name=excluded.full_name,email=excluded.email,role=excluded.role,active=excluded.active,work_role=excluded.work_role;
 
+-- Both advisors are registered intake stations for real Storage upload-policy tests.
+insert into public.intake_station_users(profile_id,station_no) values
+ ('96000000-0000-0000-0000-000000000002',3),
+ ('96000000-0000-0000-0000-000000000003',4);
+
 insert into public.vehicle_intakes(id,plate_number,image_path,station_no,received_by,received_at)
 values
  ('96000000-0000-0000-0000-000000000010','50H-96010','96000000-0000-0000-0000-000000000002/original-a.jpg',1,'96000000-0000-0000-0000-000000000002',now()),
@@ -48,6 +53,11 @@ begin
  select count(*) into v_count from public.vehicle_intake_attachments;
  select count(*) into v_storage from storage.objects where bucket_id='vehicle-intakes' and name like '96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/%';
  if v_count<>3 or v_storage<>3 then raise exception 'Owner should see all 3 own attachments and objects; rows %, objects %.',v_count,v_storage; end if;
+ insert into storage.objects(bucket_id,name)
+ values('vehicle-intakes','96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/new-owner-upload.jpg');
+ if not exists(select 1 from storage.objects where bucket_id='vehicle-intakes' and name='96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/new-owner-upload.jpg') then
+  raise exception 'Owning advisor could not upload an object to their own storage prefix.';
+ end if;
  begin
   insert into public.vehicle_intake_attachments(vehicle_intake_id,document_type,storage_path,file_name,mime_type,file_size_bytes,uploaded_by)
   values('96000000-0000-0000-0000-000000000011','quotation','96000000-0000-0000-0000-000000000002/foreign/forbidden.jpg','forbidden.jpg','image/jpeg',1024,'96000000-0000-0000-0000-000000000002');
@@ -65,6 +75,12 @@ begin
  select count(*) into v_count from public.vehicle_intake_attachments where vehicle_intake_id='96000000-0000-0000-0000-000000000010';
  select count(*) into v_storage from storage.objects where bucket_id='vehicle-intakes' and name like '96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/%';
  if v_count<>0 or v_storage<>0 then raise exception 'Unrelated advisor can read another advisor attachment or object.'; end if;
+ begin
+  insert into storage.objects(bucket_id,name)
+  values('vehicle-intakes','96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/forbidden-cross-account-upload.jpg');
+  raise exception 'Unrelated advisor uploaded into another account storage prefix.';
+ exception when insufficient_privilege then null;
+ end;
 end
 $other_advisor$;
 
