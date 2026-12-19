@@ -96,6 +96,26 @@ jobs:
           }
           console.log("Role-specific workspace refresh and task realtime isolation guards are present.");
           NODE
+      - name: Verify vehicle realtime refreshes are coalesced
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const errors = [];
+          if (!app.includes("vehicleIntakeRefreshTimeout=setTimeout(") ||
+              !app.includes("if(vehicleIntakeRefreshTimeout)clearTimeout(vehicleIntakeRefreshTimeout);") ||
+              !app.includes("},180);")) {
+            errors.push("Vehicle, assignment and event realtime bursts must be coalesced into one refresh.");
+          }
+          if (!app.includes("if(currentUser?.id!==userId)return;")) {
+            errors.push("A delayed vehicle refresh must not update a different signed-in account.");
+          }
+          if (errors.length) {
+            console.error(errors.join("\\n"));
+            process.exit(1);
+          }
+          console.log("Vehicle realtime refresh coalescing and account guard are present.");
+          NODE
       - name: Verify advisor repair workflow and parts clerk screen
         run: |
           node --input-type=module <<'NODE'
