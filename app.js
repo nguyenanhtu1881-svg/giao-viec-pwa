@@ -1235,11 +1235,19 @@ async function loadIntakes(savedAdvisorId=null){
   const displayTechnicianName=(technicianId,fullName)=>managerNicknameByTech[technicianId]||fullName||"Kỹ thuật viên";
   const nicknamePanel=$("managerNicknamePanel");
   if(nicknamePanel){
+    // Preserve unsaved manager nickname edits across realtime refreshes.
+    const nicknameDrafts=new Map();
+    nicknamePanel.querySelectorAll("[data-tech-nickname]").forEach(input=>{
+      if(input.value!==input.defaultValue)nicknameDrafts.set(input.dataset.techNickname,input.value);
+    });
     nicknamePanel.classList.toggle("hidden",!isManager);
     nicknamePanel.innerHTML=isManager
       ? '<div class="section-heading"><div><div class="eyebrow">DANH SÁCH RIÊNG CỦA QUẢN LÝ</div><h3>Tên gợi nhớ kỹ thuật viên</h3><p class="muted small">Tên này chỉ hiển thị trong màn hình Quản lý. Để trống rồi lưu sẽ dùng lại họ tên thật.</p></div></div>'+
         '<div class="stack">'+(techRes.data||[]).filter(t=>t.active).map(t=>'<div class="task-actions"><label class="grow">'+esc(t.full_name||"Kỹ thuật viên")+'<input type="text" maxlength="80" data-tech-nickname="'+esc(t.id)+'" value="'+esc(managerNicknameByTech[t.id]||"")+'" placeholder="Nhập tên gợi nhớ (không bắt buộc)"></label><button class="btn btn-light" type="button" data-save-tech-nickname="'+esc(t.id)+'">Lưu</button></div>').join("")+'</div>'
       : "";
+    nicknamePanel.querySelectorAll("[data-tech-nickname]").forEach(input=>{
+      if(nicknameDrafts.has(input.dataset.techNickname))input.value=nicknameDrafts.get(input.dataset.techNickname);
+    });
     nicknamePanel.querySelectorAll("[data-save-tech-nickname]").forEach(btn=>btn.addEventListener("click",async()=>{
       const technicianId=btn.dataset.saveTechNickname;
       const input=nicknamePanel.querySelector('[data-tech-nickname="'+technicianId+'"]');
@@ -1258,6 +1266,7 @@ async function loadIntakes(savedAdvisorId=null){
         }
         if(result.error)throw result.error;
         toast(nickname?"Đã lưu tên gợi nhớ.":"Đã xóa tên gợi nhớ; màn hình Quản lý sẽ dùng họ tên thật.");
+        if(input)input.defaultValue=input.value;
         await loadIntakes();
       }catch(error){
         console.error("Technician nickname save failed",error);
