@@ -62,6 +62,16 @@ self.addEventListener("notificationclick",event=>{
   }catch{}
   event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(windows=>{
     const existing=windows.find(client=>client.url.startsWith(self.registration.scope));
-    return existing?existing.focus():clients.openWindow(target);
+    if(!existing)return clients.openWindow(target);
+    return (async()=>{
+      // A notification can point to a specific vehicle or task. Reuse the
+      // current app window, but navigate it before bringing it to the front.
+      try{
+        if(typeof existing.navigate==="function")await existing.navigate(target);
+      }catch(error){
+        // A failed navigation must not prevent the user from reaching the app.
+      }
+      return existing.focus();
+    })();
   }));
 });
