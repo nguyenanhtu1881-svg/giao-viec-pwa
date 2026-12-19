@@ -18,7 +18,7 @@ async function createIntakeImageUrls(rows){
     }
   }));
 }
-let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], taskHistory = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", lastOcrPlate = "", intakeImageRevision = 0, taskAssignmentChannel = null, vehicleIntakeChannel = null, taskLoadSequence = 0, intakeLoadSequence = 0, techVehicleLoadSequence = 0, partsRequestRefreshInterval = null;
+let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], taskHistory = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", lastOcrPlate = "", intakeImageRevision = 0, taskAssignmentChannel = null, vehicleIntakeChannel = null, taskLoadSequence = 0, intakeLoadSequence = 0, techVehicleLoadSequence = 0, partsRequestRefreshInterval = null, vehicleIntakeRefreshTimeout = null;
 const vehicleProgressUpdates = new Set();
 const taskProgressUpdates = new Set();
 
@@ -529,11 +529,17 @@ async function setupVehicleIntakeRealtime(userId){
   if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager"||profile?.work_role==="technician"||profile?.work_role==="parts_clerk"))return;
   let hasSubscribed=false;
   const refreshVehicleViews=()=>{
-    if(currentUser?.id!==userId)return;
-    if(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager")loadIntakes();
-    if(profile?.work_role==="intake")loadAdvisorTechnicians();
-    if(profile?.work_role==="technician")loadTechVehicles();
-    if(profile?.work_role==="parts_clerk")loadPartsRequests();
+    // One database action can emit changes for the vehicle, assignment and
+    // event tables. Coalesce that burst into one authoritative refresh per view.
+    if(vehicleIntakeRefreshTimeout)clearTimeout(vehicleIntakeRefreshTimeout);
+    vehicleIntakeRefreshTimeout=setTimeout(()=>{
+      vehicleIntakeRefreshTimeout=null;
+      if(currentUser?.id!==userId)return;
+      if(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager")loadIntakes();
+      if(profile?.work_role==="intake")loadAdvisorTechnicians();
+      if(profile?.work_role==="technician")loadTechVehicles();
+      if(profile?.work_role==="parts_clerk")loadPartsRequests();
+    },180);
   };
   vehicleIntakeChannel=supabaseClient.channel("vehicle-intake-progress-"+userId)
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intakes"},refreshVehicleViews)
