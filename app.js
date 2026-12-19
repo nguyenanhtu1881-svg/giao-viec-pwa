@@ -98,7 +98,8 @@ $("signupForm").addEventListener("submit", async e => {
   const form=$("signupForm"),button=form.querySelector('button[type="submit"]');
   const full_name=$("signupName").value.trim(),username=$("signupUsername").value.trim().toLowerCase(),email=$("signupEmail").value.trim(),password=$("signupPassword").value;
   const requested_work_role=$("signupWorkRole").value;
-  if(!full_name){msg("signupMessage","Vui lòng nhập họ và tên.");return}\n  if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)){msg("signupMessage","Tên tài khoản gồm 3–32 ký tự: chữ thường, số, dấu chấm, gạch dưới hoặc gạch ngang.");return}
+  if(!full_name){msg("signupMessage","Vui lòng nhập họ và tên.");return}
+  if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)){msg("signupMessage","Tên tài khoản gồm 3–32 ký tự: chữ thường, số, dấu chấm, gạch dưới hoặc gạch ngang.");return}
   if(!["intake","technician","parts_clerk","manager"].includes(requested_work_role)){msg("signupMessage","Vui lòng chọn vị trí công việc.");return}
   button.disabled=true;
   msg("signupMessage","Đang tạo tài khoản...",false);
@@ -1078,7 +1079,8 @@ async function loadPartsRequests(){
     if(!data?.length){host.innerHTML='<div class="empty">Hiện không có xe cần mua phụ tùng ngoài.</div>';return}
     host.innerHTML=data.map(row=>{
       const purchased=row.external_parts_purchased||[];
-      const partRows=(row.external_parts||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+      const partRows=(row.external_parts||"").split(/\r?
+/).map(x=>x.trim()).filter(Boolean);
       const partList=partRows.map(part=>{
         const done=purchased.includes(part);
         return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+
@@ -1272,7 +1274,8 @@ async function loadIntakes(){
       :"";
     const partsInfo=r.external_parts
       ?'<div class="task-notes"><strong>Phụ tùng mua ngoài:</strong></div>'+
-        r.external_parts.split(/\r?\n/).map(part=>part.trim()).filter(Boolean).map(part=>{
+        r.external_parts.split(/\r?
+/).map(part=>part.trim()).filter(Boolean).map(part=>{
           const purchased=(r.external_parts_purchased||[]).includes(part);
           return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+
             (purchased?'<span class="pill done">Đã mua hàng</span>':'<span class="pill paused">Chờ mua</span>')+
@@ -1332,8 +1335,12 @@ async function loadIntakes(){
           if(vehicleError)throw vehicleError;
           const plateById=Object.fromEntries((oldVehicles||[]).map(vehicle=>[vehicle.id,vehicle.plate_number||"xe chưa có biển số"]));
           const dispatchLines=activeRows.map(row=>displayTechnicianName(row.technician_id,row.profile?.full_name)+" đang làm xe "+(plateById[row.vehicle_intake_id]||"khác"));
-          const warning="KTV đang trong tình trạng làm việc:\n"+dispatchLines.join("\n")+
-            "\n\nNếu tiếp tục, hệ thống sẽ tự tạm dừng xe hiện tại, chốt thời gian làm đến thời điểm điều động và ghi lý do “Quản lý điều động”. KTV sẽ nhận xe mới ở trạng thái chờ bắt đầu. Bạn có muốn tiếp tục không?";
+          const warning="KTV đang trong tình trạng làm việc:
+"+dispatchLines.join("
+")+
+            "
+
+Nếu tiếp tục, hệ thống sẽ tự tạm dừng xe hiện tại, chốt thời gian làm đến thời điểm điều động và ghi lý do “Quản lý điều động”. KTV sẽ nhận xe mới ở trạng thái chờ bắt đầu. Bạn có muốn tiếp tục không?";
           if(!window.confirm(warning))return;
           confirmedActiveDispatch=true;
         }
@@ -1343,7 +1350,9 @@ async function loadIntakes(){
         const warning=selected.length
           ? "Các kỹ thuật viên bị gỡ sẽ không thể tiếp tục cập nhật hồ sơ này. Nếu phân công lại sau đó, tiến độ hiện tại của họ sẽ được đặt lại; lịch sử sự kiện vẫn được giữ."
           : "Bạn đang gỡ toàn bộ kỹ thuật viên khỏi hồ sơ. Hồ sơ sẽ không tự hoàn thành và không đủ điều kiện dọn dữ liệu cho đến khi có phân công hoàn tất.";
-        if(!window.confirm("Xác nhận gỡ "+removed.length+" kỹ thuật viên: "+names+"?\n\n"+warning))return;
+        if(!window.confirm("Xác nhận gỡ "+removed.length+" kỹ thuật viên: "+names+"?
+
+"+warning))return;
       }
       const {error}=await supabaseClient.rpc("admin_dispatch_vehicle_intake_technicians",{
         p_vehicle_intake_id:id,
