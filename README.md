@@ -24,7 +24,8 @@
 | Quản lý xưởng | Xem hồ sơ xe, phân công/điều động KTV, theo dõi tiến độ và lịch sử; không có quyền quản trị tài khoản hoặc đóng ngoại lệ |
 | Cố vấn dịch vụ | Tiếp nhận xe tại vị trí được gán, theo dõi KTV bận/rảnh, đánh dấu xe gấp, nhập giờ giao dự kiến và phụ tùng cần mua ngoài |
 | Kỹ thuật viên | Xem xe được phân công, bắt đầu/tạm dừng/tiếp tục/hoàn thành phần việc; mỗi lần chỉ có một xe đang chạy |
-| Nhân viên phụ tùng | Chỉ xem các xe có yêu cầu mua ngoài, tên từng phụ tùng và CVDV phụ trách; cập nhật trạng thái đã mua theo từng món và có lịch sử thao tác |\n| Thủ kho | Xem toàn bộ hồ sơ xe và báo giá; cập nhật độc lập tình trạng phụ tùng trong kho và tình trạng báo giá, có lịch sử người cập nhật/thời gian; không có quyền quản trị hoặc điều hành như Quản lý |
+| Nhân viên phụ tùng | Chỉ xem các xe có yêu cầu mua ngoài, tên từng phụ tùng và CVDV phụ trách; cập nhật trạng thái đã mua theo từng món và có lịch sử thao tác |
+| Thủ kho | Xem toàn bộ hồ sơ xe và báo giá; cập nhật độc lập tình trạng phụ tùng trong kho và tình trạng báo giá, có lịch sử người cập nhật/thời gian; không có quyền quản trị hoặc điều hành như Quản lý |
 | Nhân viên | Xem và cập nhật các công việc được giao |
 
 Tài khoản tự đăng ký ở trạng thái chờ kích hoạt. Chỉ tài khoản Admin được phép quản lý mới kích hoạt và gán vai trò.
@@ -77,7 +78,7 @@ PWA, camera và thông báo đẩy cần ngữ cảnh an toàn (HTTPS hoặc loc
 - [ ] Kiểm tra đồng thời trên hai thiết bị: cùng một KTV thử bắt đầu hai xe gần như cùng lúc; chỉ một thao tác được phép thành công, thao tác còn lại phải nhận thông báo đang có xe khác chạy. CI hiện đã có bài kiểm thử tranh chấp thật bằng hai kết nối PostgreSQL song song trên database cô lập; vẫn cần xác nhận trải nghiệm và thông báo trên hai thiết bị thực tế trong UAT.
 - [ ] Cấp quyền thông báo trên hai thiết bị và xác nhận thông báo khi có giao việc.
 - [ ] Kiểm tra quyền truy cập trái vai trò, tài khoản bị khóa và trường hợp mất mạng.
-- [ ] Kiểm tra tác vụ lưu trữ chỉ xử lý hồ sơ đã đóng, đủ 45 ngày, có phân công và tất cả kỹ thuật viên đang được phân công đã hoàn thành.
+- [ ] Kiểm tra tác vụ lưu trữ chỉ xử lý hồ sơ đã đóng, đủ 90 ngày, có phân công và tất cả kỹ thuật viên đang được phân công đã hoàn thành.
 
 ## Nguyên tắc an toàn dữ liệu
 
