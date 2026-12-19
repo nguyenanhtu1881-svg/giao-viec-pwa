@@ -16,18 +16,19 @@ values('vehicle-intakes','93000000-0000-0000-0000-000000000002/warehouse-test.jp
 set local role authenticated;
 select set_config('request.jwt.claim.sub','93000000-0000-0000-0000-000000000001',true);
 do $warehouse$
-declare v_intakes integer; v_images integer;
+declare v_intakes integer; v_images integer; v_updated integer;
 begin
   if not public.is_active_warehouse_staff() then raise exception 'Active warehouse role helper should return true.'; end if;
   if public.is_admin() or public.is_active_workshop_manager() then raise exception 'Warehouse role must not inherit Admin or manager permissions.'; end if;
   select count(*) into v_intakes from public.vehicle_intakes where id='93000000-0000-0000-0000-000000000010';
   select count(*) into v_images from storage.objects where bucket_id='vehicle-intakes' and name='93000000-0000-0000-0000-000000000002/warehouse-test.jpg';
   if v_intakes<>1 or v_images<>1 then raise exception 'Warehouse read access failed: vehicles %, images %.',v_intakes,v_images; end if;
-  begin
-    update public.vehicle_intakes set plate_number='MUST-NOT-CHANGE' where id='93000000-0000-0000-0000-000000000010';
+  update public.vehicle_intakes set plate_number='MUST-NOT-CHANGE'
+  where id='93000000-0000-0000-0000-000000000010';
+  get diagnostics v_updated = row_count;
+  if v_updated <> 0 then
     raise exception 'Warehouse unexpectedly updated a vehicle record.';
-  exception when insufficient_privilege then null;
-  end;
+  end if;
 end
 $warehouse$;
 rollback;
