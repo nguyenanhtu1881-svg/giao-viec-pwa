@@ -1317,6 +1317,13 @@ async function loadIntakes(savedAdvisorId=null){
 
   // Capture unsaved advisor fields immediately before replacing the cards.
   // Realtime updates can arrive while an advisor is typing.
+  const assignmentDrafts=new Map();
+  host.querySelectorAll("[data-tech-choice]").forEach(select=>{
+    const selected=[...select.options].filter(o=>o.selected).map(o=>o.value).sort();
+    const original=[...select.options].filter(o=>o.defaultSelected).map(o=>o.value).sort();
+    if(JSON.stringify(selected)!==JSON.stringify(original))
+      assignmentDrafts.set(select.dataset.techChoice,{selected,original});
+  });
   const advisorDrafts=new Map();
   host.querySelectorAll("[data-save-advisor-details]").forEach(button=>{
     const id=button.dataset.saveAdvisorDetails;
@@ -1386,6 +1393,22 @@ async function loadIntakes(savedAdvisorId=null){
       advisorControls+history+assignmentControls+'</article>';
   }).join("");
 
+  assignmentDrafts.forEach((draft,id)=>{
+    const select=host.querySelector('[data-tech-choice="'+id+'"]');
+    const button=host.querySelector('[data-assign-intake="'+id+'"]');
+    if(!select||!button)return;
+    const current=[...select.options].filter(o=>o.defaultSelected).map(o=>o.value).sort();
+    const available=new Set([...select.options].map(o=>o.value));
+    if(JSON.stringify(current)!==JSON.stringify(draft.original)||draft.selected.some(v=>!available.has(v))){
+      button.disabled=true;
+      const warning=document.createElement("p");
+      warning.className="task-notes";
+      warning.textContent="Phân công đã thay đổi trên hệ thống. Vui lòng kiểm tra và tải lại trước khi lưu.";
+      button.parentElement.appendChild(warning);
+      return;
+    }
+    [...select.options].forEach(o=>o.selected=draft.selected.includes(o.value));
+  });
   advisorDrafts.forEach((draft,id)=>{
     const urgent=host.querySelector('[data-advisor-urgent="'+id+'"]');
     const delivery=host.querySelector('[data-advisor-delivery="'+id+'"]');
@@ -1460,6 +1483,7 @@ async function loadIntakes(savedAdvisorId=null){
         }
       }
       toast(notificationNote?"Đã cập nhật phân công."+notificationNote:"Đã cập nhật kỹ thuật viên.");
+      if(picker)[...picker.options].forEach(o=>o.defaultSelected=o.selected);
       await loadIntakes();
     }catch(error){
       console.error("Vehicle technician assignment failed",error);
