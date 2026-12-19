@@ -14,7 +14,7 @@
 - Kỹ thuật viên và quản lý nhìn thấy mức độ gấp, giờ giao dự kiến và thời gian thực làm; CVDV theo dõi tình trạng bận/rảnh.
 - Nhân viên kho phụ tùng có màn hình riêng, chỉ xem xe còn phụ tùng cần mua ngoài, tên từng phụ tùng và CVDV phụ trách; kho đánh dấu đã mua theo từng món, CVDV và quản lý thấy trạng thái đã mua/chờ mua.
 - Thông báo đẩy trên trình duyệt/thiết bị đã cấp quyền.
-- Lưu trữ hồ sơ tiếp nhận: chỉ xem xét dọn hồ sơ đã đóng đủ điều kiện sau 45 ngày; ảnh Storage được xử lý trước, sau đó mới xóa bản ghi. Hồ sơ còn kỹ thuật viên chưa hoàn thành không đủ điều kiện dọn.
+- Lưu trữ hồ sơ tiếp nhận: chỉ xem xét dọn hồ sơ đã đóng đủ điều kiện sau 90 ngày; ảnh Storage được xử lý trước, sau đó mới xóa bản ghi. Hồ sơ còn kỹ thuật viên chưa hoàn thành không đủ điều kiện dọn.
 
 ## Vai trò
 
@@ -24,7 +24,7 @@
 | Quản lý xưởng | Xem hồ sơ xe, phân công/điều động KTV, theo dõi tiến độ và lịch sử; không có quyền quản trị tài khoản hoặc đóng ngoại lệ |
 | Cố vấn dịch vụ | Tiếp nhận xe tại vị trí được gán, theo dõi KTV bận/rảnh, đánh dấu xe gấp, nhập giờ giao dự kiến và phụ tùng cần mua ngoài |
 | Kỹ thuật viên | Xem xe được phân công, bắt đầu/tạm dừng/tiếp tục/hoàn thành phần việc; mỗi lần chỉ có một xe đang chạy |
-| Nhân viên kho phụ tùng | Chỉ xem các xe có yêu cầu mua ngoài, phụ tùng cần mua và CVDV phụ trách |
+| Nhân viên phụ tùng | Chỉ xem các xe có yêu cầu mua ngoài, tên từng phụ tùng và CVDV phụ trách; cập nhật trạng thái đã mua theo từng món và có lịch sử thao tác |\n| Thủ kho | Xem toàn bộ hồ sơ xe và báo giá; cập nhật độc lập tình trạng phụ tùng trong kho và tình trạng báo giá, có lịch sử người cập nhật/thời gian; không có quyền quản trị hoặc điều hành như Quản lý |
 | Nhân viên | Xem và cập nhật các công việc được giao |
 
 Tài khoản tự đăng ký ở trạng thái chờ kích hoạt. Chỉ tài khoản Admin được phép quản lý mới kích hoạt và gán vai trò.
@@ -57,7 +57,7 @@ PWA, camera và thông báo đẩy cần ngữ cảnh an toàn (HTTPS hoặc loc
 - Branch phát triển hiện tại: `codex/giao-viec-technical-fixes`.
 - Workflow GitHub Actions **Validate Supabase migrations** kiểm tra cú pháp JavaScript/Service Worker/Edge Functions và dựng lại database thử nghiệm để chạy regression tests.
 - Không merge vào `main`, không chạy migration trên Supabase Production và không deploy Edge Functions khi chưa hoàn tất rà soát, sao lưu và có xác nhận phát hành.
-- Bộ migration trên branch hiện được workflow kiểm tra theo danh sách 31 phiên bản: các migration lịch sử được khôi phục/đối chiếu với SQL Production và các migration bổ sung cho tiến độ xe/nhân viên, thời gian làm việc, giới hạn một xe đang chạy trên mỗi KTV, thông tin xe gấp/phụ tùng mua ngoài và trạng thái mua theo từng phụ tùng, bảo vệ phân công khỏi việc gỡ KTV khi đang làm và tuần tự hóa khóa giữa phân công với thao tác bắt đầu/dừng đồng hồ, giới hạn quyền gọi hàm quản trị is_admin() và thu hồi quyền đọc, tạo hồ sơ và thay đổi ảnh tiếp nhận của tài khoản đã bị khóa và cấp quyền điều phối giới hạn cho vị trí Quản lý xưởng và lưu tên gợi nhớ KTV riêng theo từng quản lý, đăng nhập bằng tên tài khoản, yêu cầu đổi mật khẩu tạm thời do Admin cấp và giới hạn thử sai đăng nhập. CI dựng lại PostgreSQL cô lập, áp dụng migration và chạy regression tests; không chạy lại 11 migration lịch sử trên Production như một đợt migration mới. Trước phát hành phải đối chiếu migration history thực tế và lập kế hoạch áp dụng riêng các migration bổ sung.
+- Bộ migration trên branch hiện được workflow kiểm tra theo danh sách 40 phiên bản: các migration lịch sử được khôi phục/đối chiếu với SQL Production và các migration bổ sung cho tiến độ xe/nhân viên, thời gian làm việc, giới hạn một xe đang chạy trên mỗi KTV, thông tin xe gấp/phụ tùng mua ngoài và trạng thái mua theo từng phụ tùng, lưu lịch sử mua/hoàn tác theo từng món, bảo vệ phân công khỏi việc gỡ KTV khi đang làm và tuần tự hóa khóa giữa phân công với thao tác bắt đầu/dừng đồng hồ, giới hạn quyền gọi hàm quản trị is_admin() và thu hồi quyền đọc, tạo hồ sơ và thay đổi ảnh tiếp nhận của tài khoản đã bị khóa, quyền đọc hồ sơ/báo giá chỉ dành cho Thủ kho, trạng thái kho và báo giá có lịch sử, thông báo CVDV, lưu ảnh đính kèm riêng tư, lưu tên gợi nhớ KTV riêng theo từng quản lý, đăng nhập bằng tên tài khoản, yêu cầu đổi mật khẩu tạm thời do Admin cấp, giới hạn thử sai đăng nhập và thời hạn lưu trữ 90 ngày. CI dựng lại PostgreSQL cô lập, áp dụng migration và chạy regression tests; không chạy lại 11 migration lịch sử trên Production như một đợt migration mới. Trước phát hành phải đối chiếu migration history thực tế và lập kế hoạch áp dụng riêng các migration bổ sung.
 - Việc chạy test trên database cô lập không thay thế kiểm thử tích hợp bằng tài khoản thực tế trên môi trường staging.
 
 ### Checklist UAT trước khi sử dụng
