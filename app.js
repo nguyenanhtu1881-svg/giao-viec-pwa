@@ -39,7 +39,7 @@ const statusText = {todo:"Chưa làm", doing:"Đang làm", paused:"Tạm dừng"
 function currentTaskAssignment(task){return (task.assignments||[]).find(a=>a.employee_id===currentUser?.id)}
 function taskStatusForViewer(task){return profile?.role==="admin"?task.status:(currentTaskAssignment(task)?.status||task.status)}
 function isLate(t){return taskStatusForViewer(t)!=="done" && new Date(t.due_at).getTime()<Date.now()}
-function fmtDate(v){return new Intl.DateTimeFormat("vi-VN",{dateStyle:"short",timeStyle:"short"}).format(new Date(v))}
+function fmtDate(v){if(!v)return "Chưa có thời gian";const date=new Date(v);if(!Number.isFinite(date.getTime()))return "Thời gian không hợp lệ";return new Intl.DateTimeFormat("vi-VN",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(date)}
 function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 let toastTimeout=null;
 function toast(msg){
@@ -1626,7 +1626,7 @@ async function loadIntakes(savedAdvisorId=null){
     const warehouseStatus=warehouseStatusByIntake[r.id]||{stock_status:"pending",missing_parts_note:"",quotation_status:"unknown"};
     const stockLabels={pending:"Chưa kiểm tra",full:"Đã xuất đủ",partial:"Xuất một phần"};
     const quotationLabels={unknown:"Chưa cập nhật",available:"Đã có báo giá",missing:"Chưa có báo giá"};
-    const warehouseStatusInfo=(isWarehouse||isManager||isAdvisor)?'<div class="task-meta"><span>Phụ tùng: <strong>'+esc(stockLabels[warehouseStatus.stock_status]||warehouseStatus.stock_status)+'</strong></span><span>Báo giá: <strong>'+esc(quotationLabels[warehouseStatus.quotation_status]||warehouseStatus.quotation_status)+'</strong></span></div>'+
+    const warehouseStatusInfo=(isWarehouse||isManager||isAdvisor)?'<div class="task-meta"><span>Phụ tùng: <strong>'+esc(stockLabels[warehouseStatus.stock_status]||warehouseStatus.stock_status)+'</strong></span><span>Báo giá: <strong>'+esc(quotationLabels[warehouseStatus.quotation_status]||warehouseStatus.quotation_status)+'</strong></span></div>'+(warehouseStatus.updated_at?'<div class="task-meta"><span>Cập nhật trạng thái kho: '+esc(fmtDate(warehouseStatus.updated_at))+'</span></div>':"")+
       (warehouseStatus.missing_parts_note?'<div class="task-notes"><strong>Phụ tùng còn thiếu:</strong> '+esc(warehouseStatus.missing_parts_note)+'</div>':""):"";
     const warehouseHistory=(isWarehouse||isManager||isAdvisor)?(warehouseEventsByIntake[r.id]||[]).slice(0,6).map(ev=>{
       const field=ev.field_name==="stock_status"?"Xuất phụ tùng":"Tình trạng báo giá";
