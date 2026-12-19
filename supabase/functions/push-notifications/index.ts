@@ -40,7 +40,7 @@ Deno.serve(async (request) => {
   const user = userData?.user;
   if (userError || !user) return json({ error: "Unauthorized" }, 401);
 
-  const { data: profile } = await admin.from("profiles").select("role,active").eq("id", user.id).maybeSingle();
+  const { data: profile } = await admin.from("profiles").select("role,work_role,active").eq("id", user.id).maybeSingle();
   if (!profile?.active) return json({ error: "Account is inactive" }, 403);
 
   let body: Record<string, unknown>;
@@ -74,7 +74,12 @@ Deno.serve(async (request) => {
     return json({ registered: true });
   }
 
-  if (profile.role !== "admin") return json({ error: "Admin access required" }, 403);
+  // Workshop managers may notify technicians for vehicle dispatch only.
+  // General task notifications remain restricted to administrators.
+  const isWorkshopManager = profile.role === "employee" && profile.work_role === "manager";
+  if (profile.role !== "admin" && !(isWorkshopManager && body.action === "vehicle-assigned")) {
+    return json({ error: "Access denied" }, 403);
+  }
   let recipientIds: string[] = [];
   let title = "Giao Việc";
   let message = "Bạn có phân công mới.";
