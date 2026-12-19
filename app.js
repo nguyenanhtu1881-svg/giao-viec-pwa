@@ -1121,23 +1121,61 @@ async function loadIntakes(){
   const isAdmin=profile.role==="admin";
   const isManager=isAdmin||(profile.role==="employee"&&profile.work_role==="manager");
   const isAdvisor=profile.role==="employee"&&profile.work_role==="intake";
-  const [techRes,assignments]=await Promise.all([
+  const [techRes,assignments,nicknameRes]=await Promise.all([
     isManager
       ? supabaseClient.from("profiles").select("id,full_name,active").eq("work_role","technician").order("full_name")
       : Promise.resolve({data:[],error:null}),
     supabaseClient.from("vehicle_intake_technicians")
       .select("vehicle_intake_id,technician_id,status,pause_reason,started_at,completed_at,unassigned_at,profile:profiles!vehicle_intake_technicians_technician_id_fkey(full_name,active)")
       .in("vehicle_intake_id",data.map(row=>row.id))
-      .is("unassigned_at",null)
+      .is("unassigned_at",null),
+    isManager
+      ? supabaseClient.from("manager_technician_nicknames").select("technician_id,nickname").eq("manager_id",userId)
+      : Promise.resolve({data:[],error:null})
   ]);
   if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
 
   // Never render an empty technician picker when its source query failed:
   // saving that empty picker could unintentionally remove every assignment.
-  if(assignments.error || (isManager && techRes.error)){
-    host.innerHTML='<div class="empty">Không tải được danh sách kỹ thuật viên hoặc phân công hiện tại. Để tránh ghi đè nhầm, chức năng phân công đang tạm khóa. Vui lòng tải lại.</div>';
-    console.error("Intake assignment data unavailable",assignments.error||techRes.error);
+  if(assignments.error || (isManager && (techRes.error || nicknameRes.error))){
+    host.innerHTML='<div class="empty">Không tải được danh sách kỹ thuật viên, tên gợi nhớ hoặc phân công hiện tại. Để tránh ghi đè nhầm, chức năng phân công đang tạm khóa. Vui lòng tải lại.</div>';
+    console.error("Intake assignment data unavailable",assignments.error||techRes.error||nicknameRes.error);
     return;
+  }
+
+  const managerNicknameByTech=Object.fromEntries((nicknameRes.data||[]).map(row=>[row.technician_id,row.nickname]));
+  const displayTechnicianName=(technicianId,fullName)=>managerNicknameByTech[technicianId]||fullName||"Kỹ thuật viên";
+  const nicknamePanel=$("managerNicknamePanel");
+  if(nicknamePanel){
+    nicknamePanel.classList.toggle("hidden",!isManager);
+    nicknamePanel.innerHTML=isManager
+      ? '<div class="section-heading"><div><div class="eyebrow">DANH SÁCH RIÊNG CỦA QUẢN LÝ</div><h3>Tên gợi nhớ kỹ thuật viên</h3><p class="muted small">Tên này chỉ hiển thị trong màn hình Quản lý. Để trống rồi lưu sẽ dùng lại họ tên thật.</p></div></div>'+
+        '<div class="stack">'+(techRes.data||[]).map(t=>'<div class="task-actions"><label class="grow">'+esc(t.full_name||"Kỹ thuật viên")+'<input type="text" maxlength="80" data-tech-nickname="'+esc(t.id)+'" value="'+esc(managerNicknameByTech[t.id]||"")+'" placeholder="Nhập tên gợi nhớ (không bắt buộc)"></label><button class="btn btn-light" type="button" data-save-tech-nickname="'+esc(t.id)+'">Lưu</button></div>').join("")+'</div>'
+      : "";
+    nicknamePanel.querySelectorAll("[data-save-tech-nickname]").forEach(btn=>btn.addEventListener("click",async()=>{
+      const technicianId=btn.dataset.saveTechNickname;
+      const input=nicknamePanel.querySelector('[data-tech-nickname="'+technicianId+'"]');
+      const nickname=(input?.value||"").trim();
+      btn.disabled=true;
+      try{
+        let result;
+        if(nickname){
+          result=await supabaseClient.from("manager_technician_nicknames").upsert(
+            {manager_id:currentUser.id,technician_id:technicianId,nickname},
+            {onConflict:"manager_id,technician_id"}
+          );
+        }else{
+          result=await supabaseClient.from("manager_technician_nicknames")
+            .delete().eq("manager_id",currentUser.id).eq("technician_id",technicianId);
+        }
+        if(result.error)throw result.error;
+        toast(nickname?"Đã lưu tên gợi nhớ.":"Đã xóa tên gợi nhớ; màn hình Quản lý sẽ dùng họ tên thật.");
+        await loadIntakes();
+      }catch(error){
+        console.error("Technician nickname save failed",error);
+        toast(error?.message||"Không thể lưu tên gợi nhớ. Vui lòng thử lại.");
+      }finally{btn.disabled=false;}
+    }));
   }
 
   const byIntake={};
@@ -1178,7 +1216,7 @@ async function loadIntakes(){
   host.innerHTML=data.map((r,i)=>{
     const currentAssignments=byIntake[r.id]||[];
     const techLine=currentAssignments.map(a=>{
-      const name=a.profile?.full_name||"Kỹ thuật viên";
+      const name=displayTechnicianName(a.technician_id,a.profile?.full_name);
       return esc(name)+": "+esc(statusLabels[a.status]||a.status)+(a.status==="paused"&&a.pause_reason?" — "+esc(a.pause_reason):"");
     }).join(" · ")||"Chưa phân công";
     const history=events.error
@@ -1186,8 +1224,9 @@ async function loadIntakes(){
       : (eventsByIntake[r.id]||[]).slice(0,5).map(ev=>{
           const actor=ev.actor?.full_name||"Hệ thống";
           const technician=ev.technician?.full_name;
+          const technicianId=ev.technician_id;
           return '<div class="task-notes"><strong>'+esc(eventLabels[ev.event_type]||ev.event_type)+'</strong>'+
-            (technician?' · '+esc(technician):"")+' · '+esc(actor)+' · '+esc(fmtDate(ev.created_at))+
+            (technician?' · '+esc(displayTechnicianName(technicianId,technician)):"")+' · '+esc(actor)+' · '+esc(fmtDate(ev.created_at))+
             (ev.reason?' — '+esc(ev.reason):"")+'</div>';
         }).join("");
     const intakeLabel=r.status==="closed"?(r.admin_closed_at?"Đóng ngoại lệ bởi Admin":"Đã hoàn thành"):r.status==="assigned"?"Đã phân công":"Mới tiếp nhận";
@@ -1216,7 +1255,7 @@ async function loadIntakes(){
       const selected=currentAssignments.some(a=>a.technician_id===t.id);
       const disabled=!t.active&&!selected;
       return '<option value="'+esc(t.id)+'"'+(selected?' selected':"")+(disabled?' disabled':"")+'>'+
-        esc(t.full_name||"Kỹ thuật viên")+(t.active?"":" · Đã khóa")+'</option>';
+        esc(displayTechnicianName(t.id,t.full_name))+(t.active?"":" · Đã khóa")+'</option>';
     }).join("");
     const assignmentControls=isManager
       ? '<div class="task-actions"><select multiple data-tech-choice="'+r.id+'" aria-label="Chọn kỹ thuật viên" size="3" '+(r.status==="closed"?"disabled":"")+'>'+options+'</select><button class="btn btn-light" type="button" data-assign-intake="'+r.id+'" '+(r.status==="closed"?"disabled":"")+'>Lưu phân công</button>'+
@@ -1256,7 +1295,7 @@ async function loadIntakes(){
             .select("id,plate_number").in("id",oldVehicleIds);
           if(vehicleError)throw vehicleError;
           const plateById=Object.fromEntries((oldVehicles||[]).map(vehicle=>[vehicle.id,vehicle.plate_number||"xe chưa có biển số"]));
-          const dispatchLines=activeRows.map(row=>(row.profile?.full_name||"Kỹ thuật viên")+" đang làm xe "+(plateById[row.vehicle_intake_id]||"khác"));
+          const dispatchLines=activeRows.map(row=>displayTechnicianName(row.technician_id,row.profile?.full_name)+" đang làm xe "+(plateById[row.vehicle_intake_id]||"khác"));
           const warning="KTV đang trong tình trạng làm việc:\n"+dispatchLines.join("\n")+
             "\n\nNếu tiếp tục, hệ thống sẽ tự tạm dừng xe hiện tại, chốt thời gian làm đến thời điểm điều động và ghi lý do “Quản lý điều động”. KTV sẽ nhận xe mới ở trạng thái chờ bắt đầu. Bạn có muốn tiếp tục không?";
           if(!window.confirm(warning))return;
