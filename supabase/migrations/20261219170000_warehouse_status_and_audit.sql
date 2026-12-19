@@ -70,7 +70,6 @@ set search_path = ''
 as $function$
 declare
   v_actor uuid := auth.uid();
-  v_received_by uuid;
   v_old public.vehicle_intake_warehouse_status%rowtype;
   v_stock text;
   v_note text;
@@ -98,8 +97,7 @@ begin
     raise exception 'Chỉ được ghi chú phụ tùng thiếu khi cập nhật trạng thái xuất.';
   end if;
 
-  select i.received_by into v_received_by
-  from public.vehicle_intakes i
+  perform 1 from public.vehicle_intakes i
   where i.id = p_vehicle_intake_id and i.status <> 'closed'
   for update;
   if not found then
@@ -127,7 +125,7 @@ begin
     insert into public.vehicle_intake_warehouse_status_events(
       vehicle_intake_id,field_name,old_value,new_value,note,actor_id,actor_name
     ) values (
-      p_vehicle_intake_id,'stock_status',v_old.stock_status,v_stock,v_note,v_actor,(select p.full_name from public.profiles p where p.id=v_actor)
+      p_vehicle_intake_id,'stock_status',v_old.stock_status,v_stock,v_note,v_actor,coalesce((select p.full_name from public.profiles p where p.id=v_actor),'Thủ kho')
     );
   elsif p_stock_status = 'partial' and v_note is distinct from v_old.missing_parts_note then
     insert into public.vehicle_intake_warehouse_status_events(
