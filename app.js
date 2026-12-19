@@ -774,6 +774,19 @@ async function loadTechVehicles(){
     elapsedByVehicle[row.id]={seconds,running:activeSince!==null,available:!eventsResult.error};
   });
   const labels={assigned:"Chờ bắt đầu",in_progress:"Đang làm",paused:"Tạm dừng",completed:"Hoàn thành"};
+  // Capture unsaved advisor fields immediately before replacing the cards.
+  // Realtime updates can arrive while an advisor is typing.
+  const advisorDrafts=new Map();
+  host.querySelectorAll("[data-save-advisor-details]").forEach(button=>{
+    const id=button.dataset.saveAdvisorDetails;
+    if(id===savedAdvisorId)return;
+    const urgent=host.querySelector('[data-advisor-urgent="'+id+'"]');
+    const delivery=host.querySelector('[data-advisor-delivery="'+id+'"]');
+    const parts=host.querySelector('[data-advisor-parts="'+id+'"]');
+    if(urgent&&delivery&&parts&&(urgent.checked!==urgent.defaultChecked||delivery.value!==delivery.defaultValue||parts.value!==parts.defaultValue)){
+      advisorDrafts.set(id,{urgent:urgent.checked,delivery:delivery.value,parts:parts.value});
+    }
+  });
   host.innerHTML=data.map((r,i)=>{
     const assignment=(r.assignments||[]).find(a=>a.technician_id===currentUser.id);
     const status=assignment?.status||"assigned";
@@ -1182,9 +1195,11 @@ function toLocalDateTimeInput(value){
   return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
 
-async function loadIntakes(){
+async function loadIntakes(savedAdvisorId=null){
   const loadSequence=++intakeLoadSequence,userId=currentUser?.id;
-  const host=$("intakeHistory");if(!host)return;host.innerHTML='<div class="empty">Đang tải lịch sử...</div>';
+  const host=$("intakeHistory");if(!host)return;
+  // Keep the existing form visible during refresh so edits are not lost.
+  if(!host.querySelector("[data-save-advisor-details]"))host.innerHTML='<div class="empty">Đang tải lịch sử...</div>';
   try{
   let q=supabaseClient.from("vehicle_intakes")
     .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by,closed_at,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,external_parts,external_parts_purchased")
@@ -1353,6 +1368,15 @@ async function loadIntakes(){
       advisorControls+history+assignmentControls+'</article>';
   }).join("");
 
+  advisorDrafts.forEach((draft,id)=>{
+    const urgent=host.querySelector('[data-advisor-urgent="'+id+'"]');
+    const delivery=host.querySelector('[data-advisor-delivery="'+id+'"]');
+    const parts=host.querySelector('[data-advisor-parts="'+id+'"]');
+    if(urgent&&delivery&&parts){
+      urgent.checked=draft.urgent;delivery.value=draft.delivery;parts.value=draft.parts;
+    }
+  });
+
   host.querySelectorAll("[data-assign-intake]").forEach(btn=>btn.addEventListener("click",async()=>{
     btn.disabled=true;
     try{
@@ -1468,7 +1492,7 @@ async function loadIntakes(){
       });
       if(error)throw error;
       toast("Đã cập nhật thông tin xe.");
-      await loadIntakes();
+      await loadIntakes(id);
     }catch(error){
       console.error("Advisor vehicle details update failed",error);
       toast(error?.message||"Không lưu được thông tin xe. Vui lòng thử lại.");
@@ -1483,7 +1507,7 @@ async function loadIntakes(){
   }
 }
 
-$("refreshIntakesBtn")?.addEventListener("click",loadIntakes);
+$("refreshIntakesBtn")?.addEventListener("click",()=>loadIntakes());
 
 init();
 
