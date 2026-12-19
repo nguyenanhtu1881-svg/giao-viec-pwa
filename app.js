@@ -1217,9 +1217,23 @@ async function loadIntakes(savedAdvisorId=null){
   try{
   let q=supabaseClient.from("vehicle_intakes")
     .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by,closed_at,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,external_parts,external_parts_purchased")
-    .order("received_at",{ascending:false}).limit(100);
+    .order("received_at",{ascending:false});
   if(profile.role==="employee"&&profile.work_role==="intake")q=q.eq("received_by",currentUser.id).neq("status","closed");
-  const {data,error}=await q;
+  // The workshop can receive about 200 vehicles per month. Fetch every page
+  // so older open repairs are not hidden by an arbitrary 100-row screen limit.
+  const data=[];let offset=0,error=null;
+  while(true){
+    const page=await q.range(offset,offset+499);
+    if(page.error){error=page.error;break;}
+    const rows=page.data||[];data.push(...rows);
+    if(rows.length<500)break;
+    offset+=rows.length;
+    if(offset>=20000){
+      error=new Error("Số hồ sơ vượt giới hạn tải an toàn 20.000 xe. Vui lòng liên hệ quản trị viên.");
+      break;
+    }
+    if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
+  }
   if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
   if(error){
     if(host.querySelector("[data-save-advisor-details]"))toast("Không làm mới được dữ liệu. Nội dung đang nhập vẫn được giữ; vui lòng thử lại.");
