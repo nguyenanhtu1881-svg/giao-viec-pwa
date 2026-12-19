@@ -8,6 +8,7 @@ on:
       - "supabase/migrations/**"
       - "supabase/tests/**"
       - "supabase/functions/**"
+      - "supabase/config.toml"
       - "app.js"
       - "index.html"
       - "styles.css"
@@ -208,6 +209,12 @@ jobs:
         run: deno check supabase/functions/cleanup-vehicle-intakes/index.ts
       - name: Check web push Edge Function
         run: deno check supabase/functions/push-notifications/index.ts
+      - name: Check username login Edge Function
+        run: deno check supabase/functions/login-by-username/index.ts
+      - name: Check Admin password reset Edge Function
+        run: deno check supabase/functions/admin-reset-password/index.ts
+      - name: Check password change completion Edge Function
+        run: deno check supabase/functions/complete-password-change/index.ts
       - name: Test web push subscription validation
         run: deno test supabase/functions/push-notifications/validation_test.ts
 
