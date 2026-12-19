@@ -160,11 +160,21 @@ grant execute on function public.set_vehicle_intake_warehouse_status(uuid,text,t
 do $publication$
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
-    alter publication supabase_realtime add table public.vehicle_intake_warehouse_status;
-    alter publication supabase_realtime add table public.vehicle_intake_warehouse_status_events;
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime' and schemaname = 'public'
+        and tablename = 'vehicle_intake_warehouse_status'
+    ) then
+      alter publication supabase_realtime add table public.vehicle_intake_warehouse_status;
+    end if;
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime' and schemaname = 'public'
+        and tablename = 'vehicle_intake_warehouse_status_events'
+    ) then
+      alter publication supabase_realtime add table public.vehicle_intake_warehouse_status_events;
+    end if;
   end if;
-exception when duplicate_object then
-  null;
 end
 $publication$;
 
