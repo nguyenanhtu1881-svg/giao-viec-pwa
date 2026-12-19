@@ -1156,12 +1156,22 @@ async function loadPartsRequests(){
         await loadPartsRequests();
         if(purchased){
           toastWithAction("Đã xác nhận mua phụ tùng: "+partName,"Hoàn tác",async()=>{
-            const {error:undoError}=await supabaseClient.rpc("set_external_part_purchased",{
-              p_vehicle_intake_id:vehicleId,p_part_name:partName,p_purchased:false
-            });
-            if(undoError)throw undoError;
-            await loadPartsRequests();
-            toast("Đã hoàn tác trạng thái mua: "+partName);
+            if(loadPartsRequests.mutating)return;
+            loadPartsRequests.mutating=true;
+            ++loadPartsRequests.sequence;
+            try{
+              const {error:undoError}=await supabaseClient.rpc("set_external_part_purchased",{
+                p_vehicle_intake_id:vehicleId,p_part_name:partName,p_purchased:false
+              });
+              if(undoError)throw undoError;
+              loadPartsRequests.mutating=false;
+              await loadPartsRequests();
+              toast("Đã hoàn tác trạng thái mua: "+partName);
+            }catch(undoError){
+              loadPartsRequests.mutating=false;
+              await loadPartsRequests();
+              toast(undoError?.message||"Không hoàn tác được trạng thái mua. Vui lòng thử lại.");
+            }
           });
         }else{
           toast("Đã hoàn tác trạng thái mua: "+partName);
