@@ -185,7 +185,7 @@ jobs:
             ["Admin must see a warning when vehicle event history cannot be fully loaded", intakeLoader.includes("Không tải được lịch sử thao tác. Vui lòng tải lại để kiểm tra đầy đủ.")],
             ["Per-vehicle elapsed clock must be rendered in the status bar", technicianLoader.includes("tech-status-bar") && technicianLoader.includes("data-tech-elapsed-seconds")],
             ["Realtime event updates must refresh technician vehicles", app.includes('table:"vehicle_intake_technician_events"') && app.includes('profile?.work_role==="technician")loadTechVehicles()')],
-            ["Technician elapsed clock must start ticking after login", app.includes("profile=data; ensureClockInterval();") && app.includes("function ensureClockInterval()")],
+            ["Technician elapsed clock must start ticking after login, after the temporary-password gate", (() => { const enterStart=app.indexOf("async function enterApp(user)"); const enterEnd=app.indexOf("async function loadEmployees()",enterStart); const enterBlock=app.slice(enterStart,enterEnd); const gate=enterBlock.indexOf("if(profile.must_change_password)"); const clock=enterBlock.indexOf("ensureClockInterval()"); return gate>=0 && clock>gate && enterBlock.includes("function ensureClockInterval")===false && app.includes("function ensureClockInterval()"); })()],
             ["A technician paused by manager dispatch must see the reason and may resume or complete the old vehicle", technicianLoader.includes('status==="paused"') && technicianLoader.includes("assignment?.pause_reason") && technicianLoader.includes('data-progress-status="in_progress"') && technicianLoader.includes('data-progress-status="completed"')],
             ["Elapsed clock must be cleared on both sign-out paths", (app.match(/if\(advisorClockInterval\)clearInterval\(advisorClockInterval\)/g) ?? []).length >= 2],
           ]) if (!condition) errors.push(label);
@@ -340,8 +340,9 @@ jobs:
             "supabase/migrations/20261218130000_workshop_manager_dispatch_access.sql"
             # Nickname RLS depends on the active workshop manager helper above.
             "supabase/migrations/20261219100000_manager_technician_nicknames.sql"
-            # Username login schema is added only after the Production baseline comparison.
+            # Username login and temporary-password schema are added only after the Production baseline comparison.
             "supabase/migrations/20261219110000_username_login_foundation.sql"
+            "supabase/migrations/20261219120000_admin_password_reset.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
