@@ -634,6 +634,8 @@ jobs:
             # The advisor updated_at column is newer than the Production baseline;
             # defer it until after the baseline schema signature comparison.
             "supabase/migrations/20261219150000_advisor_optimistic_concurrency.sql"
+            # Warehouse read policies depend on the Phase 1 technician event table.
+            "supabase/migrations/20261219160000_warehouse_read_only_vehicle_access.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
