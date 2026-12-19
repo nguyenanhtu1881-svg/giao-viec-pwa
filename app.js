@@ -492,6 +492,7 @@ async function setupTaskAlerts(userId){
     table:"task_assignees"
   };
   if(profile?.role!=="admin")assignmentChanges.filter="employee_id=eq."+userId;
+  let hasSubscribed=false;
   taskAssignmentChannel=supabaseClient.channel("task-assignees-"+userId)
     .on("postgres_changes",assignmentChanges,async payload=>{
       await loadTasks();
@@ -504,7 +505,14 @@ async function setupTaskAlerts(userId){
     .on("postgres_changes",{event:"*",schema:"public",table:"tasks"},async()=>{
       await loadTasks();
     })
-    .subscribe();
+    .subscribe(status=>{
+      // Mobile browsers may suspend the socket while the app is backgrounded.
+      // Refresh once after a successful reconnection to recover missed events.
+      if(status==="SUBSCRIBED"){
+        if(hasSubscribed&&currentUser?.id===userId)loadTasks();
+        hasSubscribed=true;
+      }
+    });
 }
 
 // Revalidate every live work view after returning to the app or reconnecting.
