@@ -1,4 +1,4 @@
--- Verify username login throttling is atomic, private, and reset on success.
+-- Verify username login throttling is atomic, private, and reset on success/expiry.
 begin;
 
 do $$
@@ -27,6 +27,23 @@ begin
   if public.is_username_login_blocked('ratelimit_test') then
     raise exception 'Successful authentication must be able to clear the failure counter.';
   end if;
+
+  -- An expired 15-minute attempt window must start fresh on the next failure.
+  for i in 1..10 loop
+    perform public.record_username_login_failure('ratelimit_test');
+  end loop;
+  update public.username_login_attempts
+  set window_started_at = now() - interval '16 minutes',
+      blocked_until = now() - interval '1 minute'
+  where username = 'ratelimit_test';
+
+  v_blocked := public.record_username_login_failure('ratelimit_test');
+  if v_blocked or public.is_username_login_blocked('ratelimit_test') then
+    raise exception 'An expired attempt window must not keep the username blocked.';
+  end if;
+  if (select failed_attempts from public.username_login_attempts where username = 'ratelimit_test') <> 1 then
+    raise exception 'The first failure after expiry must restart the counter at one.';
+  end if;
 end
 $$;
 
@@ -36,9 +53,13 @@ begin
      or has_table_privilege('authenticated','public.username_login_attempts','select') then
     raise exception 'Browser roles must not read login attempt counters.';
   end if;
-  if has_function_privilege('anon','public.record_username_login_failure(text)','execute')
-     or has_function_privilege('authenticated','public.record_username_login_failure(text)','execute') then
-    raise exception 'Browser roles must not execute login throttle mutation RPCs.';
+  if has_function_privilege('anon','public.is_username_login_blocked(text)','execute')
+     or has_function_privilege('authenticated','public.is_username_login_blocked(text)','execute')
+     or has_function_privilege('anon','public.record_username_login_failure(text)','execute')
+     or has_function_privilege('authenticated','public.record_username_login_failure(text)','execute')
+     or has_function_privilege('anon','public.clear_username_login_failures(text)','execute')
+     or has_function_privilege('authenticated','public.clear_username_login_failures(text)','execute') then
+    raise exception 'Browser roles must not execute login throttle RPCs.';
   end if;
 end
 $$;
