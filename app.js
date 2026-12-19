@@ -198,7 +198,7 @@ $("logoutBtn").addEventListener("click",async()=>{
 });
 async function enterApp(user){
   currentUser=user;
-  const {data,error}=await supabaseClient.from("profiles").select("id,full_name,role,active,work_role").eq("id",user.id).maybeSingle();
+  const {data,error}=await supabaseClient.from("profiles").select("id,full_name,role,active,work_role,must_change_password").eq("id",user.id).maybeSingle();
   if(error){await supabaseClient.auth.signOut();msg("authMessage","Không kiểm tra được hồ sơ: "+error.message);return}
   if(!data){await supabaseClient.auth.signOut();msg("authMessage","Chưa có hồ sơ nhân viên cho tài khoản này. Vui lòng liên hệ quản lý.");return}
   if(!data.active){await supabaseClient.auth.signOut();msg("authMessage","Tài khoản chưa được kích hoạt. Vui lòng liên hệ quản lý.");return}
@@ -572,7 +572,21 @@ async function loadStaff(){
     if(error)throw error;
   if(!data?.length){host.innerHTML='<div class="empty">Chưa có tài khoản đăng ký.</div>';return}
   const option=(value,current,label)=>'<option value="'+value+'" '+(current===value?'selected':'')+'>'+label+'</option>';
-  host.innerHTML=data.map(p=>'<article class="task-card staff-card"><div class="task-top"><div><div class="task-title">'+esc(p.full_name||"Chưa có tên")+'</div><div class="task-meta">'+esc(p.email||"")+'</div></div><span class="pill '+(p.active?"done":"todo")+'">'+(p.active?"Đang hoạt động":"Chờ kích hoạt")+'</span></div>'+(p.work_role==="manager"&&p.role!=="admin"?'<p class="task-notes">Vị trí Quản lý chưa tự cấp quyền điều hành hệ thống. Nếu tài khoản cần màn hình quản lý, Admin phải chủ động cấp quyền Admin khi duyệt.</p>':'')+'<div class="two-col"><label>Trạng thái<select data-active="'+esc(p.id)+'">'+option("true",String(p.active),"Đang hoạt động")+option("false",String(p.active),"Chờ kích hoạt")+'</select></label><label>Quyền<select data-role="'+esc(p.id)+'">'+option("employee",p.role,"Nhân viên")+option("admin",p.role,"Admin")+'</select></label><label>Vị trí công việc (đã chọn khi đăng ký)<select data-work-role="'+esc(p.id)+'">'+option("unassigned",p.work_role,"Chưa phân loại")+option("intake",p.work_role,"Cố vấn dịch vụ")+option("technician",p.work_role,"Kỹ thuật viên")+option("manager",p.work_role,"Quản lý")+option("parts_clerk",p.work_role,"Nhân viên kho phụ tùng")+'</select></label><button class="btn btn-light" type="button" data-save-staff="'+esc(p.id)+'">Lưu thay đổi</button></div></article>').join("");
+  host.innerHTML=data.map(p=>'<article class="task-card staff-card"><div class="task-top"><div><div class="task-title">'+esc(p.full_name||"Chưa có tên")+'</div><div class="task-meta">'+esc(p.email||"")+'</div></div><span class="pill '+(p.active?"done":"todo")+'">'+(p.active?"Đang hoạt động":"Chờ kích hoạt")+'</span></div>'+(p.work_role==="manager"&&p.role!=="admin"?'<p class="task-notes">Vị trí Quản lý chưa tự cấp quyền điều hành hệ thống. Nếu tài khoản cần màn hình quản lý, Admin phải chủ động cấp quyền Admin khi duyệt.</p>':'')+'<div class="two-col"><label>Trạng thái<select data-active="'+esc(p.id)+'">'+option("true",String(p.active),"Đang hoạt động")+option("false",String(p.active),"Chờ kích hoạt")+'</select></label><label>Quyền<select data-role="'+esc(p.id)+'">'+option("employee",p.role,"Nhân viên")+option("admin",p.role,"Admin")+'</select></label><label>Vị trí công việc (đã chọn khi đăng ký)<select data-work-role="'+esc(p.id)+'">'+option("unassigned",p.work_role,"Chưa phân loại")+option("intake",p.work_role,"Cố vấn dịch vụ")+option("technician",p.work_role,"Kỹ thuật viên")+option("manager",p.work_role,"Quản lý")+option("parts_clerk",p.work_role,"Nhân viên kho phụ tùng")+'</select></label><button class="btn btn-light" type="button" data-save-staff="'+esc(p.id)+'">Lưu thay đổi</button><button class="btn btn-light" type="button" data-reset-password="'+esc(p.id)+'">Cấp lại mật khẩu</button></div></article>').join("");
+  host.querySelectorAll("[data-reset-password]").forEach(button=>button.addEventListener("click",async()=>{
+    const id=button.dataset.resetPassword;
+    const staff=data.find(person=>person.id===id);
+    if(!staff)return;
+    if(!window.confirm("Cấp lại mật khẩu cho "+(staff.full_name||staff.email||"nhân viên")+"? Mật khẩu hiện tại sẽ bị thay thế và nhân viên phải đổi mật khẩu khi đăng nhập."))return;
+    button.disabled=true;button.textContent="Đang cấp lại...";
+    try{
+      const {data:result,error}=await supabaseClient.functions.invoke("admin-reset-password",{body:{user_id:id}});
+      if(error)throw error;
+      if(!result?.temporary_password)throw new Error(result?.error||"Không nhận được mật khẩu tạm thời.");
+      window.alert("MẬT KHẨU TẠM THỜI\n\n"+result.temporary_password+"\n\nChuyển trực tiếp cho nhân viên và yêu cầu đổi ngay sau khi đăng nhập.");
+    }catch(error){console.error("Admin password reset failed",error);toast(error?.message||"Không cấp lại được mật khẩu.");}
+    finally{button.disabled=false;button.textContent="Cấp lại mật khẩu"}
+  }));
   host.querySelectorAll("[data-save-staff]").forEach(button=>button.addEventListener("click",async()=>{
     const id=button.dataset.saveStaff;
     const changes={active:host.querySelector('[data-active="'+id+'"]').value==="true",role:host.querySelector('[data-role="'+id+'"]').value,work_role:host.querySelector('[data-work-role="'+id+'"]').value};
