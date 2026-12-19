@@ -18,7 +18,7 @@ Tạo các tài khoản thử nghiệm và nhờ Admin kích hoạt/gán vai tr�
 | UAT-CVDV-1 | Cố vấn dịch vụ | Tiếp nhận xe, cập nhật xe gấp, giờ giao, phụ tùng |
 | UAT-KTV-A | Kỹ thuật viên | Nhận nhiều xe, chạy/dừng/tiếp tục đồng hồ |
 | UAT-KTV-B | Kỹ thuật viên | Kiểm tra phân công nhiều KTV trên cùng xe |
-| UAT-KHO | Nhân viên kho phụ tùng | Xác nhận từng món phụ tùng mua ngoài |
+| UAT-PHUTUNG | Nhân viên phụ tùng | Xác nhận từng món phụ tùng mua ngoài |\n| UAT-THUKHO | Thủ kho | Xem toàn bộ hồ sơ xe/báo giá; cập nhật độc lập tình trạng phụ tùng trong kho và báo giá |
 
 Dùng tên/biển số giả, ví dụ 50H-00123, không nhập thông tin khách hàng thật.
 
@@ -27,7 +27,7 @@ Dùng tên/biển số giả, ví dụ 50H-00123, không nhập thông tin khác
 
 ### A. Tài khoản và phân quyền
 - [ ] Mở app lần đầu: màn hình đăng nhập và đăng ký hiển thị rõ ràng.
-- [ ] Đăng ký mới bắt buộc chọn vị trí công việc: CVDV, KTV, Kho phụ tùng hoặc Quản lý.
+- [ ] Đăng ký mới phải chọn đúng vị trí công việc: CVDV, KTV, Nhân viên phụ tùng, Thủ kho hoặc Quản lý xưởng.
 - [ ] Hồ sơ mới lưu vị trí đã chọn nhưng vẫn ở trạng thái chưa kích hoạt; người dùng chưa vào được màn hình nghiệp vụ.
 - [ ] Admin nhìn thấy vị trí người đăng ký đã chọn, kiểm tra/điều chỉnh vị trí rồi mới kích hoạt tài khoản.
 - [ ] Đăng ký vị trí Quản lý không tự cấp quyền Admin; chỉ Admin chính được chủ động duyệt quyền Admin riêng nếu tài khoản thực sự cần điều hành hệ thống.
@@ -65,12 +65,12 @@ Dùng tên/biển số giả, ví dụ 50H-00123, không nhập thông tin khác
 - [ ] Nhập danh sách phụ tùng mua ngoài, mỗi phụ tùng một dòng.
 - [ ] Sửa danh sách nhưng giữ lại một món đã mua: trạng thái món đó vẫn được giữ.
 
-### E. Màn hình kho
+### E. Màn hình Nhân viên phụ tùng
 - [ ] Kho chỉ thấy xe còn phụ tùng mua ngoài chưa được xác nhận đã mua.
 - [ ] Mỗi phụ tùng có nút xác nhận riêng; xác nhận một món không tự xác nhận các món còn lại.
 - [ ] CVDV và quản lý nhìn thấy trạng thái Đã mua hàng.
 - [ ] Hoàn tác xác nhận nhầm: món hàng quay lại trạng thái chờ mua.
-- [ ] Khi tất cả phụ tùng đã mua, xe rời danh sách chờ mua của kho nhưng CVDV vẫn xem được trạng thái.
+- [ ] Khi tất cả phụ tùng đã mua, xe rời danh sách chờ mua của Nhân viên phụ tùng nhưng CVDV vẫn xem được trạng thái.\n\n### E1. Màn hình Thủ kho\n- [ ] Thủ kho xem được toàn bộ hồ sơ xe và các phiên bản báo giá, nhưng không thấy chức năng quản trị tài khoản hoặc điều hành/phân công như Quản lý.\n- [ ] Thủ kho cập nhật tình trạng phụ tùng trong kho và tình trạng báo giá ở hai trường độc lập.\n- [ ] Lịch sử mỗi lần cập nhật thể hiện đúng nội dung, người cập nhật và thời điểm; thay đổi một trường không làm thay đổi trường còn lại.\n- [ ] Thủ kho không thể sửa, xóa hoặc thay thế ảnh/báo giá đã được CVDV tải lên.
 
 ### F. Đồng bộ, thiết bị và thông báo
 - [ ] Hai thiết bị cùng mở một hồ sơ: thay đổi trạng thái được cập nhật sau Realtime.
@@ -80,10 +80,10 @@ Dùng tên/biển số giả, ví dụ 50H-00123, không nhập thông tin khác
 - [ ] Nếu trước đó đã chặn thông báo trong trình duyệt: nút bật thông báo hướng dẫn mở cài đặt quyền của trang web, chuyển Thông báo sang Cho phép, rồi đồng bộ lại thành công.
 - [ ] Đăng xuất tài khoản A rồi đăng nhập B trên cùng thiết bị: không còn hiển thị dữ liệu của A.
 
-### G. Lưu trữ 45 ngày
+### G. Lưu trữ 90 ngày
 - [ ] Chỉ kiểm tra bằng dữ liệu giả trong môi trường thử nghiệm.
 - [ ] Hồ sơ chưa đóng hoặc còn KTV chưa hoàn thành không bị dọn.
-- [ ] Hồ sơ đóng chưa đủ 45 ngày không bị dọn.
+- [ ] Hồ sơ đóng chưa đủ 90 ngày không bị dọn.
 - [ ] Chỉ hồ sơ đủ điều kiện mới được xử lý; xác nhận ảnh Storage và bản ghi DB được xử lý theo đúng thứ tự an toàn.
 - [ ] Không chạy thử tác vụ dọn dữ liệu trên Production.
 
@@ -93,7 +93,7 @@ Với mỗi lỗi, ghi: mã kịch bản; vai trò đang đăng nhập; thiết 
 ## 5. Điều kiện đề nghị phát hành
 1. Tất cả kịch bản quan trọng về phân quyền, đồng hồ KTV, phụ tùng và lưu trữ đều đạt.
 2. Không còn lỗi nghiêm trọng hoặc lỗi có nguy cơ sai dữ liệu.
-3. Đã đối chiếu 11 migration lịch sử với migration history thực tế; có kế hoạch áp dụng riêng 15 migration mới.
+3. Đã đối chiếu đủ 43 phiên bản migration trên nhánh phát triển với migration history thực tế; không chạy lại 11 migration lịch sử như migration mới và có kế hoạch riêng cho các migration bổ sung.
 4. Đã sao lưu, chuẩn bị phương án rollback và xác nhận cấu hình Edge Functions/Storage/Realtime.
 5. Chủ dự án phê duyệt rõ việc triển khai Production.
 
