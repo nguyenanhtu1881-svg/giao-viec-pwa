@@ -56,6 +56,27 @@ jobs:
           }
           console.log(`Checked ${new Set(used).size} app.js DOM references; all IDs exist and are unique.`);
           NODE
+      - name: Verify manager dispatch view refreshes after realtime and reconnect
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const errors = [];
+          if (!app.includes('if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager")loadIntakes();')) {
+            errors.push("Manager workspace must reload vehicle intake cards after focus or reconnect.");
+          }
+          if (!app.includes('if(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager")loadIntakes();')) {
+            errors.push("Manager workspace must reload vehicle intake cards after realtime changes.");
+          }
+          if (!app.includes('if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager"||profile?.work_role==="technician"||profile?.work_role==="parts_clerk"))return;')) {
+            errors.push("Manager role must subscribe to vehicle intake realtime updates.");
+          }
+          if (errors.length) {
+            console.error(errors.join("\\n"));
+            process.exit(1);
+          }
+          console.log("Manager dispatch view refresh and realtime subscription are covered.");
+          NODE
       - name: Verify advisor repair workflow and parts clerk screen
         run: |
           node --input-type=module <<'NODE'
