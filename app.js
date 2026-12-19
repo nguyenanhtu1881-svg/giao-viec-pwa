@@ -1384,38 +1384,33 @@ async function loadIntakes(savedAdvisorId=null){
 
   let events={data:[],error:null};
   if(isManager){
-    // Fetch every page: one busy vehicle must not crowd older events for the
-    // other vehicles out of the REST row limit and hide their recent history.
-    const allEvents=[];let offset=0;
-    while(true){
-      const page=await supabaseClient.from("vehicle_intake_technician_events")
-        .select("vehicle_intake_id,technician_id,event_type,previous_status,new_status,reason,created_at,actor:profiles!vehicle_intake_technician_events_actor_id_fkey(full_name),technician:profiles!vehicle_intake_technician_events_technician_id_fkey(full_name)")
-        .in("vehicle_intake_id",data.map(row=>row.id))
-        .order("created_at",{ascending:false})
-        .order("id",{ascending:false})
-        .range(offset,offset+499);
-      if(page.error){events={data:null,error:page.error};break;}
-      const rows=page.data||[];allEvents.push(...rows);
-      if(rows.length<500){events={data:allEvents,error:null};break;}
-      offset+=rows.length;
-      if(offset>=20000){
-        // Probe one extra event so exactly 20,000 events remain valid.
-        const overflow=await supabaseClient.from("vehicle_intake_technician_events")
-          .select("id")
-          .in("vehicle_intake_id",data.map(row=>row.id))
+    // Keep each event query bounded to 100 vehicle IDs. A manager can have
+    // 20,000 intake records, which is too large for one PostgREST IN filter.
+    // Page each batch independently; events are grouped by vehicle below.
+    const allEvents=[],vehicleIds=data.map(row=>row.id);
+    for(let batchStart=0;batchStart<vehicleIds.length;batchStart+=100){
+      const batchIds=vehicleIds.slice(batchStart,batchStart+100);
+      let offset=0;
+      while(true){
+        const page=await supabaseClient.from("vehicle_intake_technician_events")
+          .select("vehicle_intake_id,technician_id,event_type,previous_status,new_status,reason,created_at,actor:profiles!vehicle_intake_technician_events_actor_id_fkey(full_name),technician:profiles!vehicle_intake_technician_events_technician_id_fkey(full_name)")
+          .in("vehicle_intake_id",batchIds)
           .order("created_at",{ascending:false})
           .order("id",{ascending:false})
-          .range(20000,20000);
-        if(overflow.error){
-          events={data:null,error:overflow.error};
-        }else if((overflow.data||[]).length){
+          .range(offset,offset+499);
+        if(page.error){events={data:null,error:page.error};break;}
+        const rows=page.data||[];allEvents.push(...rows);
+        if(allEvents.length>20000){
           events={data:null,error:new Error("Lịch sử vượt giới hạn tải an toàn 20.000 sự kiện. Vui lòng liên hệ quản trị viên.")};
-        }else{
-          events={data:allEvents,error:null};
+          break;
         }
-        break;
+        if(rows.length<500)break;
+        offset+=rows.length;
       }
+      if(events.error)break;
+      if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
     }
+    if(!events.error)events={data:allEvents,error:null};
   }
   if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
   if(events.error) console.warn("Vehicle intake event history unavailable",events.error);
