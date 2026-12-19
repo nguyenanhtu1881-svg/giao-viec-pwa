@@ -1265,11 +1265,15 @@ async function loadPartsRequests(){
       const partRows=row.visibleParts;
       const partList=partRows.map(part=>{
         const done=purchased.includes(part);
+        const latestEvent=(row.purchase_events||[]).find(event=>event.part_name===part);
+        const eventLabel=latestEvent
+          ? (latestEvent.action==="purchased"?"Đã mua lúc: ":"Hoàn tác lúc: ")+fmtDate(latestEvent.created_at)+" · "+(latestEvent.actor_name||"Không rõ người cập nhật")
+          : "Chưa có lịch sử mua hàng";
         return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+
           (done
             ? '<span class="pill done">Đã mua hàng</span><button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-purchased="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="false">Hoàn tác</button>'
             : '<button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-purchased="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="true">Đã mua hàng</button>')+
-          '</div>';
+          '<div class="task-meta"><span>'+esc(eventLabel)+'</span></div></div>';
       }).join("");
       return '<article class="task-card parts-request-card">'+
         '<div class="task-top"><div class="task-title">'+esc(row.plate_number||"Chưa có biển số")+'</div><span class="pill priority">Mua ngoài</span></div>'+
