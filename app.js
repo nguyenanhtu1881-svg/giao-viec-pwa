@@ -1194,7 +1194,11 @@ async function loadIntakes(savedAdvisorId=null){
   if(profile.role==="employee"&&profile.work_role==="intake")q=q.eq("received_by",currentUser.id).neq("status","closed");
   const {data,error}=await q;
   if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
-  if(error){host.innerHTML='<div class="empty">Không tải được lịch sử tiếp nhận.</div>';console.error(error);return}
+  if(error){
+    if(host.querySelector("[data-save-advisor-details]"))toast("Không làm mới được dữ liệu. Nội dung đang nhập vẫn được giữ; vui lòng thử lại.");
+    else host.innerHTML='<div class="empty">Không tải được lịch sử tiếp nhận.</div>';
+    console.error(error);return
+  }
   const isAdmin=profile.role==="admin";
   const isManager=isAdmin||(profile.role==="employee"&&profile.work_role==="manager");
   const isAdvisor=profile.role==="employee"&&profile.work_role==="intake";
@@ -1503,7 +1507,8 @@ async function loadIntakes(savedAdvisorId=null){
   }catch(error){
     if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
     console.error("Vehicle intake history load failed",error);
-    host.innerHTML='<div class="empty">Không tải được lịch sử tiếp nhận do lỗi kết nối. Vui lòng thử tải lại.</div>';
+    if(host.querySelector("[data-save-advisor-details]"))toast("Mất kết nối khi làm mới. Nội dung đang nhập vẫn được giữ.");
+    else host.innerHTML='<div class="empty">Không tải được lịch sử tiếp nhận do lỗi kết nối. Vui lòng thử tải lại.</div>';
   }
 }
 
