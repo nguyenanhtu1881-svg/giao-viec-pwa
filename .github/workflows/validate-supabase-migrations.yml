@@ -77,6 +77,18 @@ jobs:
           }
           console.log("Manager dispatch view refresh and realtime subscription are covered.");
           NODE
+      - name: Verify role-specific workspaces do not load generic task board
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const expected = 'const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk","manager"].includes(profile.work_role);';
+          if (!app.includes(expected) || !app.includes("if(!isRoleSpecificEmployee)loadTasks();")) {
+            console.error("Role-specific employee workspaces must not trigger generic task-board loads on focus or reconnect.");
+            process.exit(1);
+          }
+          console.log("Role-specific workspace task refresh guard is present.");
+          NODE
       - name: Verify advisor repair workflow and parts clerk screen
         run: |
           node --input-type=module <<'NODE'
