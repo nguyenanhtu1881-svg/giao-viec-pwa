@@ -41,6 +41,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
 select public.update_vehicle_intake_advisor_details(
   '91000000-0000-0000-0000-000000000010',
+  (select updated_at from public.vehicle_intakes where id='91000000-0000-0000-0000-000000000010'),
   true,
   now() + interval '3 hours',
   E'Lọc dầu động cơ\nDây curoa'
@@ -66,7 +67,9 @@ declare v_denied boolean := false;
 begin
   begin
     perform public.update_vehicle_intake_advisor_details(
-      '91000000-0000-0000-0000-000000000012',false,null,'Phụ tùng không thuộc xe của tôi'
+      '91000000-0000-0000-0000-000000000012',
+      (select updated_at from public.vehicle_intakes where id='91000000-0000-0000-0000-000000000012'),
+      false,null,'Phụ tùng không thuộc xe của tôi'
     );
   exception when others then
     v_denied := true;
@@ -83,7 +86,9 @@ declare v_denied boolean := false;
 begin
   begin
     perform public.update_vehicle_intake_advisor_details(
-      '91000000-0000-0000-0000-000000000011',false,null,'Phụ tùng cho xe đã đóng'
+      '91000000-0000-0000-0000-000000000011',
+      (select updated_at from public.vehicle_intakes where id='91000000-0000-0000-0000-000000000011'),
+      false,null,'Phụ tùng cho xe đã đóng'
     );
   exception when others then
     v_denied := true;
@@ -172,6 +177,7 @@ select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000002'
 select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
 select public.update_vehicle_intake_advisor_details(
   '91000000-0000-0000-0000-000000000010',
+  (select updated_at from public.vehicle_intakes where id='91000000-0000-0000-0000-000000000010'),
   true,
   now() + interval '4 hours',
   E'Dây curoa\nLọc gió'
@@ -286,7 +292,9 @@ declare v_denied boolean := false;
 begin
   begin
     perform public.update_vehicle_intake_advisor_details(
-      '91000000-0000-0000-0000-000000000010',false,null,''
+      '91000000-0000-0000-0000-000000000010',
+      (select updated_at from public.vehicle_intakes where id='91000000-0000-0000-0000-000000000010'),
+      false,null,''
     );
   exception when others then
     v_denied := true;
