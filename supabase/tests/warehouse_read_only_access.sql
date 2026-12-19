@@ -13,16 +13,20 @@ values('93000000-0000-0000-0000-000000000010','50H-93010','93000000-0000-0000-00
 insert into storage.objects(bucket_id,name)
 values('vehicle-intakes','93000000-0000-0000-0000-000000000002/warehouse-test.jpg');
 
+insert into public.vehicle_intake_technician_events(vehicle_intake_id,technician_id,actor_id,actor_role,event_type,new_status,reason)
+values('93000000-0000-0000-0000-000000000010',null,'93000000-0000-0000-0000-000000000002','system','assigned','assigned','warehouse read policy test');
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub','93000000-0000-0000-0000-000000000001',true);
 do $warehouse$
-declare v_intakes integer; v_images integer; v_updated integer;
+declare v_intakes integer; v_images integer; v_events integer; v_updated integer;
 begin
   if not public.is_active_warehouse_staff() then raise exception 'Active warehouse role helper should return true.'; end if;
   if public.is_admin() or public.is_active_workshop_manager() then raise exception 'Warehouse role must not inherit Admin or manager permissions.'; end if;
   select count(*) into v_intakes from public.vehicle_intakes where id='93000000-0000-0000-0000-000000000010';
   select count(*) into v_images from storage.objects where bucket_id='vehicle-intakes' and name='93000000-0000-0000-0000-000000000002/warehouse-test.jpg';
-  if v_intakes<>1 or v_images<>1 then raise exception 'Warehouse read access failed: vehicles %, images %.',v_intakes,v_images; end if;
+  select count(*) into v_events from public.vehicle_intake_technician_events where vehicle_intake_id='93000000-0000-0000-0000-000000000010';
+  if v_intakes<>1 or v_images<>1 or v_events<>1 then raise exception 'Warehouse read access failed: vehicles %, images %, events %.',v_intakes,v_images,v_events; end if;
   update public.vehicle_intakes set plate_number='MUST-NOT-CHANGE'
   where id='93000000-0000-0000-0000-000000000010';
   get diagnostics v_updated = row_count;
