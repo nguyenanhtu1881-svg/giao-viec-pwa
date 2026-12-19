@@ -1,0 +1,4 @@
+project_id = "giao-viec-pwa"
+
+[functions.login-by-username]
+verify_jwt = false
