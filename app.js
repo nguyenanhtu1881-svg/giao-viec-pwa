@@ -799,7 +799,9 @@ $("refreshAdvisorTechniciansBtn")?.addEventListener("click",loadAdvisorTechnicia
 
 async function loadTechVehicles(){
   const loadSequence=++techVehicleLoadSequence,userId=currentUser?.id;
-  const host=$("technicianVehicles");if(!host)return;host.innerHTML='<div class="empty">Đang tải xe...</div>';
+  const host=$("technicianVehicles");if(!host)return;
+  document.querySelectorAll("[data-tech-tab]").forEach(button=>button.onclick=()=>{activeTechTab=button.dataset.techTab;document.querySelectorAll("[data-tech-tab]").forEach(item=>item.classList.toggle("active",item===button));loadTechVehicles();});
+  host.innerHTML='<div class="empty">Đang tải xe...</div>';
   try{
   const q=supabaseClient.from("vehicle_intakes")
     .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,assignments:vehicle_intake_technicians!inner(technician_id,status,pause_reason,started_at,completed_at,unassigned_at)")
@@ -929,7 +931,6 @@ async function loadTechVehicles(){
   // advisor dashboard is open in this browser session.
   ensureClockInterval();
   document.querySelectorAll("[data-tech-tab]").forEach(button=>button.classList.toggle("active",button.dataset.techTab===activeTechTab));
-  document.querySelectorAll("[data-tech-tab]").forEach(button=>button.onclick=()=>{activeTechTab=button.dataset.techTab;loadTechVehicles();});
   host.querySelectorAll("[data-intake-progress]").forEach(button=>button.addEventListener("click",()=>updateVehicleTechnicianStatus(button.dataset.intakeProgress,button.dataset.progressStatus,button)));
   }catch(error){
     if(loadSequence!==techVehicleLoadSequence||currentUser?.id!==userId)return;
@@ -1242,6 +1243,7 @@ $("technicianForm").addEventListener("submit",async e=>{
 async function loadPartsRequests(){
   if(loadPartsRequests.mutating)return;
   const host=$("partsRequestsList");if(!host||profile?.work_role!=="parts_clerk")return;
+  document.querySelectorAll("[data-parts-tab]").forEach(button=>button.onclick=()=>{activePartsTab=button.dataset.partsTab;document.querySelectorAll("[data-parts-tab]").forEach(item=>item.classList.toggle("active",item===button));loadPartsRequests();});
   const sequence=(loadPartsRequests.sequence||0)+1;loadPartsRequests.sequence=sequence;
   const userId=currentUser?.id;
   host.innerHTML='<div class="empty">Đang tải yêu cầu mua phụ tùng...</div>';
@@ -1272,8 +1274,6 @@ async function loadPartsRequests(){
         '<div class="task-meta"><span>CVDV phụ trách: <strong>'+esc(row.advisor_name||"Chưa rõ")+'</strong></span></div>'+
       '</article>';
     }).join("");
-    document.querySelectorAll("[data-parts-tab]").forEach(button=>button.classList.toggle("active",button.dataset.partsTab===activePartsTab));
-    document.querySelectorAll("[data-parts-tab]").forEach(button=>button.onclick=()=>{activePartsTab=button.dataset.partsTab;loadPartsRequests();});
     host.querySelectorAll("[data-part-purchase-toggle]").forEach(button=>button.addEventListener("click",async()=>{
       const vehicleId=button.dataset.partPurchaseToggle,partName=button.dataset.partName;
       const purchased=button.dataset.purchased==="true";
