@@ -68,6 +68,25 @@ begin
 end
 $storage_delete_policy$;
 
+-- Attachment storage reads must follow the metadata RLS boundary, and nested
+-- upload policy must require an active intake role plus an owned open vehicle.
+do $storage_access_policy$
+declare v_read text; v_insert text;
+begin
+ select qual into v_read from pg_policies
+ where schemaname='storage' and tablename='objects'
+   and policyname='permitted users read registered vehicle attachments' and cmd='SELECT';
+ select with_check into v_insert from pg_policies
+ where schemaname='storage' and tablename='objects'
+   and policyname='intake users upload own intake images' and cmd='INSERT';
+ if v_read is null or v_read not ilike '%vehicle_intake_attachments%'
+    or v_insert is null or v_insert not ilike '%work_role%'
+    or v_insert not ilike '%vehicle_intakes%' then
+   raise exception 'Storage read/upload policies do not enforce registered attachment and active advisor ownership boundaries.';
+ end if;
+end
+$storage_access_policy$;
+
 -- Owning advisor can read and upload only to their own vehicle.
 set local role authenticated;
 select set_config('request.jwt.claim.sub','96000000-0000-0000-0000-000000000002',true);
@@ -138,6 +157,8 @@ declare v_count integer;
 begin
  select count(*) into v_count from public.vehicle_intake_attachments where vehicle_intake_id='96000000-0000-0000-0000-000000000010';
  if v_count<>4 then raise exception 'Assigned technician should see all documents on their vehicle, including appended quotation versions.'; end if;
+ select count(*) into v_count from storage.objects where bucket_id='vehicle-intakes' and name like '96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/%';
+ if v_count<>4 then raise exception 'Assigned technician should read all 4 registered attachment objects.'; end if;
  select count(*) into v_count from public.vehicle_intake_attachments where vehicle_intake_id='96000000-0000-0000-0000-000000000011';
  if v_count<>0 then raise exception 'Technician can see another vehicle attachments.'; end if;
 end
@@ -150,6 +171,8 @@ declare v_count integer;
 begin
  select count(*) into v_count from public.vehicle_intake_attachments;
  if v_count<>5 then raise exception 'Manager should see all workshop attachments.'; end if;
+ select count(*) into v_count from storage.objects where bucket_id='vehicle-intakes' and name like '%/%/%';
+ if v_count<>5 then raise exception 'Manager should read all registered attachment objects.'; end if;
 end
 $manager$;
 select set_config('request.jwt.claim.sub','96000000-0000-0000-0000-000000000001',true);
@@ -158,6 +181,8 @@ declare v_count integer;
 begin
  select count(*) into v_count from public.vehicle_intake_attachments;
  if v_count<>5 then raise exception 'Admin should see all attachments.'; end if;
+ select count(*) into v_count from storage.objects where bucket_id='vehicle-intakes' and name like '%/%/%';
+ if v_count<>5 then raise exception 'Admin should read all registered attachment objects.'; end if;
 end
 $admin$;
 
