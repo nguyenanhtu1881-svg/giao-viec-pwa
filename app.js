@@ -1150,7 +1150,7 @@ async function loadIntakes(){
     nicknamePanel.classList.toggle("hidden",!isManager);
     nicknamePanel.innerHTML=isManager
       ? '<div class="section-heading"><div><div class="eyebrow">DANH SÁCH RIÊNG CỦA QUẢN LÝ</div><h3>Tên gợi nhớ kỹ thuật viên</h3><p class="muted small">Tên này chỉ hiển thị trong màn hình Quản lý. Để trống rồi lưu sẽ dùng lại họ tên thật.</p></div></div>'+
-        '<div class="stack">'+(techRes.data||[]).map(t=>'<div class="task-actions"><label class="grow">'+esc(t.full_name||"Kỹ thuật viên")+'<input type="text" maxlength="80" data-tech-nickname="'+esc(t.id)+'" value="'+esc(managerNicknameByTech[t.id]||"")+'" placeholder="Nhập tên gợi nhớ (không bắt buộc)"></label><button class="btn btn-light" type="button" data-save-tech-nickname="'+esc(t.id)+'">Lưu</button></div>').join("")+'</div>'
+        '<div class="stack">'+(techRes.data||[]).filter(t=>t.active).map(t=>'<div class="task-actions"><label class="grow">'+esc(t.full_name||"Kỹ thuật viên")+'<input type="text" maxlength="80" data-tech-nickname="'+esc(t.id)+'" value="'+esc(managerNicknameByTech[t.id]||"")+'" placeholder="Nhập tên gợi nhớ (không bắt buộc)"></label><button class="btn btn-light" type="button" data-save-tech-nickname="'+esc(t.id)+'">Lưu</button></div>').join("")+'</div>'
       : "";
     nicknamePanel.querySelectorAll("[data-save-tech-nickname]").forEach(btn=>btn.addEventListener("click",async()=>{
       const technicianId=btn.dataset.saveTechNickname;
@@ -1308,7 +1308,7 @@ async function loadIntakes(){
         }
       }
       if(removed.length){
-        const names=removed.map(a=>a.profile?.full_name||"Kỹ thuật viên").join(", ");
+        const names=removed.map(a=>displayTechnicianName(a.technician_id,a.profile?.full_name)).join(", ");
         const warning=selected.length
           ? "Các kỹ thuật viên bị gỡ sẽ không thể tiếp tục cập nhật hồ sơ này. Nếu phân công lại sau đó, tiến độ hiện tại của họ sẽ được đặt lại; lịch sử sự kiện vẫn được giữ."
           : "Bạn đang gỡ toàn bộ kỹ thuật viên khỏi hồ sơ. Hồ sơ sẽ không tự hoàn thành và không đủ điều kiện dọn dữ liệu cho đến khi có phân công hoàn tất.";
