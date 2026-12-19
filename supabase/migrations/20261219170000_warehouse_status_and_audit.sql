@@ -24,6 +24,7 @@ create table public.vehicle_intake_warehouse_status_events (
   new_value text not null,
   note text,
   actor_id uuid references public.profiles(id),
+  actor_name text not null,
   created_at timestamptz not null default now()
 );
 
@@ -124,23 +125,23 @@ begin
 
   if p_stock_status is not null and p_stock_status is distinct from v_old.stock_status then
     insert into public.vehicle_intake_warehouse_status_events(
-      vehicle_intake_id,field_name,old_value,new_value,note,actor_id
+      vehicle_intake_id,field_name,old_value,new_value,note,actor_id,actor_name
     ) values (
-      p_vehicle_intake_id,'stock_status',v_old.stock_status,v_stock,v_note,v_actor
+      p_vehicle_intake_id,'stock_status',v_old.stock_status,v_stock,v_note,v_actor,(select p.full_name from public.profiles p where p.id=v_actor)
     );
   elsif p_stock_status = 'partial' and v_note is distinct from v_old.missing_parts_note then
     insert into public.vehicle_intake_warehouse_status_events(
-      vehicle_intake_id,field_name,old_value,new_value,note,actor_id
+      vehicle_intake_id,field_name,old_value,new_value,note,actor_id,actor_name
     ) values (
-      p_vehicle_intake_id,'stock_status',v_old.stock_status,v_stock,v_note,v_actor
+      p_vehicle_intake_id,'stock_status',v_old.stock_status,v_stock,v_note,v_actor,(select p.full_name from public.profiles p where p.id=v_actor)
     );
   end if;
 
   if p_quotation_status is not null and p_quotation_status is distinct from v_old.quotation_status then
     insert into public.vehicle_intake_warehouse_status_events(
-      vehicle_intake_id,field_name,old_value,new_value,note,actor_id
+      vehicle_intake_id,field_name,old_value,new_value,note,actor_id,actor_name
     ) values (
-      p_vehicle_intake_id,'quotation_status',v_old.quotation_status,v_quotation,null,v_actor
+      p_vehicle_intake_id,'quotation_status',v_old.quotation_status,v_quotation,null,v_actor,(select p.full_name from public.profiles p where p.id=v_actor)
     );
   end if;
 
