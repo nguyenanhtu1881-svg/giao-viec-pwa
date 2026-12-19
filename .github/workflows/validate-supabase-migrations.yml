@@ -87,7 +87,14 @@ jobs:
             console.error("Role-specific employee workspaces must not trigger generic task-board loads on focus or reconnect.");
             process.exit(1);
           }
-          console.log("Role-specific workspace task refresh guard is present.");
+          const taskAlertStart = app.indexOf("async function setupTaskAlerts(userId){");
+          const taskAlertEnd = app.indexOf("// Revalidate every live work view", taskAlertStart);
+          const taskAlertBody = app.slice(taskAlertStart, taskAlertEnd);
+          if (!taskAlertBody.includes("if(isRoleSpecificEmployee)return;") || taskAlertBody.indexOf("if(isRoleSpecificEmployee)return;") > taskAlertBody.indexOf("supabaseClient.channel(\"task-assignees-\"")) {
+            console.error("Role-specific workshop screens must not subscribe to generic task-assignee/task realtime.");
+            process.exit(1);
+          }
+          console.log("Role-specific workspace refresh and task realtime isolation guards are present.");
           NODE
       - name: Verify advisor repair workflow and parts clerk screen
         run: |
