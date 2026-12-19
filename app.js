@@ -58,7 +58,16 @@ function toastWithAction(message,label,action){
 function show(el,on=true){$(el).classList.toggle("hidden",!on)}
 function msg(id,text,isError=true){$(id).textContent=text;$(id).style.color=isError?"#d92d3a":"#16845b"}
 
+function updateConnectivityStatus(){
+  const notice=$("offlineNotice");
+  if(!notice)return;
+  notice.classList.toggle("hidden",navigator.onLine);
+}
+window.addEventListener("online",updateConnectivityStatus);
+window.addEventListener("offline",updateConnectivityStatus);
+
 async function init(){
+  updateConnectivityStatus();
   if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
   if(!configured){show("configNotice");return}
   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
