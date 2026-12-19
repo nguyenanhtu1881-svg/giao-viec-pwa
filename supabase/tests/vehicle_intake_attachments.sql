@@ -60,8 +60,10 @@ begin
     or v_qual not ilike '%array_length%'
     or v_qual not ilike '%active%'
     or v_qual not ilike '%work_role%'
-    or v_qual not ilike '%intake%' then
-  raise exception 'Legacy image delete policy must restrict deletion to active intake users and UID-root legacy files.';
+    or v_qual not ilike '%intake%'
+    or v_qual not ilike '%vehicle_intake_attachments%'
+    or v_qual not ilike '%not exists%' then
+  raise exception 'Image delete policy must restrict deletion to active intake users and allow nested cleanup only for unregistered objects.';
  end if;
 end
 $storage_delete_policy$;
