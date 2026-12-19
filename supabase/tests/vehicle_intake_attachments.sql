@@ -42,7 +42,8 @@ insert into storage.objects(bucket_id,name) values
  ('vehicle-intakes','96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/quote.jpg'),
  ('vehicle-intakes','96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/repair.jpg'),
  ('vehicle-intakes','96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/plate.jpg'),
- ('vehicle-intakes','96000000-0000-0000-0000-000000000003/96000000-0000-0000-0000-000000000011/quote-b.jpg');
+ ('vehicle-intakes','96000000-0000-0000-0000-000000000003/96000000-0000-0000-0000-000000000011/quote-b.jpg'),
+ ('vehicle-intakes','96000000-0000-0000-0000-000000000002/original-a.jpg');
 
 -- Owning advisor can read and upload only to their own vehicle.
 set local role authenticated;
@@ -57,6 +58,14 @@ begin
  values('vehicle-intakes','96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/new-owner-upload.jpg');
  if not exists(select 1 from storage.objects where bucket_id='vehicle-intakes' and name='96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/new-owner-upload.jpg') then
   raise exception 'Owning advisor could not upload an object to their own storage prefix.';
+ end if;
+ delete from storage.objects where bucket_id='vehicle-intakes' and name='96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/quote.jpg';
+ if not exists(select 1 from storage.objects where bucket_id='vehicle-intakes' and name='96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/quote.jpg') then
+  raise exception 'Advisor deleted a registered vehicle attachment object.';
+ end if;
+ delete from storage.objects where bucket_id='vehicle-intakes' and name='96000000-0000-0000-0000-000000000002/original-a.jpg';
+ if exists(select 1 from storage.objects where bucket_id='vehicle-intakes' and name='96000000-0000-0000-0000-000000000002/original-a.jpg') then
+  raise exception 'Advisor could not clean up a legacy intake image.';
  end if;
  begin
   insert into public.vehicle_intake_attachments(vehicle_intake_id,document_type,storage_path,file_name,mime_type,file_size_bytes,uploaded_by)
