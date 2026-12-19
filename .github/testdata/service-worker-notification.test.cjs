@@ -15,6 +15,10 @@ async function clickNotification({ windows, notificationUrl = "./xe/123" }) {
       if (type === "notificationclick") clickHandler = handler;
     },
   };
+  for (const window of windows) {
+    window.navigate = async url => { calls.push(["navigate", url]); };
+    window.focus = async () => { calls.push(["focus"]); };
+  }
   const clients = {
     async matchAll() { return windows; },
     async openWindow(url) { calls.push(["openWindow", url]); },
@@ -34,12 +38,7 @@ async function clickNotification({ windows, notificationUrl = "./xe/123" }) {
 }
 
 test("notification click navigates and focuses an existing app window", async () => {
-  const calls = [];
-  const windowClient = {
-    url: "https://example.test/giao-viec-pwa/",
-    async navigate(url) { calls.push(["navigate", url]); },
-    async focus() { calls.push(["focus"]); },
-  };
+  const windowClient = { url: "https://example.test/giao-viec-pwa/" };
   const result = await clickNotification({ windows: [windowClient] });
   assert.deepEqual(result, [["close"], ["navigate", "https://example.test/giao-viec-pwa/xe/123"], ["focus"]]);
 });
