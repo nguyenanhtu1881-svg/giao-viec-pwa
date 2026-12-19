@@ -668,6 +668,9 @@ jobs:
             "supabase/migrations/20261219210100_restrict_attachment_storage_deletion.sql"
             # This migration adds a new audit table and must run after baseline comparison.
             "supabase/migrations/20261219230000_external_part_purchase_audit.sql"
+            # Attachment schema and uploader snapshot must follow the deferred baseline comparison.
+            "supabase/migrations/20261219235000_vehicle_intake_attachments.sql"
+            "supabase/migrations/20261219240000_attachment_uploader_name_snapshot.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
