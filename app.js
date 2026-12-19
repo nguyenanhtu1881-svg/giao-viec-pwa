@@ -1246,7 +1246,7 @@ async function loadIntakes(savedAdvisorId=null){
   if(!host.querySelector("[data-save-advisor-details]"))host.innerHTML='<div class="empty">Đang tải lịch sử...</div>';
   try{
   let q=supabaseClient.from("vehicle_intakes")
-    .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by,closed_at,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,external_parts,external_parts_purchased")
+    .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by,closed_at,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,external_parts,external_parts_purchased,updated_at")
     .order("received_at",{ascending:false});
   if(profile.role==="employee"&&profile.work_role==="intake")q=q.eq("received_by",currentUser.id).neq("status","closed");
   // The workshop can receive about 200 vehicles per month. Fetch every page
@@ -1439,7 +1439,7 @@ async function loadIntakes(savedAdvisorId=null){
     const delivery=host.querySelector('[data-advisor-delivery="'+id+'"]');
     const parts=host.querySelector('[data-advisor-parts="'+id+'"]');
     if(urgent&&delivery&&parts&&(urgent.checked!==urgent.defaultChecked||delivery.value!==delivery.defaultValue||parts.value!==parts.defaultValue)){
-      advisorDrafts.set(id,{urgent:urgent.checked,delivery:delivery.value,parts:parts.value,original:button._advisorDraftOriginal||{urgent:urgent.defaultChecked,delivery:delivery.defaultValue,parts:parts.defaultValue}});
+      advisorDrafts.set(id,{urgent:urgent.checked,delivery:delivery.value,parts:parts.value,original:button._advisorDraftOriginal||{urgent:urgent.defaultChecked,delivery:delivery.defaultValue,parts:parts.defaultValue,updatedAt:button.dataset.advisorUpdatedAt||""}});
     }
   });
   host.innerHTML=data.map((r,i)=>{
@@ -1477,7 +1477,7 @@ async function loadIntakes(savedAdvisorId=null){
         '<label class="urgent-toggle"><input type="checkbox" data-advisor-urgent="'+r.id+'" '+(r.is_urgent?'checked':"")+'> <strong>Xe gấp</strong></label>'+
         '<label>Thời gian dự kiến giao xe<input type="datetime-local" data-advisor-delivery="'+r.id+'" value="'+esc(toLocalDateTimeInput(r.expected_delivery_at))+'"></label>'+
         '<label>Phụ tùng còn thiếu cần mua ngoài<textarea rows="2" maxlength="2000" data-advisor-parts="'+r.id+'" placeholder="Mỗi dòng một loại phụ tùng...">'+esc(r.external_parts||"")+'</textarea></label>'+
-        '<button class="btn btn-light" type="button" data-save-advisor-details="'+r.id+'">Lưu thông tin xe</button>'+
+        '<button class="btn btn-light" type="button" data-save-advisor-details="'+r.id+'" data-advisor-updated-at="'+esc(r.updated_at||"")+'">Lưu thông tin xe</button>'+
       '</div>'
       :"";
     const options=(techRes.data||[]).map(t=>{
@@ -1522,7 +1522,8 @@ async function loadIntakes(savedAdvisorId=null){
     const delivery=host.querySelector('[data-advisor-delivery="'+id+'"]');
     const parts=host.querySelector('[data-advisor-parts="'+id+'"]');
     if(urgent&&delivery&&parts){
-      const changed=urgent.defaultChecked!==draft.original.urgent||delivery.defaultValue!==draft.original.delivery||parts.defaultValue!==draft.original.parts;
+      const button=host.querySelector('[data-save-advisor-details="'+id+'"]');
+      const changed=urgent.defaultChecked!==draft.original.urgent||delivery.defaultValue!==draft.original.delivery||parts.defaultValue!==draft.original.parts||(button?.dataset.advisorUpdatedAt||"")!==draft.original.updatedAt;
       urgent.checked=draft.urgent;delivery.value=draft.delivery;parts.value=draft.parts;
       if(changed){
         const button=host.querySelector('[data-save-advisor-details="'+id+'"]');
@@ -1653,6 +1654,7 @@ async function loadIntakes(savedAdvisorId=null){
     try{
       const {error}=await supabaseClient.rpc("update_vehicle_intake_advisor_details",{
         p_vehicle_intake_id:id,
+        p_expected_updated_at:btn.dataset.advisorUpdatedAt||null,
         p_is_urgent:urgent,
         p_expected_delivery_at:deliveryAt,
         p_external_parts:parts
