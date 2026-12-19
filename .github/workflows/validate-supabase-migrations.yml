@@ -96,6 +96,8 @@ jobs:
               app.includes("function toastWithAction(message,label,action)") && app.includes('toastWithAction("Đã xác nhận mua phụ tùng: "+partName,"Hoàn tác"') && app.includes("await loadPartsRequests();")],
             ["Admin must be able to assign the parts clerk work role",
               app.includes('option("parts_clerk",p.work_role,"Nhân viên kho phụ tùng")')],
+            ["Manager nickname editor must only offer active technicians because the database policy rejects inactive targets", app.includes("(techRes.data||[]).filter(t=>t.active).map(t=>")],
+            ["Manager technician removal confirmation must use the manager-specific nickname when one is saved", app.includes("const names=removed.map(a=>displayTechnicianName(a.technician_id,a.profile?.full_name)).join(", ");")],
             ["Admin and manager dispatch of a working technician must require an explicit confirmation and call the atomic dispatch RPC",
               app.includes("KTV đang trong tình trạng làm việc:") && app.includes("Quản lý điều động") && app.includes('rpc("admin_dispatch_vehicle_intake_technicians"') && app.includes("p_confirm_active_dispatch:confirmedActiveDispatch")],
             ["Signup must require the employee to choose one of the supported work positions",
