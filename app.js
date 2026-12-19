@@ -426,6 +426,42 @@ $("installBtn").addEventListener("click",async()=>{if(!installPrompt){toast("Tr�
 async function setupTaskAlerts(userId){
   const button=$("notificationsBtn");
   const pushSupported="Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
+  // Establish task realtime independently of push/Service Worker readiness.
+  // Role-specific workshop screens use vehicle-intake realtime instead of the generic task board.
+  // Remove any previous task channel before returning so role changes cannot leave stale listeners.
+  if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);
+  taskAssignmentChannel=null;
+  const isRoleSpecificEmployee=profile?.role!=="admin"&&["intake","technician","parts_clerk","manager"].includes(profile?.work_role);
+  if(isRoleSpecificEmployee)return;
+  // Keep the generic task board synchronized for admins and regular employees.
+  let assignmentChanges={
+    event:"*",
+    schema:"public",
+    table:"task_assignees"
+  };
+  if(profile?.role!=="admin")assignmentChanges.filter="employee_id=eq."+userId;
+  let hasSubscribed=false;
+  taskAssignmentChannel=supabaseClient.channel("task-assignees-"+userId)
+    .on("postgres_changes",assignmentChanges,async payload=>{
+      await loadTasks();
+      if(profile?.role!=="admin"&&payload.eventType==="INSERT"){
+        toast("Bạn vừa được giao công việc mới.");
+      }
+    })
+    // Task status and due-date changes live on the parent table, not task_assignees.
+    // Subscribe to both so managers and assigned employees see progress immediately.
+    .on("postgres_changes",{event:"*",schema:"public",table:"tasks"},async()=>{
+      await loadTasks();
+    })
+    .subscribe(status=>{
+      // Mobile browsers may suspend the socket while the app is backgrounded.
+      // Refresh once after a successful reconnection to recover missed events.
+      if(status==="SUBSCRIBED"){
+        if(hasSubscribed&&currentUser?.id===userId)loadTasks();
+        hasSubscribed=true;
+      }
+    });
+
   if(pushSupported){
     const saveSubscription=async subscription=>{
       const json=subscription.toJSON();
@@ -479,40 +515,7 @@ async function setupTaskAlerts(userId){
       };
     }catch(error){console.error(error);show("notificationsBtn",false)}
   }else show("notificationsBtn",false);
-  // Role-specific workshop screens use vehicle-intake realtime instead of the generic task board.
-  // Remove any previous task channel before returning so role changes cannot leave stale listeners.
-  if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);
-  taskAssignmentChannel=null;
-  const isRoleSpecificEmployee=profile?.role!=="admin"&&["intake","technician","parts_clerk","manager"].includes(profile?.work_role);
-  if(isRoleSpecificEmployee)return;
-  // Keep the generic task board synchronized for admins and regular employees.
-  let assignmentChanges={
-    event:"*",
-    schema:"public",
-    table:"task_assignees"
-  };
-  if(profile?.role!=="admin")assignmentChanges.filter="employee_id=eq."+userId;
-  let hasSubscribed=false;
-  taskAssignmentChannel=supabaseClient.channel("task-assignees-"+userId)
-    .on("postgres_changes",assignmentChanges,async payload=>{
-      await loadTasks();
-      if(profile?.role!=="admin"&&payload.eventType==="INSERT"){
-        toast("Bạn vừa được giao công việc mới.");
-      }
-    })
-    // Task status and due-date changes live on the parent table, not task_assignees.
-    // Subscribe to both so managers and assigned employees see progress immediately.
-    .on("postgres_changes",{event:"*",schema:"public",table:"tasks"},async()=>{
-      await loadTasks();
-    })
-    .subscribe(status=>{
-      // Mobile browsers may suspend the socket while the app is backgrounded.
-      // Refresh once after a successful reconnection to recover missed events.
-      if(status==="SUBSCRIBED"){
-        if(hasSubscribed&&currentUser?.id===userId)loadTasks();
-        hasSubscribed=true;
-      }
-    });
+
 }
 
 // Revalidate every live work view after returning to the app or reconnecting.
