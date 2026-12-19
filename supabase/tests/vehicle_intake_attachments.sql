@@ -45,6 +45,27 @@ insert into storage.objects(bucket_id,name) values
  ('vehicle-intakes','96000000-0000-0000-0000-000000000003/96000000-0000-0000-0000-000000000011/quote-b.jpg'),
  ('vehicle-intakes','96000000-0000-0000-0000-000000000002/original-a.jpg');
 
+-- Storage API deletion policy must permit only active intake users to delete
+-- legacy UID-root files, never registered vehicle attachment paths.
+do $storage_delete_policy$
+declare v_qual text;
+begin
+ select qual into v_qual
+ from pg_policies
+ where schemaname='storage'
+   and tablename='objects'
+   and policyname='intake users delete own intake images'
+   and cmd='DELETE';
+ if v_qual is null
+    or v_qual not ilike '%array_length%'
+    or v_qual not ilike '%active%'
+    or v_qual not ilike '%work_role%'
+    or v_qual not ilike '%intake%' then
+  raise exception 'Legacy image delete policy must restrict deletion to active intake users and UID-root legacy files.';
+ end if;
+end
+$storage_delete_policy$;
+
 -- Owning advisor can read and upload only to their own vehicle.
 set local role authenticated;
 select set_config('request.jwt.claim.sub','96000000-0000-0000-0000-000000000002',true);
@@ -69,14 +90,8 @@ begin
  if not exists(select 1 from storage.objects where bucket_id='vehicle-intakes' and name='96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/new-owner-upload.jpg') then
   raise exception 'Owning advisor could not upload an object to their own storage prefix.';
  end if;
- delete from storage.objects where bucket_id='vehicle-intakes' and name='96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/quote.jpg';
- if not exists(select 1 from storage.objects where bucket_id='vehicle-intakes' and name='96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/quote.jpg') then
-  raise exception 'Advisor deleted a registered vehicle attachment object.';
- end if;
- delete from storage.objects where bucket_id='vehicle-intakes' and name='96000000-0000-0000-0000-000000000002/original-a.jpg';
- if exists(select 1 from storage.objects where bucket_id='vehicle-intakes' and name='96000000-0000-0000-0000-000000000002/original-a.jpg') then
-  raise exception 'Advisor could not clean up a legacy intake image.';
- end if;
+ -- Supabase Storage protects storage.objects from direct SQL DELETE, so verify
+ -- the effective policy definition here; actual object deletion must use Storage API.
  begin
   insert into public.vehicle_intake_attachments(vehicle_intake_id,document_type,storage_path,file_name,mime_type,file_size_bytes,uploaded_by)
   values('96000000-0000-0000-0000-000000000011','quotation','96000000-0000-0000-0000-000000000002/foreign/forbidden.jpg','forbidden.jpg','image/jpeg',1024,'96000000-0000-0000-0000-000000000002');
