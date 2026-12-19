@@ -36,7 +36,11 @@ create index if not exists vehicle_intakes_external_parts_pending_idx
   where status <> 'closed'
     and external_parts is not null and btrim(external_parts) <> '';
 
-create or replace function public.get_parts_clerk_external_parts_requests()
+-- The historical Production baseline may already contain this RPC with an older OUT signature.
+-- PostgreSQL cannot change a RETURNS TABLE row type via CREATE OR REPLACE.
+drop function if exists public.get_parts_clerk_external_parts_requests();
+
+create function public.get_parts_clerk_external_parts_requests()
 returns table (
   vehicle_intake_id uuid,
   plate_number text,
