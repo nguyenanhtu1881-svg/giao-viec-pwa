@@ -166,8 +166,10 @@ jobs:
               !loader.includes("q.range(offset,offset+499)") ||
               !loader.includes("if(rows.length<500)break;") ||
               !loader.includes("q.range(20000,20000)") ||
+              !loader.includes("batchStart+=100") ||
+              !loader.includes("allEvents.length>20000") ||
               loader.includes(".limit(100)")) {
-            console.error("Technician vehicle history must paginate all assigned vehicles without a 100-row cap.");
+            console.error("Technician vehicle and event history must paginate safely without a 100-row cap or oversized event filters.");
             process.exit(1);
           }
           console.log("Technician assigned vehicle history pagination is present.");
