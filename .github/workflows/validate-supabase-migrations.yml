@@ -479,6 +479,30 @@ jobs:
           }
           console.log("Technician timer security, pagination, rendering, and realtime checks passed.");
           NODE
+      - name: Verify technician, parts clerk and warehouse two-tab queues
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const html = readFileSync("index.html", "utf8");
+          const migration = readFileSync("supabase/migrations/20261219200000_parts_clerk_purchased_queue.sql", "utf8");
+          const errors = [];
+          for (const [label, condition] of [
+            ["KTV screen must expose waiting and completed tabs", html.includes('data-tech-tab="queue"') && html.includes('data-tech-tab="completed"')],
+            ["KTV waiting tab must retain non-completed assignments and completed tab must show completed assignments", app.includes('activeTechTab==="completed" ? status==="completed" : status!=="completed"')],
+            ["Parts clerk screen must expose pending and purchased tabs", html.includes('data-parts-tab="pending"') && html.includes('data-parts-tab="purchased"')],
+            ["Parts clerk list must filter each part by its purchased status", app.includes('activePartsTab==="purchased"?purchased.includes(part):!purchased.includes(part)') && app.includes('const partRows=row.visibleParts;')],
+            ["Parts clerk RPC must return purchased as well as pending part requests", migration.includes('external_parts_purchased') && !migration.includes('not (btrim(part) = any(i.external_parts_purchased))')],
+            ["Warehouse screen must expose both stock and quotation tabs", html.includes('data-warehouse-tab="pending"') && html.includes('data-warehouse-tab="completed"')],
+            ["Warehouse completed tab must require both fully issued stock and available quotation", app.includes('status.stock_status==="full"&&status.quotation_status==="available"')],
+            ["Warehouse tabs must only appear for the warehouse role", app.includes('show("warehouseScreenTabs",profile.work_role==="warehouse")')]
+          ]) if (!condition) errors.push(label);
+          if (errors.length) {
+            console.error(errors.join("\\n"));
+            process.exit(1);
+          }
+          console.log("Technician, parts clerk and warehouse queue checks passed.");
+          NODE
       - name: Validate PWA manifest and local app assets
         run: |
           node --input-type=module <<'NODE'
@@ -836,6 +860,7 @@ jobs:
             20261219170000
             20261219180000
             20261219190000
+            20261219200000
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
