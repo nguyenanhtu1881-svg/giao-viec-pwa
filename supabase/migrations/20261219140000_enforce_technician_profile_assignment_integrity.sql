@@ -43,16 +43,8 @@ declare
   v_signature regprocedure;
   v_anchor text;
   v_guard text := $guard$
-  if not exists (
-    select 1 from public.profiles p
-    where p.id = any(coalesce(p_technician_ids, array[]::uuid[]))
-      and p.active is true
-      and p.role = 'employee'
-      and p.work_role = 'technician'
-    group by p.id
-    having count(*) = 1
-  ) or (
-    select count(distinct p.id)
+  if (
+    select count(*)
     from public.profiles p
     where p.id = any(coalesce(p_technician_ids, array[]::uuid[]))
       and p.active is true
