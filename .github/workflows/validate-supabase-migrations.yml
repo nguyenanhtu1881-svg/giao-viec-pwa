@@ -117,6 +117,29 @@ jobs:
           console.log("Advisor urgency, delivery, external-parts, and parts-clerk UI checks passed.");
           NODE
 
+      - name: Verify temporary-password gate runs before operational data access
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const start = app.indexOf("async function enterApp(user)");
+          const end = app.indexOf("async function loadEmployees()", start);
+          const block = app.slice(start, end);
+          const gate = block.indexOf("if(profile.must_change_password)");
+          const errors = [];
+          if (gate < 0) errors.push("Temporary-password gate is missing.");
+          if (gate >= 0 && block.indexOf("ensureClockInterval()") < gate) errors.push("Realtime/timer initialization happens before the password gate.");
+          if (gate >= 0 && block.indexOf("setupTaskAlerts(user.id)") < gate) errors.push("Task notifications initialize before the password gate.");
+          if (gate >= 0 && block.indexOf("loadIntakes()") < gate) errors.push("Vehicle intake data loads before the password gate.");
+          if (gate >= 0 && block.indexOf("loadTasks()") < gate) errors.push("Task data loads before the password gate.");
+          if (gate >= 0 && block.indexOf("return;", gate) < 0) errors.push("Temporary-password gate does not stop normal workspace initialization.");
+          if (errors.length) {
+            console.error(errors.join("\\n"));
+            process.exit(1);
+          }
+          console.log("Temporary-password gate blocks operational initialization until the password is changed.");
+          NODE
+
       - name: Verify intake submission snapshot and OCR consistency
         run: |
           node --input-type=module <<'NODE'
