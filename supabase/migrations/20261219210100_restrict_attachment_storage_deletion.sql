@@ -2,7 +2,8 @@
 begin;
 
 drop policy if exists "intake users delete own intake images" on storage.objects;
-create policy "intake users delete own legacy intake images"
+drop policy if exists "intake users delete own legacy intake images" on storage.objects;
+create policy "intake users delete own intake images"
 on storage.objects
 for delete
 to authenticated
@@ -12,6 +13,15 @@ using (
   -- Legacy intake photos are stored directly under the advisor UID.
   -- Multi-document vehicle attachments use UID/vehicle-id/file and are immutable.
   and coalesce(array_length(storage.foldername(name), 1), 0) = 1
+  -- An old JWT must not let a deactivated or reassigned advisor delete images.
+  and exists (
+    select 1
+    from public.profiles p
+    where p.id = (select auth.uid())
+      and p.active = true
+      and p.role = 'employee'
+      and p.work_role = 'intake'
+  )
 );
 
 commit;
