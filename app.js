@@ -143,6 +143,34 @@ async function removeCurrentPushSubscription(userId){
     console.warn("Could not unlink this device push subscription on sign-out",error);
   }
 }
+$("changePasswordForm")?.addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!supabaseClient||!currentUser?.email)return;
+  const form=$("changePasswordForm"),button=form.querySelector('button[type="submit"]');
+  const currentPassword=$("currentPassword").value;
+  const newPassword=$("newPassword").value;
+  const confirmPassword=$("confirmNewPassword").value;
+  if(newPassword.length<8){msg("passwordMessage","Mật khẩu mới phải có ít nhất 8 ký tự.");return}
+  if(newPassword!==confirmPassword){msg("passwordMessage","Mật khẩu nhập lại không khớp.");return}
+  if(currentPassword===newPassword){msg("passwordMessage","Mật khẩu mới phải khác mật khẩu hiện tại.");return}
+  button.disabled=true;
+  msg("passwordMessage","Đang xác thực và cập nhật mật khẩu...",false);
+  try{
+    const {error:verifyError}=await supabaseClient.auth.signInWithPassword({
+      email:currentUser.email,
+      password:currentPassword
+    });
+    if(verifyError)throw new Error("Mật khẩu hiện tại không chính xác.");
+    const {error:updateError}=await supabaseClient.auth.updateUser({password:newPassword});
+    if(updateError)throw updateError;
+    form.reset();
+    msg("passwordMessage","Đổi mật khẩu thành công.",false);
+  }catch(error){
+    console.error("Password change failed",error);
+    msg("passwordMessage",error?.message||"Không đổi được mật khẩu. Vui lòng thử lại.");
+  }finally{button.disabled=false}
+});
+
 $("logoutBtn").addEventListener("click",async()=>{
   const button=$("logoutBtn");button.disabled=true;
   try{
