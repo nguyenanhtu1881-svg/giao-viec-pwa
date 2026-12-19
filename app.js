@@ -1486,6 +1486,8 @@ async function loadIntakes(savedAdvisorId=null){
       if(!Number.isFinite(parsed.getTime())){toast("Thời gian giao xe không hợp lệ.");return}
       deliveryAt=parsed.toISOString();
     }
+    const fields=["urgent","delivery","parts"].map(key=>host.querySelector('[data-advisor-'+key+'="'+id+'"]')).filter(Boolean);
+    fields.forEach(field=>field.disabled=true);
     btn.disabled=true;btn.textContent="Đang lưu...";
     try{
       const {error}=await supabaseClient.rpc("update_vehicle_intake_advisor_details",{
@@ -1501,6 +1503,7 @@ async function loadIntakes(savedAdvisorId=null){
       console.error("Advisor vehicle details update failed",error);
       toast(error?.message||"Không lưu được thông tin xe. Vui lòng thử lại.");
     }finally{
+      fields.forEach(field=>field.disabled=false);
       btn.disabled=false;btn.textContent="Lưu thông tin xe";
     }
   }));
