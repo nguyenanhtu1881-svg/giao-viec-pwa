@@ -109,7 +109,7 @@ $("signupForm").addEventListener("submit", async e => {
   const requested_work_role=$("signupWorkRole").value;
   if(!full_name){msg("signupMessage","Vui lòng nhập họ và tên.");return}
   if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)){msg("signupMessage","Tên tài khoản gồm 3–32 ký tự: chữ thường, số, dấu chấm, gạch dưới hoặc gạch ngang.");return}
-  if(!["intake","technician","parts_clerk","manager"].includes(requested_work_role)){msg("signupMessage","Vui lòng chọn vị trí công việc.");return}
+  if(!["intake","technician","parts_clerk","manager","warehouse"].includes(requested_work_role)){msg("signupMessage","Vui lòng chọn vị trí công việc.");return}
   button.disabled=true;
   msg("signupMessage","Đang tạo tài khoản...",false);
   try{
@@ -220,7 +220,7 @@ async function enterApp(user){
   if(!data.active){await supabaseClient.auth.signOut();msg("authMessage","Tài khoản chưa được kích hoạt. Vui lòng liên hệ quản lý.");return}
   profile=data; show("authView",false);show("appView",true);show("logoutBtn",true);
   $("welcomeTitle").textContent="Xin chào, "+(profile.full_name||user.email.split("@")[0]);
-  $("roleLabel").textContent=profile.role==="admin"||profile.work_role==="manager"?"QUẢN LÝ":profile.work_role==="intake"?"CỐ VẤN DỊCH VỤ":profile.work_role==="technician"?"KỸ THUẬT VIÊN":profile.work_role==="parts_clerk"?"NHÂN VIÊN PHỤ TÙNG":"NHÂN VIÊN";
+  $("roleLabel").textContent=profile.role==="admin"||profile.work_role==="manager"?"QUẢN LÝ":profile.work_role==="intake"?"CỐ VẤN DỊCH VỤ":profile.work_role==="technician"?"KỸ THUẬT VIÊN":profile.work_role==="parts_clerk"?"NHÂN VIÊN PHỤ TÙNG":profile.work_role==="warehouse"?"THỦ KHO":"NHÂN VIÊN";
   // A temporary-password account must not initialize realtime listeners or load
   // any operational data before the password has been replaced.
   if(profile.must_change_password){
@@ -231,16 +231,16 @@ async function enterApp(user){
     return;
   }
   ensureClockInterval(); setupTaskAlerts(user.id); setupVehicleIntakeRealtime(user.id);
-  const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk","manager"].includes(profile.work_role);
+  const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk","manager","warehouse"].includes(profile.work_role);
   show("summary",!isRoleSpecificEmployee);
   show("taskBoardSection",!isRoleSpecificEmployee);
-  if($("intakeHistorySection").querySelector("h2"))$("intakeHistorySection").querySelector("h2").textContent=profile.role==="admin"?"Xe đã tiếp nhận":profile.work_role==="manager"?"Điều phối xưởng – xe đang sửa chữa":"Xe đang sửa chữa";
+  if($("intakeHistorySection").querySelector("h2"))$("intakeHistorySection").querySelector("h2").textContent=profile.role==="admin"?"Xe đã tiếp nhận":profile.work_role==="manager"?"Điều phối xưởng – xe đang sửa chữa":profile.work_role==="warehouse"?"Danh sách xe toàn xưởng – Thủ kho":"Xe đang sửa chữa";
   show("createSection",profile.role==="admin");
   show("positionsSection",profile.role==="admin");
   show("staffSection",profile.role==="admin");
   show("technicianSection",profile.work_role==="technician");
   show("advisorSetupSection",profile.role==="admin");
-  show("intakeHistorySection",profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager");
+  show("intakeHistorySection",profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager"||profile.work_role==="warehouse");
   show("advisorSection",profile.work_role==="intake");
   show("advisorTechniciansSection",profile.work_role==="intake");
   show("partsClerkSection",profile.work_role==="parts_clerk");
@@ -252,7 +252,7 @@ async function enterApp(user){
     partsRequestRefreshInterval=setInterval(loadPartsRequests,30000);
   }
   if(profile.work_role==="intake"){await loadAdvisorTechnicians();const {data:station}=await supabaseClient.from("intake_station_users").select("station_no").eq("profile_id",user.id).maybeSingle();stationNo=station?.station_no||null; $("stationBadge").textContent=stationNo?`VỊ TRÍ ${stationNo}`:"Chưa được gán vị trí"; $("intakeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);}
-  if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager") await loadIntakes();
+  if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager"||profile.work_role==="warehouse") await loadIntakes();
   $("listHeading").textContent=profile.role==="admin"?"Tất cả công việc":"Công việc của tôi";
   if(profile.role==="admin")await loadEmployees();
   if(!isRoleSpecificEmployee)await loadTasks();
@@ -440,7 +440,7 @@ async function setupTaskAlerts(userId){
   // Remove any previous task channel before returning so role changes cannot leave stale listeners.
   if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);
   taskAssignmentChannel=null;
-  const isRoleSpecificEmployee=profile?.role!=="admin"&&["intake","technician","parts_clerk","manager"].includes(profile?.work_role);
+  const isRoleSpecificEmployee=profile?.role!=="admin"&&["intake","technician","parts_clerk","manager","warehouse"].includes(profile?.work_role);
   if(isRoleSpecificEmployee)return;
   // Keep the generic task board synchronized for admins and regular employees.
   let assignmentChanges={
@@ -533,9 +533,9 @@ function refreshCurrentWorkspace(){
   // Global focus/online listeners also fire on the temporary-password screen.
   // Do not fetch any operational data until the forced password change is complete.
   if(!currentUser||!profile||profile.must_change_password)return;
-  const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk","manager"].includes(profile.work_role);
+  const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk","manager","warehouse"].includes(profile.work_role);
   if(!isRoleSpecificEmployee)loadTasks();
-  if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager")loadIntakes();
+  if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager"||profile.work_role==="warehouse")loadIntakes();
   if(profile.work_role==="intake")loadAdvisorTechnicians();
   if(profile.work_role==="technician")loadTechVehicles();
   if(profile.work_role==="parts_clerk")loadPartsRequests();
@@ -548,7 +548,7 @@ window.addEventListener("online",refreshCurrentWorkspace);
 
 async function setupVehicleIntakeRealtime(userId){
   if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
-  if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager"||profile?.work_role==="technician"||profile?.work_role==="parts_clerk"))return;
+  if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager"||profile?.work_role==="warehouse"||profile?.work_role==="technician"||profile?.work_role==="parts_clerk"))return;
   let hasSubscribed=false;
   const refreshVehicleViews=()=>{
     // One database action can emit changes for the vehicle, assignment and
@@ -557,7 +557,7 @@ async function setupVehicleIntakeRealtime(userId){
     vehicleIntakeRefreshTimeout=setTimeout(()=>{
       vehicleIntakeRefreshTimeout=null;
       if(currentUser?.id!==userId)return;
-      if(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager")loadIntakes();
+      if(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager"||profile?.work_role==="warehouse")loadIntakes();
       if(profile?.work_role==="intake")loadAdvisorTechnicians();
       if(profile?.work_role==="technician")loadTechVehicles();
       if(profile?.work_role==="parts_clerk")loadPartsRequests();
@@ -623,7 +623,7 @@ async function loadStaff(){
     if(error)throw error;
   if(!data?.length){host.innerHTML='<div class="empty">Chưa có tài khoản đăng ký.</div>';return}
   const option=(value,current,label)=>'<option value="'+value+'" '+(current===value?'selected':'')+'>'+label+'</option>';
-  host.innerHTML=data.map(p=>'<article class="task-card staff-card"><div class="task-top"><div><div class="task-title">'+esc(p.full_name||"Chưa có tên")+'</div><div class="task-meta">'+esc(p.email||"")+'</div></div><span class="pill '+(p.active?"done":"todo")+'">'+(p.active?"Đang hoạt động":"Chờ kích hoạt")+'</span></div>'+(p.work_role==="manager"&&p.role!=="admin"?'<p class="task-notes">Vị trí Quản lý chưa tự cấp quyền điều hành hệ thống. Nếu tài khoản cần màn hình quản lý, Admin phải chủ động cấp quyền Admin khi duyệt.</p>':'')+'<div class="two-col"><label>Trạng thái<select data-active="'+esc(p.id)+'">'+option("true",String(p.active),"Đang hoạt động")+option("false",String(p.active),"Chờ kích hoạt")+'</select></label><label>Quyền<select data-role="'+esc(p.id)+'">'+option("employee",p.role,"Nhân viên")+option("admin",p.role,"Admin")+'</select></label><label>Vị trí công việc (đã chọn khi đăng ký)<select data-work-role="'+esc(p.id)+'">'+option("unassigned",p.work_role,"Chưa phân loại")+option("intake",p.work_role,"Cố vấn dịch vụ")+option("technician",p.work_role,"Kỹ thuật viên")+option("manager",p.work_role,"Quản lý")+option("parts_clerk",p.work_role,"Nhân viên phụ tùng")+'</select></label><button class="btn btn-light" type="button" data-save-staff="'+esc(p.id)+'">Lưu thay đổi</button><button class="btn btn-light" type="button" data-reset-password="'+esc(p.id)+'">Cấp lại mật khẩu</button></div></article>').join("");
+  host.innerHTML=data.map(p=>'<article class="task-card staff-card"><div class="task-top"><div><div class="task-title">'+esc(p.full_name||"Chưa có tên")+'</div><div class="task-meta">'+esc(p.email||"")+'</div></div><span class="pill '+(p.active?"done":"todo")+'">'+(p.active?"Đang hoạt động":"Chờ kích hoạt")+'</span></div>'+(p.work_role==="manager"&&p.role!=="admin"?'<p class="task-notes">Vị trí Quản lý chưa tự cấp quyền điều hành hệ thống. Nếu tài khoản cần màn hình quản lý, Admin phải chủ động cấp quyền Admin khi duyệt.</p>':'')+'<div class="two-col"><label>Trạng thái<select data-active="'+esc(p.id)+'">'+option("true",String(p.active),"Đang hoạt động")+option("false",String(p.active),"Chờ kích hoạt")+'</select></label><label>Quyền<select data-role="'+esc(p.id)+'">'+option("employee",p.role,"Nhân viên")+option("admin",p.role,"Admin")+'</select></label><label>Vị trí công việc (đã chọn khi đăng ký)<select data-work-role="'+esc(p.id)+'">'+option("unassigned",p.work_role,"Chưa phân loại")+option("intake",p.work_role,"Cố vấn dịch vụ")+option("technician",p.work_role,"Kỹ thuật viên")+option("manager",p.work_role,"Quản lý")+option("parts_clerk",p.work_role,"Nhân viên phụ tùng")+option("warehouse",p.work_role,"Thủ kho")+'</select></label><button class="btn btn-light" type="button" data-save-staff="'+esc(p.id)+'">Lưu thay đổi</button><button class="btn btn-light" type="button" data-reset-password="'+esc(p.id)+'">Cấp lại mật khẩu</button></div></article>').join("");
   host.querySelectorAll("[data-reset-password]").forEach(button=>button.addEventListener("click",async()=>{
     const id=button.dataset.resetPassword;
     const staff=data.find(person=>person.id===id);
@@ -1383,7 +1383,7 @@ async function loadIntakes(savedAdvisorId=null){
   (assignments.data||[]).forEach(a=>(byIntake[a.vehicle_intake_id]??=[]).push(a));
 
   let events={data:[],error:null};
-  if(isManager){
+  if(isManager||profile.work_role==="warehouse"){
     // Keep each event query bounded to 100 vehicle IDs. A manager can have
     // 20,000 intake records, which is too large for one PostgREST IN filter.
     // Page each batch independently; events are grouped by vehicle below.
