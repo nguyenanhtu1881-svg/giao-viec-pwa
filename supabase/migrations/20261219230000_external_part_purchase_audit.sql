@@ -64,7 +64,7 @@ begin
     and i.external_parts is not null and btrim(i.external_parts) <> ''
     and exists (
       select 1
-      from unnest(string_to_array(replace(i.external_parts, E'\\r', ''), E'\\n')) part
+      from unnest(string_to_array(replace(i.external_parts, E'\r', ''), E'\n')) part
       where btrim(part) <> ''
     )
   order by i.received_at desc;
@@ -114,7 +114,7 @@ begin
     and i.status <> 'closed'
     and exists (
       select 1
-      from unnest(string_to_array(replace(coalesce(i.external_parts,''), E'\\r', ''), E'\\n')) part
+      from unnest(string_to_array(replace(coalesce(i.external_parts,''), E'\r', ''), E'\n')) part
       where btrim(part) = v_part
     )
     and (coalesce(p_purchased, false) is distinct from (v_part = any(i.external_parts_purchased)));
