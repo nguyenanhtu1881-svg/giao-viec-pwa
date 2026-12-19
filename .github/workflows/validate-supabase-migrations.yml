@@ -824,7 +824,7 @@ jobs:
           $$;
           SQL
 
-      - name: Verify local migration history has exactly the 42 tracked versions
+      - name: Verify local migration history has exactly the 43 tracked versions
         shell: bash
         run: |
           set -euo pipefail
@@ -867,6 +867,7 @@ jobs:
             20261219180000
             20261219235000
             20261219200000
+            20261219205000
             20261219210000
             20261219210100
             20261219220000
@@ -877,7 +878,7 @@ jobs:
             grep -q "$version" /tmp/supabase-migration-list.txt
           done
           ACTUAL_COUNT="$(grep -Eo '[0-9]{14}' /tmp/supabase-migration-list.txt | sort -u | wc -l)"
-          test "$ACTUAL_COUNT" -eq 42
+          test "$ACTUAL_COUNT" -eq 43
 
       - name: Stop local Supabase database
         if: always() && steps.setup_cli.outcome == 'success'
