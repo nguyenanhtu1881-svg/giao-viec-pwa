@@ -1323,7 +1323,7 @@ async function loadIntakes(savedAdvisorId=null){
     const selected=[...select.options].filter(o=>o.selected).map(o=>o.value).sort();
     const original=[...select.options].filter(o=>o.defaultSelected).map(o=>o.value).sort();
     if(JSON.stringify(selected)!==JSON.stringify(original))
-      assignmentDrafts.set(select.dataset.techChoice,{selected,original});
+      assignmentDrafts.set(select.dataset.techChoice,{selected,original:select._assignmentDraftOriginal||original});
   });
   const advisorDrafts=new Map();
   host.querySelectorAll("[data-save-advisor-details]").forEach(button=>{
@@ -1402,6 +1402,7 @@ async function loadIntakes(savedAdvisorId=null){
     const available=new Set([...select.options].map(o=>o.value));
     if(JSON.stringify(current)!==JSON.stringify(draft.original)||draft.selected.some(v=>!available.has(v))){
       button.disabled=true;
+      select._assignmentDraftOriginal=draft.original;
       const warning=document.createElement("p");
       warning.className="task-notes";
       warning.textContent="Phân công đã thay đổi trên hệ thống. Vui lòng kiểm tra và tải lại trước khi lưu.";
