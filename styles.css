@@ -28,3 +28,5 @@
 .manager-nickname-panel .task-actions button{min-width:64px}
 
 .offline-notice{background:#fff4df;border-color:#edc879;color:#784900}.offline-notice p{margin:6px 0 0;line-height:1.5}
+
+.vehicle-screen-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 16px}.vehicle-screen-nav .screen-tab{min-height:48px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-weight:750;padding:10px 8px;cursor:pointer}.vehicle-screen-nav .screen-tab.active{background:#eaf2ff;border-color:#9fc1ff;color:var(--blue)}.vehicle-screen-nav .screen-tab small{display:block;font-size:11px;font-weight:500;color:var(--muted);margin-top:3px}@media(max-width:640px){.vehicle-screen-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.vehicle-screen-nav .screen-tab{font-size:13px}}
