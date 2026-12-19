@@ -14,10 +14,16 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: corsHeaders });
 const invalidCredentials = () => json({ error: "Tên tài khoản hoặc mật khẩu không đúng." }, 401);
+const loginUnavailable = () =>
+  json({ error: "Hệ thống đăng nhập đang bận. Vui lòng thử lại sau." }, 503);
 
-async function recordFailure(username: string) {
+async function recordFailure(username: string): Promise<boolean> {
   const { error } = await admin.rpc("record_username_login_failure", { p_username: username });
-  if (error) console.error("Could not record failed username login", error.message);
+  if (error) {
+    console.error("Could not record failed username login", error.message);
+    return false;
+  }
+  return true;
 }
 
 Deno.serve(async (request) => {
@@ -44,7 +50,7 @@ Deno.serve(async (request) => {
   );
   if (limitError) {
     console.error("Username login rate-limit check failed", limitError.message);
-    return json({ error: "Hệ thống đăng nhập đang bận. Vui lòng thử lại sau." }, 503);
+    return loginUnavailable();
   }
   if (blocked === true) {
     return json({ error: "Tài khoản tạm khóa đăng nhập do nhập sai nhiều lần. Vui lòng thử lại sau 15 phút." }, 429);
@@ -55,8 +61,12 @@ Deno.serve(async (request) => {
     .select("email")
     .eq("username", username)
     .maybeSingle();
-  if (lookupError || !profile?.email) {
-    await recordFailure(username);
+  if (lookupError) {
+    console.error("Username login profile lookup failed", lookupError.message);
+    return loginUnavailable();
+  }
+  if (!profile?.email) {
+    if (!await recordFailure(username)) return loginUnavailable();
     // Keep the response identical for unknown usernames and wrong passwords.
     return invalidCredentials();
   }
@@ -68,7 +78,7 @@ Deno.serve(async (request) => {
   });
   const authBody = await authResponse.json().catch(() => ({}));
   if (!authResponse.ok) {
-    await recordFailure(username);
+    if (!await recordFailure(username)) return loginUnavailable();
     return invalidCredentials();
   }
 
