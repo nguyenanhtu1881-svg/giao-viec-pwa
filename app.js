@@ -18,6 +18,19 @@ async function createIntakeImageUrls(rows){
     }
   }));
 }
+async function createIntakeAttachmentUrls(rows){
+  return Promise.all(rows.map(async row=>{
+    try{
+      const {data,error}=await supabaseClient.storage.from("vehicle-intakes").createSignedUrl(row.storage_path,600);
+      if(error){console.warn("Vehicle attachment unavailable",row.id,error);return null}
+      return data?.signedUrl||null;
+    }catch(error){
+      console.warn("Could not create attachment URL",row.id,error);
+      return null;
+    }
+  }));
+}
+const attachmentUploadsInProgress=new Set();
 let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], taskHistory = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", lastOcrPlate = "", intakeImageRevision = 0, taskAssignmentChannel = null, vehicleIntakeChannel = null, taskLoadSequence = 0, intakeLoadSequence = 0, techVehicleLoadSequence = 0, partsRequestRefreshInterval = null, vehicleIntakeRefreshTimeout = null;
 const vehicleProgressUpdates = new Set();
 const taskProgressUpdates = new Set();
@@ -1486,6 +1499,23 @@ async function loadIntakes(savedAdvisorId=null){
   const warehouseEventsByIntake={};
   warehouseAuditRows.forEach(ev=>(warehouseEventsByIntake[ev.vehicle_intake_id]??=[]).push(ev));
 
+  const attachmentRows=[];
+  for(let batchStart=0;batchStart<data.length;batchStart+=100){
+    const batchIds=data.slice(batchStart,batchStart+100).map(row=>row.id);
+    const page=await supabaseClient.from("vehicle_intake_attachments")
+      .select("id,vehicle_intake_id,document_type,storage_path,file_name,mime_type,file_size_bytes,created_at")
+      .in("vehicle_intake_id",batchIds)
+      .order("created_at",{ascending:false}).order("id",{ascending:false});
+    if(page.error)throw page.error;
+    attachmentRows.push(...(page.data||[]));
+    if(attachmentRows.length>50000)throw new Error("Số ảnh hồ sơ vượt giới hạn tải an toàn 50.000 tệp.");
+    if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
+  }
+  const attachmentUrls=await createIntakeAttachmentUrls(attachmentRows);
+  if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
+  const attachmentsByIntake={};
+  attachmentRows.forEach((row,index)=>(attachmentsByIntake[row.vehicle_intake_id]??=[]).push({...row,signedUrl:attachmentUrls[index]}));
+
   const signed=await createIntakeImageUrls(data);
   if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
   const statusLabels={assigned:"Chờ bắt đầu",in_progress:"Đang làm",paused:"Tạm dừng",completed:"Hoàn thành",cancelled:"Đã gỡ"};
@@ -1548,6 +1578,18 @@ async function loadIntakes(savedAdvisorId=null){
         '<button class="btn btn-light" type="button" data-save-warehouse-status="'+r.id+'">Lưu trạng thái kho</button></div>'
       :"";
 
+    const attachmentTypeLabels={plate:"Ảnh biển số",quotation:"Báo giá",repair_order:"Phiếu sửa chữa",inspection:"Phiếu kiểm tra"};
+    const vehicleAttachments=(attachmentsByIntake[r.id]||[]).map(file=>
+      '<div class="task-meta attachment-row"><span>'+esc(attachmentTypeLabels[file.document_type]||file.document_type)+' · '+esc(file.file_name)+' · '+esc(fmtDate(file.created_at))+'</span>'+
+      (file.signedUrl?'<a href="'+esc(file.signedUrl)+'" target="_blank" rel="noopener">Xem ảnh</a>':'<small>Ảnh không khả dụng</small>')+'</div>'
+    ).join("");
+    const attachmentControls=isAdvisor&&r.status!=="closed"
+      ?'<div class="advisor-repair-fields attachment-upload-fields">'+
+        '<label>Loại ảnh cần bổ sung<select data-attachment-type="'+r.id+'"><option value="plate">Ảnh biển số</option><option value="quotation">Báo giá</option><option value="repair_order">Phiếu sửa chữa</option><option value="inspection">Phiếu kiểm tra</option></select></label>'+
+        '<label>Chọn ảnh (có thể chọn nhiều ảnh)<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-attachment-files="'+r.id+'"><small class="muted">Mỗi ảnh tối đa 8 MB; JPG, PNG hoặc WebP.</small></label>'+
+        '<button class="btn btn-light" type="button" data-upload-attachments="'+r.id+'">Tải ảnh lên hồ sơ xe</button></div>'
+      :"";
+
     const deliveryInfo=r.expected_delivery_at
       ?'<div class="task-meta delivery-time"><span>⏱ Dự kiến giao xe: <strong>'+esc(fmtDate(r.expected_delivery_at))+'</strong></span></div>'
       :"";
@@ -1581,7 +1623,7 @@ async function loadIntakes(savedAdvisorId=null){
     return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(r.plate_number||"Chưa có biển số")+'</div><div class="task-actions">'+urgencyBadge+'<span class="pill '+esc(r.status)+'">'+esc(intakeLabel)+'</span></div></div>'+
       '<div class="task-meta"><span>Vị trí '+r.station_no+'</span><span>'+esc(fmtDate(r.received_at))+'</span><span>'+esc(r.document_type==="quotation"?"Báo giá":"Phiếu kiểm tra")+'</span></div>'+
       '<div class="task-meta"><span>'+esc(r.customer_name||"")+'</span><span>'+esc(r.vehicle_model||"")+'</span></div>'+
-      deliveryInfo+partsInfo+warehouseStatusInfo+warehouseHistory+warehouseControls+
+      deliveryInfo+partsInfo+warehouseStatusInfo+warehouseHistory+warehouseControls+vehicleAttachments+attachmentControls+
       (signed[i]?'<a href="'+esc(signed[i])+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':'<small>Ảnh tạm thời không khả dụng.</small>')+
       '<div class="task-meta">Tiến độ kỹ thuật viên: '+techLine+'</div>'+
       (isAdmin&&r.admin_close_reason?'<div class="task-notes"><strong>Lý do Admin đóng:</strong> '+esc(r.admin_close_reason)+'</div>':"")+
@@ -1626,6 +1668,67 @@ async function loadIntakes(savedAdvisorId=null){
       }
     }
   });
+
+  host.querySelectorAll("[data-upload-attachments]").forEach(btn=>btn.addEventListener("click",async()=>{
+    const intakeId=btn.dataset.uploadAttachments;
+    if(attachmentUploadsInProgress.has(intakeId))return;
+    const typeInput=host.querySelector('[data-attachment-type="'+intakeId+'"]');
+    const fileInput=host.querySelector('[data-attachment-files="'+intakeId+'"]');
+    const files=[...(fileInput?.files||[])];
+    const documentType=typeInput?.value;
+    if(!files.length){toast("Vui lòng chọn ít nhất một ảnh.");return}
+    if(!["plate","quotation","repair_order","inspection"].includes(documentType)){toast("Loại ảnh không hợp lệ.");return}
+    if(files.length>10){toast("Mỗi lần chỉ được tải tối đa 10 ảnh.");return}
+    const invalid=files.find(file=>validateIntakeImage(file));
+    if(invalid){toast(validateIntakeImage(invalid));return}
+    attachmentUploadsInProgress.add(intakeId);
+    btn.disabled=true;
+    if(fileInput)fileInput.disabled=true;
+    if(typeInput)typeInput.disabled=true;
+    const uploadedUnrecorded=[];
+    let saved=0;
+    try{
+      for(const file of files){
+        const extension=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+        const path=currentUser.id+"/"+intakeId+"/"+crypto.randomUUID()+"."+extension;
+        const {error:uploadError}=await supabaseClient.storage.from("vehicle-intakes").upload(path,file,{contentType:file.type,upsert:false});
+        if(uploadError)throw uploadError;
+        uploadedUnrecorded.push(path);
+        const {error:insertError}=await supabaseClient.from("vehicle_intake_attachments").insert({
+          vehicle_intake_id:intakeId,
+          document_type:documentType,
+          storage_path:path,
+          file_name:(file.name||("anh-ho-so."+extension)).slice(0,255),
+          mime_type:file.type,
+          file_size_bytes:file.size,
+          uploaded_by:currentUser.id
+        });
+        if(insertError)throw insertError;
+        uploadedUnrecorded.pop();
+        saved++;
+      }
+      if(fileInput)fileInput.value="";
+      toast("Đã lưu "+saved+" ảnh vào hồ sơ xe.");
+      await loadIntakes();
+    }catch(error){
+      console.error("Vehicle attachment upload failed",error);
+      if(uploadedUnrecorded.length){
+        const {error:cleanupError}=await supabaseClient.storage.from("vehicle-intakes").remove(uploadedUnrecorded);
+        if(cleanupError)console.error("Could not clean unrecorded vehicle attachment objects",cleanupError);
+      }
+      if(saved){
+        toast("Đã lưu "+saved+" ảnh; ảnh còn lại tải chưa hoàn tất. Vui lòng kiểm tra hồ sơ và thử lại.");
+        await loadIntakes();
+      }else{
+        toast(error?.message||"Không tải được ảnh. Vui lòng thử lại.");
+      }
+    }finally{
+      attachmentUploadsInProgress.delete(intakeId);
+      btn.disabled=false;
+      if(fileInput)fileInput.disabled=false;
+      if(typeInput)typeInput.disabled=false;
+    }
+  }));
 
   host.querySelectorAll("[data-assign-intake]").forEach(btn=>btn.addEventListener("click",async()=>{
     const id=btn.dataset.assignIntake;
