@@ -289,6 +289,8 @@ jobs:
           NODE
       - name: Check service worker syntax
         run: node --check sw.js
+      - name: Test push notification navigation
+        run: node --test .github/testdata/service-worker-notification.test.cjs
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
