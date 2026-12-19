@@ -35,12 +35,12 @@ insert into public.vehicle_intakes (
 values
   ('10000000-0000-0000-0000-000000000001','50H-00001','phase1/test-1.jpg',1,'00000000-0000-0000-0000-000000000001',now()),
   ('10000000-0000-0000-0000-000000000002','50H-00002','phase1/test-2.jpg',1,'00000000-0000-0000-0000-000000000001',now()),
-  ('10000000-0000-0000-0000-000000000003','50H-00003','phase1/test-3.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '46 days'),
-  ('10000000-0000-0000-0000-000000000004','50H-00004','phase1/test-4.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '44 days'),
-  ('10000000-0000-0000-0000-000000000005','50H-00005','phase1/test-5.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '46 days'),
-  ('10000000-0000-0000-0000-000000000006','50H-00006','phase1/test-6.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '46 days'),
-  ('10000000-0000-0000-0000-000000000007','50H-00007','phase1/test-7.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '46 days'),
-  ('10000000-0000-0000-0000-000000000008','50H-00008','phase1/test-8.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '46 days'),
+  ('10000000-0000-0000-0000-000000000003','50H-00003','phase1/test-3.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '96 days'),
+  ('10000000-0000-0000-0000-000000000004','50H-00004','phase1/test-4.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '89 days'),
+  ('10000000-0000-0000-0000-000000000005','50H-00005','phase1/test-5.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '96 days'),
+  ('10000000-0000-0000-0000-000000000006','50H-00006','phase1/test-6.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '96 days'),
+  ('10000000-0000-0000-0000-000000000007','50H-00007','phase1/test-7.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '96 days'),
+  ('10000000-0000-0000-0000-000000000008','50H-00008','phase1/test-8.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '96 days'),
   ('10000000-0000-0000-0000-000000000009','50H-00009','phase1/test-9.jpg',1,'00000000-0000-0000-0000-000000000005',now());
 
 set local role authenticated;
@@ -589,12 +589,16 @@ $inactive_task_recipient$;
 reset role;
 set local role service_role;
 
--- Age by closure time, not intake time. Record 3 is closed but still has
--- an unfinished technician; record 4 was received long ago but closed now.
+-- Age by closure time, not intake time. A 96-day closed vehicle is
+-- eligible only after all technicians complete; an 89-day vehicle is retained.
 update public.vehicle_intakes
-set closed_at = now() - interval '46 days'
+set closed_at = case
+  when id = '10000000-0000-0000-0000-000000000004' then now() - interval '89 days'
+  else now() - interval '96 days'
+end
 where id in (
   '10000000-0000-0000-0000-000000000003',
+  '10000000-0000-0000-0000-000000000004',
   '10000000-0000-0000-0000-000000000005',
   '10000000-0000-0000-0000-000000000006',
   '10000000-0000-0000-0000-000000000007'
@@ -610,13 +614,13 @@ declare
   v_claim record;
 begin
   for v_claim in
-    select * from public.claim_expired_vehicle_intakes(now() - interval '45 days', 100)
+    select * from public.claim_expired_vehicle_intakes(now() - interval '90 days', 100)
   loop
     if v_claim.vehicle_intake_id = '10000000-0000-0000-0000-000000000003' then
       raise exception 'Cleanup claimed a vehicle with an unfinished technician.';
     end if;
     if v_claim.vehicle_intake_id = '10000000-0000-0000-0000-000000000004' then
-      raise exception 'Cleanup claimed a vehicle younger than 45 days.';
+      raise exception 'Cleanup claimed a vehicle younger than 90 days.';
     end if;
     if v_claim.vehicle_intake_id = '10000000-0000-0000-0000-000000000008' then
       raise exception 'Cleanup claimed a closed vehicle without any technician assignment.';
@@ -631,7 +635,7 @@ begin
   end loop;
 
   if v_token5 is null or v_token6 is null or v_token7 is null then
-    raise exception 'Cleanup did not claim all eligible, completed vehicles older than 45 days.';
+    raise exception 'Cleanup did not claim all eligible, completed vehicles older than 90 days.';
   end if;
 
   -- Normal path: Storage removal was confirmed, then the Database row is deleted.
@@ -664,7 +668,7 @@ begin
 
   select claim_token, storage_removed_at
     into v_retry_token, v_retry_storage_removed_at
-  from public.claim_expired_vehicle_intakes(now() - interval '45 days', 100)
+  from public.claim_expired_vehicle_intakes(now() - interval '90 days', 100)
   where vehicle_intake_id = '10000000-0000-0000-0000-000000000006';
 
   if v_retry_token is null or v_retry_storage_removed_at is null then
@@ -694,7 +698,7 @@ begin
   end if;
 
   select claim_token into v_retry_token
-  from public.claim_expired_vehicle_intakes(now() - interval '45 days', 100)
+  from public.claim_expired_vehicle_intakes(now() - interval '90 days', 100)
   where vehicle_intake_id = '10000000-0000-0000-0000-000000000007';
 
   if v_retry_token is null then
