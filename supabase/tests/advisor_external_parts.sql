@@ -146,17 +146,19 @@ select public.set_external_part_purchased(
 );
 do $parts_clerk_all_purchased$
 begin
-  if exists (
+  if not exists (
     select 1 from public.get_parts_clerk_external_parts_requests()
     where vehicle_intake_id='91000000-0000-0000-0000-000000000010'
+      and 'Lọc dầu động cơ' = any(external_parts_purchased)
+      and 'Dây curoa' = any(external_parts_purchased)
   ) then
-    raise exception 'A vehicle with all external parts purchased should leave the warehouse pending list.';
+    raise exception 'The purchased-items tab must retain a vehicle after every requested part is purchased.';
   end if;
 end
 $parts_clerk_all_purchased$;
 
 -- The advisor must still see the vehicle and every purchased item after the
--- warehouse queue has hidden the fully purchased request.
+-- parts clerk queue has moved those items to its purchased tab.
 select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
 do $advisor_sees_fully_purchased_parts$
 begin
