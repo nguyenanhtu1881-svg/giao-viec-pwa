@@ -291,10 +291,18 @@ jobs:
           const start = app.indexOf('$("intakeForm").addEventListener("submit"');
           const end = app.indexOf('$("technicianForm").addEventListener("submit"', start);
           const submit = app.slice(start, end);
+          const imageStart = app.indexOf('$("intakeImage").addEventListener("change"');
+          const imageEnd = app.indexOf('$("ocrButton").addEventListener("click"', imageStart);
+          const imageChange = app.slice(imageStart, imageEnd);
+          const ocrStart = imageEnd;
+          const ocrEnd = app.indexOf('$("intakeForm").addEventListener("submit"', ocrStart);
+          const ocrHandler = app.slice(ocrStart, ocrEnd);
           const errors = [];
           for (const [label, condition] of [
+            ["Changing intake image must invalidate prior OCR work and clear prior OCR text", imageStart >= 0 && imageEnd > imageStart && imageChange.includes("intakeImageRevision++") && imageChange.includes('lastOcrText=""') && imageChange.includes('lastOcrPlate=""')],
+            ["OCR results from a previous image must not overwrite the current plate", ocrHandler.includes("const imageRevision=intakeImageRevision") && ocrHandler.includes("if(imageRevision!==intakeImageRevision)return")],
             ["Intake submit must refuse to save while OCR is still running", submit.includes('if($("ocrButton").disabled)')],
-            ["Confirmed plate and raw OCR text must be snapshotted before the first network request", submit.includes("const intakeSnapshot={") && submit.indexOf("const intakeSnapshot={") < submit.indexOf("await supabaseClient") && submit.includes("ocr_text:lastOcrText.trim()||null")],
+            ["Confirmed plate and raw OCR text must be stored separately before the first network request", submit.includes("const intakeSnapshot={") && submit.indexOf("const intakeSnapshot={") < submit.indexOf("await supabaseClient") && submit.includes("plate_number:plate") && submit.includes("ocr_text:lastOcrText.trim()||null")],
             ["Form controls must be locked before the upload and database insert", submit.indexOf('form.querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=true)') < submit.indexOf(".storage.from(\"vehicle-intakes\").upload")],
             ["Saved row must use the immutable snapshot, not live form values", submit.includes("const record={...intakeSnapshot,image_path:path,station_no:stationNo,received_by:currentUser.id}")],
             ["Form must only unlock after submission completes and station remains assigned", submit.includes('form.querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo)')],
