@@ -639,6 +639,7 @@ jobs:
             # Warehouse status RPCs depend on warehouse role helpers and advisor ownership policies.
             "supabase/migrations/20261219170000_warehouse_status_and_audit.sql"
             "supabase/migrations/20261219180000_cvdv_warehouse_notifications.sql"
+            "supabase/migrations/20261219190000_vehicle_intake_attachments.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
@@ -753,6 +754,13 @@ jobs:
           docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/warehouse_status_and_audit.sql
 
       # Validate advisor notification privacy alongside warehouse status behavior.
+      - name: Verify private vehicle attachment access
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
+          docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/vehicle_intake_attachments.sql
+
       - name: Verify private advisor quotation notifications
         shell: bash
         run: |
@@ -786,7 +794,7 @@ jobs:
           $$;
           SQL
 
-      - name: Verify local migration history has exactly the 35 tracked versions
+      - name: Verify local migration history has exactly the 36 tracked versions
         shell: bash
         run: |
           set -euo pipefail
@@ -827,6 +835,7 @@ jobs:
             20261219160000
             20261219170000
             20261219180000
+            20261219190000
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
