@@ -1488,14 +1488,14 @@ async function loadIntakes(savedAdvisorId=null){
     const warehouseStatus=warehouseStatusByIntake[r.id]||{stock_status:"pending",missing_parts_note:"",quotation_status:"unknown"};
     const stockLabels={pending:"Chưa kiểm tra",full:"Đã xuất đủ",partial:"Xuất một phần"};
     const quotationLabels={unknown:"Chưa cập nhật",available:"Đã có báo giá",missing:"Chưa có báo giá"};
-    const warehouseStatusInfo='<div class="task-meta"><span>Phụ tùng: <strong>'+esc(stockLabels[warehouseStatus.stock_status]||warehouseStatus.stock_status)+'</strong></span><span>Báo giá: <strong>'+esc(quotationLabels[warehouseStatus.quotation_status]||warehouseStatus.quotation_status)+'</strong></span></div>'+
-      (warehouseStatus.missing_parts_note?'<div class="task-notes"><strong>Phụ tùng còn thiếu:</strong> '+esc(warehouseStatus.missing_parts_note)+'</div>':"");
-    const warehouseHistory=(warehouseEventsByIntake[r.id]||[]).slice(0,6).map(ev=>{
+    const warehouseStatusInfo=(isWarehouse||isManager||isAdvisor)?'<div class="task-meta"><span>Phụ tùng: <strong>'+esc(stockLabels[warehouseStatus.stock_status]||warehouseStatus.stock_status)+'</strong></span><span>Báo giá: <strong>'+esc(quotationLabels[warehouseStatus.quotation_status]||warehouseStatus.quotation_status)+'</strong></span></div>'+
+      (warehouseStatus.missing_parts_note?'<div class="task-notes"><strong>Phụ tùng còn thiếu:</strong> '+esc(warehouseStatus.missing_parts_note)+'</div>':""):"";
+    const warehouseHistory=(isWarehouse||isManager||isAdvisor)?(warehouseEventsByIntake[r.id]||[]).slice(0,6).map(ev=>{
       const field=ev.field_name==="stock_status"?"Xuất phụ tùng":"Tình trạng báo giá";
       const value=ev.field_name==="stock_status"?(stockLabels[ev.new_value]||ev.new_value):(quotationLabels[ev.new_value]||ev.new_value);
       return '<div class="task-notes"><strong>'+esc(field)+': '+esc(value)+'</strong> · '+esc(ev.actor_name||"Thủ kho")+' · '+esc(fmtDate(ev.created_at))+
         (ev.note?' — '+esc(ev.note):"")+'</div>';
-    }).join("");
+    }).join(""):"";
     const warehouseControls=isWarehouse&&r.status!=="closed"
       ?'<div class="advisor-repair-fields warehouse-status-fields">'+
         '<label>Tình trạng xuất phụ tùng<select data-warehouse-stock="'+r.id+'" data-original-stock="'+esc(warehouseStatus.stock_status)+'"><option value="pending" '+(warehouseStatus.stock_status==="pending"?"selected":"")+' disabled>Chưa kiểm tra</option><option value="full" '+(warehouseStatus.stock_status==="full"?"selected":"")+'>Đã xuất đủ</option><option value="partial" '+(warehouseStatus.stock_status==="partial"?"selected":"")+'>Xuất một phần</option></select></label>'+
