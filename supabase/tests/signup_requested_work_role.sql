@@ -26,8 +26,8 @@ insert into auth.users (
   raw_app_meta_data, raw_user_meta_data
 )
 values
-  ('20000000-0000-0000-0000-000000000001','authenticated','authenticated','signup-manager@example.invalid','',now(),'{}','{"full_name":"Requested Manager","requested_work_role":"manager"}'),
-  ('20000000-0000-0000-0000-000000000002','authenticated','authenticated','signup-tech@example.invalid','',now(),'{}','{"full_name":"Requested Technician","requested_work_role":"technician"}'),
+  ('20000000-0000-0000-0000-000000000001','authenticated','authenticated','signup-manager@example.invalid','',now(),'{}','{"full_name":"Requested Manager","username":"ql.xuong","requested_work_role":"manager"}'),
+  ('20000000-0000-0000-0000-000000000002','authenticated','authenticated','signup-tech@example.invalid','',now(),'{}','{"full_name":"Requested Technician","username":"ktv.test01","requested_work_role":"technician"}'),
   ('20000000-0000-0000-0000-000000000003','authenticated','authenticated','signup-invalid@example.invalid','',now(),'{}','{"full_name":"Invalid Role","requested_work_role":"super_admin"}'),
   ('20000000-0000-0000-0000-000000000004','authenticated','authenticated','signup-no-role@example.invalid','',now(),'{}','{"full_name":"No Requested Role"}');
 
@@ -44,18 +44,18 @@ begin
   select * into v_missing from public.profiles where id='20000000-0000-0000-0000-000000000004';
 
   if v_manager.id is null or v_manager.work_role <> 'manager'
-     or v_manager.role <> 'employee' or v_manager.active is distinct from false then
+     or v_manager.role <> 'employee' or v_manager.active is distinct from false or v_manager.username <> 'ql.xuong' then
     raise exception 'Requested manager signup must be pending and must not grant Admin.';
   end if;
   if v_technician.id is null or v_technician.work_role <> 'technician'
-     or v_technician.role <> 'employee' or v_technician.active is distinct from false then
+     or v_technician.role <> 'employee' or v_technician.active is distinct from false or v_technician.username <> 'ktv.test01' then
     raise exception 'Requested technician position was not stored as a pending employee.';
   end if;
   if v_invalid.id is null or v_invalid.work_role <> 'unassigned'
      or v_invalid.role <> 'employee' or v_invalid.active is distinct from false then
     raise exception 'Unsupported requested position must fall back to unassigned pending employee.';
   end if;
-  if v_missing.id is null or v_missing.work_role <> 'unassigned'
+  if v_missing.id is null or v_missing.username <> 'signup-no-role' or v_missing.work_role <> 'unassigned'
      or v_missing.role <> 'employee' or v_missing.active is distinct from false then
     raise exception 'Missing requested position must fall back to unassigned pending employee.';
   end if;
