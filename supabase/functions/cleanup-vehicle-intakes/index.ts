@@ -23,7 +23,7 @@ Deno.serve(async (request) => {
     const { data: allowed, error: authError } = await admin.rpc("verify_vehicle_cleanup_token", { p_token: token });
   if (authError || allowed !== true) return json({ error: "Unauthorized" }, 401);
 
-  const cutoff = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString();
+  const cutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
   const { data: rows, error: claimError } = await admin.rpc("claim_expired_vehicle_intakes", {
     p_cutoff: cutoff,
     p_limit: 100,
