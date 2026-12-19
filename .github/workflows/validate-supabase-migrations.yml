@@ -188,24 +188,53 @@ jobs:
           const start = app.indexOf("async function loadIntakes(savedAdvisorId=null){");
           const end = app.indexOf('$("refreshIntakesBtn")', start);
           const loader = app.slice(start, end);
+          const assignmentStart = loader.indexOf("const allAssignments");
+          const assignmentEnd = loader.indexOf("return {data:allAssignments,error:null}", assignmentStart);
+          const assignmentLoader = loader.slice(assignmentStart, assignmentEnd);
           const errors = [];
           if (start < 0 || end < 0 ||
-              !loader.includes("batchStart+=100") ||
-              !loader.includes(".in(\"vehicle_intake_id\",batchIds)") ||
-              !loader.includes('.order("vehicle_intake_id",{ascending:true})') ||
-              !loader.includes('.order("technician_id",{ascending:true})') ||
-              !loader.includes(".range(offset,offset+999)") ||
-              !loader.includes("allAssignments.length>300000")) {
+              !assignmentLoader.includes("batchStart+=100") ||
+              !assignmentLoader.includes(".in(\"vehicle_intake_id\",batchIds)") ||
+              !assignmentLoader.includes('.order("vehicle_intake_id",{ascending:true})') ||
+              !assignmentLoader.includes('.order("technician_id",{ascending:true})') ||
+              !assignmentLoader.includes(".range(offset,offset+999)") ||
+              !assignmentLoader.includes("allAssignments.length>300000") ||
+              assignmentLoader.includes(".in(\"vehicle_intake_id\",data.map(row=>row.id))")) {
             errors.push("Manager assignment loading must batch vehicle IDs, paginate in stable order, and enforce a safe cap.");
-          }
-          if (loader.includes(".in(\"vehicle_intake_id\",data.map(row=>row.id))")) {
-            errors.push("Do not send the full intake history as one potentially oversized PostgREST IN filter.");
           }
           if (errors.length) {
             console.error(errors.join("\\n"));
             process.exit(1);
           }
           console.log("Manager assignment history bounded pagination checks passed.");
+          NODE
+      - name: Verify manager vehicle event history uses bounded batched pagination
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const start = app.indexOf("async function loadIntakes(savedAdvisorId=null){");
+          const end = app.indexOf('$("refreshIntakesBtn")', start);
+          const loader = app.slice(start, end);
+          const eventStart = loader.indexOf("const allEvents");
+          const eventEnd = loader.indexOf("if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;", eventStart);
+          const eventLoader = loader.slice(eventStart, eventEnd);
+          const errors = [];
+          if (start < 0 || end < 0 ||
+              !eventLoader.includes("batchStart+=100") ||
+              !eventLoader.includes(".in(\"vehicle_intake_id\",batchIds)") ||
+              !eventLoader.includes('.order("created_at",{ascending:false})') ||
+              !eventLoader.includes('.order("id",{ascending:false})') ||
+              !eventLoader.includes(".range(offset,offset+499)") ||
+              !eventLoader.includes("allEvents.length>20000") ||
+              eventLoader.includes(".in(\"vehicle_intake_id\",data.map(row=>row.id))")) {
+            errors.push("Manager vehicle event history must use bounded batches, stable pagination, and a global safety cap.");
+          }
+          if (errors.length) {
+            console.error(errors.join("\\n"));
+            process.exit(1);
+          }
+          console.log("Manager vehicle event history batched pagination checks passed.");
           NODE
       - name: Verify technician assigned vehicle history is fully paginated
         run: |
