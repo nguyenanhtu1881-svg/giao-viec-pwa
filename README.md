@@ -37,7 +37,7 @@ Tài khoản tự đăng ký ở trạng thái chờ kích hoạt. Chỉ tài kh
 - `sw.js`: cache PWA và nhận thông báo đẩy.
 - `manifest.webmanifest`: cấu hình cài đặt PWA.
 - `supabase/migrations/`: lịch sử thay đổi cấu trúc và hàm nghiệp vụ.
-- `supabase/functions/push-notifications/`: gửi Web Push.
+- `supabase/functions/push-notifications/`: gửi Web Push.\n- `supabase/functions/login-by-username/`: ánh xạ tên tài khoản sang email nội bộ rồi xác thực bằng Supabase Auth; endpoint không trả email cho trình duyệt.
 - `supabase/functions/cleanup-vehicle-intakes/`: dọn hồ sơ đã đủ điều kiện.
 
 ## Chạy giao diện để kiểm tra
@@ -59,7 +59,7 @@ PWA, camera và thông báo đẩy cần ngữ cảnh an toàn (HTTPS hoặc loc
 
 ### Checklist UAT trước khi sử dụng
 
-- [ ] Admin kích hoạt tài khoản và gán đúng vai trò.
+- [ ] Đăng ký tên tài khoản hợp lệ; thử tên trùng và tên sai định dạng.\n- [ ] Đăng nhập bằng tên tài khoản đúng/sai; xác nhận không hiển thị email ở màn hình đăng nhập.\n- [ ] Admin kích hoạt tài khoản và gán đúng vai trò.
 - [ ] Gán cố vấn vào từng vị trí tiếp nhận; tài khoản chỉ thấy chức năng phù hợp.
 - [ ] Tạo công việc cho một người và nhiều người; kiểm tra mỗi người có trạng thái riêng.
 - [ ] Thử bắt đầu, tạm dừng có lý do, tiếp tục và hoàn thành; Admin nhìn thấy tiến độ và lịch sử đúng.
