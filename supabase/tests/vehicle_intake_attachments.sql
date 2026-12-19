@@ -1,0 +1,112 @@
+-- Vehicle attachments stay private to the owning advisor and permitted workshop roles.
+begin;
+
+insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data) values
+ ('96000000-0000-0000-0000-000000000001','authenticated','authenticated','attach-admin@example.invalid','',now(),'{}','{}'),
+ ('96000000-0000-0000-0000-000000000002','authenticated','authenticated','attach-advisor-a@example.invalid','',now(),'{}','{}'),
+ ('96000000-0000-0000-0000-000000000003','authenticated','authenticated','attach-advisor-b@example.invalid','',now(),'{}','{}'),
+ ('96000000-0000-0000-0000-000000000004','authenticated','authenticated','attach-tech@example.invalid','',now(),'{}','{}'),
+ ('96000000-0000-0000-0000/000000000005','authenticated','authenticated','attach-warehouse@example.invalid','',now(),'{}','{}'),
+ ('96000000-0000-0000-0000-000000000006','authenticated','authenticated','attach-manager@example.invalid','',now(),'{}','{}');
+
+insert into public.profiles(id,full_name,email,role,active,work_role) values
+ ('96000000-0000-0000-0000-000000000001','Attachment Admin','attach-admin@example.invalid','admin',true,'manager'),
+ ('96000000-0000-0000-0000-000000000002','Advisor A','attach-advisor-a@example.invalid','employee',true,'intake'),
+ ('96000000-0000-0000-0000-000000000003','Advisor B','attach-advisor-b@example.invalid','employee',true,'intake'),
+ ('96000000-0000-0000-0000-000000000004','Assigned Tech','attach-tech@example.invalid','employee',true,'technician'),
+ ('96000000-0000-0000-0000-000000000005','Warehouse','attach-warehouse@example.invalid','employee',true,'warehouse'),
+ ('96000000-0000-0000-0000-000000000006','Workshop Manager','attach-manager@example.invalid','employee',true,'manager')
+on conflict(id) do update set full_name=excluded.full_name,email=excluded.email,role=excluded.role,active=excluded.active,work_role=excluded.work_role;
+
+insert into public.vehicle_intakes(id,plate_number,image_path,station_no,received_by,received_at)
+values
+ ('96000000-0000-0000-0000-000000000010','50H-96010','96000000-0000-0000-0000-000000000002/original-a.jpg',1,'96000000-0000-0000-0000-000000000002',now()),
+ ('96000000-0000-0000-0000-000000000011','50H-96011','96000000-0000-0000-0000-000000000003/original-b.jpg',2,'96000000-0000-0000-0000-000000000003',now());
+
+insert into public.vehicle_intake_technicians(vehicle_intake_id,technician_id,assigned_by)
+values('96000000-0000-0000-0000-000000000010','96000000-0000-0000-0000-000000000004','96000000-0000-0000-0000-000000000001');
+
+insert into public.vehicle_intake_attachments(id,vehicle_intake_id,document_type,storage_path,file_name,mime_type,file_size_bytes,uploaded_by)
+values
+ ('96000000-0000-0000-0000-000000000020','96000000-0000-0000-0000-000000000010','quotation','96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/quote.jpg','quote.jpg','image/jpeg',1024,'96000000-0000-0000-0000-000000000002'),
+ ('96000000-0000-0000-0000-000000000021','96000000-0000-0000-0000-000000000010','repair_order','96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/repair.jpg','repair.jpg','image/jpeg',1024,'96000000-0000-0000-0000-000000000002'),
+ ('96000000-0000-0000-0000-000000000022','96000000-0000-0000-0000-000000000010','plate','96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/plate.jpg','plate.jpg','image/jpeg',1024,'96000000-0000-0000-0000-000000000002'),
+ ('96000000-0000-0000-0000-000000000023','96000000-0000-0000-0000-000000000011','quotation','96000000-0000-0000-0000-000000000003/96000000-0000-0000-0000-000000000011/quote-b.jpg','quote-b.jpg','image/jpeg',1024,'96000000-0000-0000-0000-000000000003');
+
+insert into storage.objects(bucket_id,name) values
+ ('vehicle-intakes','96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/quote.jpg'),
+ ('vehicle-intakes','96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/repair.jpg'),
+ ('vehicle-intakes','96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/plate.jpg'),
+ ('vehicle-intakes','96000000-0000-0000-0000-000000000003/96000000-0000-0000-0000-000000000011/quote-b.jpg');
+
+-- Owning advisor can read and upload only to their own vehicle.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','96000000-0000-0000-0000-000000000002',true);
+do $owner$
+declare v_count integer; v_storage integer;
+begin
+ select count(*) into v_count from public.vehicle_intake_attachments;
+ select count(*) into v_storage from storage.objects where bucket_id='vehicle-intakes' and name like '96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/%';
+ if v_count<>3 or v_storage<>3 then raise exception 'Owner should see all 3 own attachments and objects; rows %, objects %.',v_count,v_storage; end if;
+ begin
+  insert into public.vehicle_intake_attachments(vehicle_intake_id,document_type,storage_path,file_name,mime_type,file_size_bytes,uploaded_by)
+  values('96000000-0000-0000-0000-000000000011','quotation','96000000-0000-0000-0000-000000000002/foreign/forbidden.jpg','forbidden.jpg','image/jpeg',1024,'96000000-0000-0000-0000-000000000002');
+  raise exception 'Advisor inserted attachment for another advisor vehicle.';
+ exception when insufficient_privilege then null;
+ end;
+end
+$owner$;
+
+-- Unrelated advisor cannot enumerate another advisor's attachment rows or objects.
+select set_config('request.jwt.claim.sub','96000000-0000-0000-0000-000000000003',true);
+do $other_advisor$
+declare v_count integer; v_storage integer;
+begin
+ select count(*) into v_count from public.vehicle_intake_attachments where vehicle_intake_id='96000000-0000-0000-0000-000000000010';
+ select count(*) into v_storage from storage.objects where bucket_id='vehicle-intakes' and name like '96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/%';
+ if v_count<>0 or v_storage<>0 then raise exception 'Unrelated advisor can read another advisor attachment or object.'; end if;
+end
+$other_advisor$;
+
+-- Warehouse can read only quotation attachments for picking; not repair orders or plate images.
+select set_config('request.jwt.claim.sub','96000000-0000-0000-0000-000000000005',true);
+do $warehouse$
+declare v_count integer; v_storage integer;
+begin
+ select count(*) into v_count from public.vehicle_intake_attachments where vehicle_intake_id='96000000-0000-0000-0000-000000000010';
+ select count(*) into v_storage from storage.objects where bucket_id='vehicle-intakes' and name like '96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/%';
+ if v_count<>1 or v_storage<>1 then raise exception 'Warehouse should see quotation only; rows %, objects %.',v_count,v_storage; end if;
+end
+$warehouse$;
+
+-- Assigned technician can read all documents on their assigned vehicle only.
+select set_config('request.jwt.claim.sub','96000000-0000-0000-0000-000000000004',true);
+do $technician$
+declare v_count integer;
+begin
+ select count(*) into v_count from public.vehicle_intake_attachments where vehicle_intake_id='96000000-0000-0000-0000-000000000010';
+ if v_count<>3 then raise exception 'Assigned technician should see documents on their vehicle.'; end if;
+ select count(*) into v_count from public.vehicle_intake_attachments where vehicle_intake_id='96000000-0000-0000-0000-000000000011';
+ if v_count<>0 then raise exception 'Technician can see another vehicle attachments.'; end if;
+end
+$technician$;
+
+-- Workshop manager and Admin can see all documents.
+select set_config('request.jwt.claim.sub','96000000-0000-0000-0000-000000000006',true);
+do $manager$
+declare v_count integer;
+begin
+ select count(*) into v_count from public.vehicle_intake_attachments;
+ if v_count<>4 then raise exception 'Manager should see all workshop attachments.'; end if;
+end
+$manager$;
+select set_config('request.jwt.claim.sub','96000000-0000-0000-0000-000000000001',true);
+do $admin$
+declare v_count integer;
+begin
+ select count(*) into v_count from public.vehicle_intake_attachments;
+ if v_count<>4 then raise exception 'Admin should see all attachments.'; end if;
+end
+$admin$;
+
+rollback;
