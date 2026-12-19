@@ -37,7 +37,7 @@ begin
     where id='94000000-0000-0000-0000-000000000001';
     raise exception 'Expected deactivation to be rejected while assignment is open.';
   exception when raise_exception then
-    if sqlerrm not like '%không thể khóa hoặc đổi vai trò%' then
+    if sqlerrm not like '%Không thể khóa hoặc đổi vai trò%' then
       raise;
     end if;
   end;
@@ -47,7 +47,7 @@ begin
     where id='94000000-0000-0000-0000-000000000001';
     raise exception 'Expected work-role change to be rejected while assignment is open.';
   exception when raise_exception then
-    if sqlerrm not like '%không thể khóa hoặc đổi vai trò%' then
+    if sqlerrm not like '%Không thể khóa hoặc đổi vai trò%' then
       raise;
     end if;
   end;
