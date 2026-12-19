@@ -17,6 +17,11 @@
   </header>
 
   <main class="container">
+    <section id="offlineNotice" class="notice offline-notice hidden" role="status" aria-live="polite">
+      <strong>Đang ngoại tuyến.</strong>
+      <p>App chỉ mở được giao diện đã lưu; dữ liệu xưởng không thể tải hoặc cập nhật khi mất mạng. Khi có mạng trở lại, hãy chờ dữ liệu tải mới rồi tiếp tục thao tác.</p>
+    </section>
+
     <section id="configNotice" class="notice hidden">
       <h2>Cần kết nối cơ sở dữ liệu</h2>
       <p>Mở <code>app.js</code> và điền <code>SUPABASE_URL</code> cùng <code>SUPABASE_ANON_KEY</code> theo hướng dẫn trong README.</p>
