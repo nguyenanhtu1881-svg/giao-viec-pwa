@@ -157,7 +157,10 @@ declare v_count integer;
 begin
  select count(*) into v_count from public.vehicle_intake_attachments where vehicle_intake_id='96000000-0000-0000-0000-000000000010';
  if v_count<>4 then raise exception 'Assigned technician should see all documents on their vehicle, including appended quotation versions.'; end if;
- select count(*) into v_count from storage.objects where bucket_id='vehicle-intakes' and name like '96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/%';
+ select count(*) into v_count
+ from storage.objects s
+ join public.vehicle_intake_attachments a on a.storage_path=s.name
+ where s.bucket_id='vehicle-intakes' and a.vehicle_intake_id='96000000-0000-0000-0000-000000000010';
  if v_count<>4 then raise exception 'Assigned technician should read all 4 registered attachment objects.'; end if;
  select count(*) into v_count from public.vehicle_intake_attachments where vehicle_intake_id='96000000-0000-0000-0000-000000000011';
  if v_count<>0 then raise exception 'Technician can see another vehicle attachments.'; end if;
@@ -171,7 +174,9 @@ declare v_count integer;
 begin
  select count(*) into v_count from public.vehicle_intake_attachments;
  if v_count<>5 then raise exception 'Manager should see all workshop attachments.'; end if;
- select count(*) into v_count from storage.objects where bucket_id='vehicle-intakes' and name like '%/%/%';
+ select count(*) into v_count from storage.objects s
+ join public.vehicle_intake_attachments a on a.storage_path=s.name
+ where s.bucket_id='vehicle-intakes';
  if v_count<>5 then raise exception 'Manager should read all registered attachment objects.'; end if;
 end
 $manager$;
@@ -181,7 +186,9 @@ declare v_count integer;
 begin
  select count(*) into v_count from public.vehicle_intake_attachments;
  if v_count<>5 then raise exception 'Admin should see all attachments.'; end if;
- select count(*) into v_count from storage.objects where bucket_id='vehicle-intakes' and name like '%/%/%';
+ select count(*) into v_count from storage.objects s
+ join public.vehicle_intake_attachments a on a.storage_path=s.name
+ where s.bucket_id='vehicle-intakes';
  if v_count<>5 then raise exception 'Admin should read all registered attachment objects.'; end if;
 end
 $admin$;
