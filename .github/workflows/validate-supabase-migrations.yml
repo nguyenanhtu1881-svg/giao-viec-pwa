@@ -295,6 +295,7 @@ jobs:
           const app = readFileSync("app.js", "utf8");
           const html = readFileSync("index.html", "utf8");
           const migration = readFileSync("supabase/migrations/20261218110000_signup_requested_work_role.sql", "utf8");
+          const warehouseMigration = readFileSync("supabase/migrations/20261219160000_warehouse_read_only_vehicle_access.sql", "utf8");
           const errors = [];
           for (const [label, condition] of [
             ["CVDV must save urgent flag, promised delivery time, and external parts through the scoped RPC",
@@ -328,19 +329,19 @@ jobs:
             ["A warehouse purchase that clears the final pending row must still offer a short undo action",
               app.includes("function toastWithAction(message,label,action)") && app.includes('toastWithAction("Đã xác nhận mua phụ tùng: "+partName,"Hoàn tác"') && app.includes("await loadPartsRequests();")],
             ["Admin must be able to assign the parts clerk work role",
-              app.includes('option("parts_clerk",p.work_role,"Nhân viên kho phụ tùng")')],
+              app.includes('option("parts_clerk",p.work_role,"Nhân viên phụ tùng")')],
             ["Manager nickname editor must only offer active technicians because the database policy rejects inactive targets", app.includes("(techRes.data||[]).filter(t=>t.active).map(t=>")],
             ["Manager technician removal confirmation must use the manager-specific nickname when one is saved", app.includes("const names=removed.map(a=>displayTechnicianName(a.technician_id,a.profile?.full_name)).join(", ");")],
             ["Admin and manager dispatch of a working technician must require an explicit confirmation and call the atomic dispatch RPC",
               app.includes("KTV đang trong tình trạng làm việc:") && app.includes("Quản lý điều động") && app.includes('rpc("admin_dispatch_vehicle_intake_technicians"') && app.includes("p_confirm_active_dispatch:confirmedActiveDispatch")],
             ["Signup must require the employee to choose one of the supported work positions",
-              html.includes('id="signupWorkRole"') && html.includes('value="intake"') && html.includes('value="technician"') && html.includes('value="parts_clerk"') && html.includes('value="manager"')],
+              html.includes('id="signupWorkRole"') && html.includes('value="intake"') && html.includes('value="technician"') && html.includes('value="parts_clerk"') && html.includes('value="manager"') && html.includes('value="warehouse"')],
             ["Signup must submit the requested position as metadata without granting an active account",
               app.includes('requested_work_role=$("signupWorkRole").value') && app.includes("requested_work_role}}") && app.includes("Bạn có thể đăng nhập sau khi tài khoản và vị trí được kích hoạt.")],
             ["Signup migration must store only allowed requested roles and keep new profiles inactive",
-              migration.includes("new.raw_user_meta_data->>'requested_work_role'") && migration.includes("v_requested_work_role not in ('intake','technician','parts_clerk','manager')") && migration.includes("'employee'") && migration.includes("false")],
+              migration.includes("new.raw_user_meta_data->>'requested_work_role'") && warehouseMigration.includes("v_requested_work_role not in ('intake','technician','parts_clerk','manager','warehouse')") && migration.includes("v_requested_work_role not in ('intake','technician','parts_clerk','manager')") && migration.includes("'employee'") && migration.includes("false")],
             ["Role-specific employee workspaces must hide the generic task board and summary",
-              app.includes('const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk","manager"].includes(profile.work_role)') && app.includes('show("summary",!isRoleSpecificEmployee)') && app.includes('show("taskBoardSection",!isRoleSpecificEmployee)')],
+              app.includes('const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk","manager","warehouse"].includes(profile.work_role)') && app.includes('show("summary",!isRoleSpecificEmployee)') && app.includes('show("taskBoardSection",!isRoleSpecificEmployee)')],
           ]) if (!condition) errors.push(label);
           if (errors.length) {
             console.error(errors.join("\\n"));
