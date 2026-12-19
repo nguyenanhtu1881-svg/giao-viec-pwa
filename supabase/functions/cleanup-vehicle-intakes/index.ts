@@ -37,11 +37,25 @@ Deno.serve(async (request) => {
   for (const row of rows ?? []) {
     try {
       if (!row.storage_removed_at) {
-        const { error: storageError } = await admin.storage
-          .from("vehicle-intakes")
-          .remove([row.image_path]);
+        const { data: attachments, error: attachmentError } = await admin
+          .from("vehicle_intake_attachments")
+          .select("storage_path")
+          .eq("vehicle_intake_id", row.vehicle_intake_id);
 
-        if (storageError) throw storageError;
+        if (attachmentError) throw attachmentError;
+
+        const storagePaths = [
+          row.image_path,
+          ...(attachments ?? []).map((attachment) => attachment.storage_path),
+        ].filter((path): path is string => typeof path === "string" && path.length > 0);
+
+        if (storagePaths.length > 0) {
+          const { error: storageError } = await admin.storage
+            .from("vehicle-intakes")
+            .remove(storagePaths);
+
+          if (storageError) throw storageError;
+        }
 
         const { error: markError } = await admin.rpc("mark_vehicle_intake_storage_removed", {
           p_vehicle_intake_id: row.vehicle_intake_id,
