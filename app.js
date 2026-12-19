@@ -1116,8 +1116,6 @@ async function loadIntakes(){
   const {data,error}=await q;
   if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
   if(error){host.innerHTML='<div class="empty">Không tải được lịch sử tiếp nhận.</div>';console.error(error);return}
-  if(!data?.length){host.innerHTML='<div class="empty">Chưa có xe nào được tiếp nhận.</div>';return}
-
   const isAdmin=profile.role==="admin";
   const isManager=isAdmin||(profile.role==="employee"&&profile.work_role==="manager");
   const isAdvisor=profile.role==="employee"&&profile.work_role==="intake";
@@ -1125,10 +1123,12 @@ async function loadIntakes(){
     isManager
       ? supabaseClient.from("profiles").select("id,full_name,active").eq("work_role","technician").order("full_name")
       : Promise.resolve({data:[],error:null}),
-    supabaseClient.from("vehicle_intake_technicians")
-      .select("vehicle_intake_id,technician_id,status,pause_reason,started_at,completed_at,unassigned_at,profile:profiles!vehicle_intake_technicians_technician_id_fkey(full_name,active)")
-      .in("vehicle_intake_id",data.map(row=>row.id))
-      .is("unassigned_at",null),
+    data.length
+      ? supabaseClient.from("vehicle_intake_technicians")
+          .select("vehicle_intake_id,technician_id,status,pause_reason,started_at,completed_at,unassigned_at,profile:profiles!vehicle_intake_technicians_technician_id_fkey(full_name,active)")
+          .in("vehicle_intake_id",data.map(row=>row.id))
+          .is("unassigned_at",null)
+      : Promise.resolve({data:[],error:null}),
     isManager
       ? supabaseClient.from("manager_technician_nicknames").select("technician_id,nickname").eq("manager_id",userId)
       : Promise.resolve({data:[],error:null})
@@ -1176,6 +1176,11 @@ async function loadIntakes(){
         toast(error?.message||"Không thể lưu tên gợi nhớ. Vui lòng thử lại.");
       }finally{btn.disabled=false;}
     }));
+  }
+
+  if(!data.length){
+    host.innerHTML='<div class="empty">Chưa có xe nào được tiếp nhận.</div>';
+    return;
   }
 
   const byIntake={};
