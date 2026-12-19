@@ -567,6 +567,8 @@ async function setupVehicleIntakeRealtime(userId){
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intakes"},refreshVehicleViews)
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intake_technicians"},refreshVehicleViews)
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"vehicle_intake_technician_events"},refreshVehicleViews)
+    .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intake_warehouse_status"},refreshVehicleViews)
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"vehicle_intake_warehouse_status_events"},refreshVehicleViews)
     .subscribe(status=>{
       // Realtime may reconnect after a mobile device wakes or network returns.
       // Re-fetch authoritative state after reconnection so missed events do not
