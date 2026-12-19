@@ -729,15 +729,32 @@ async function loadTechVehicles(){
   const loadSequence=++techVehicleLoadSequence,userId=currentUser?.id;
   const host=$("technicianVehicles");if(!host)return;host.innerHTML='<div class="empty">Đang tải xe...</div>';
   try{
-  const {data,error}=await supabaseClient.from("vehicle_intakes")
+  const q=supabaseClient.from("vehicle_intakes")
     .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,assignments:vehicle_intake_technicians!inner(technician_id,status,pause_reason,started_at,completed_at,unassigned_at)")
-    .eq("assignments.technician_id",currentUser.id)
+    .eq("assignments.technician_id",userId)
     .is("assignments.unassigned_at",null)
-    .order("received_at",{ascending:false})
-    .limit(100);
+    .order("received_at",{ascending:false});
+  // A technician can retain many paused vehicles while only one timer runs.
+  // Load all assigned vehicles so older paused jobs remain visible.
+  const data=[];let offset=0,error=null;
+  while(true){
+    const page=await q.range(offset,offset+499);
+    if(page.error){error=page.error;break;}
+    const rows=page.data||[];data.push(...rows);
+    if(rows.length<500)break;
+    offset+=rows.length;
+    if(offset>=20000){
+      // Probe one extra row so exactly 20,000 assigned vehicles remain valid.
+      const overflow=await q.range(20000,20000);
+      if(overflow.error)error=overflow.error;
+      else if((overflow.data||[]).length)error=new Error("Danh sách xe được giao vượt giới hạn tải an toàn 20.000 hồ sơ. Vui lòng liên hệ quản trị viên.");
+      break;
+    }
+    if(loadSequence!==techVehicleLoadSequence||currentUser?.id!==userId)return;
+  }
   if(loadSequence!==techVehicleLoadSequence||currentUser?.id!==userId)return;
-  if(error){host.innerHTML='<div class="empty">Không tải được danh sách xe được giao.</div>';console.error(error);return}
-  if(!data?.length){host.innerHTML='<div class="empty">Chưa có xe nào được phân công.</div>';return}
+  if(error){host.innerHTML='<div class="empty">Không tải được đầy đủ danh sách xe được giao.</div>';console.error(error);return}
+  if(!data.length){host.innerHTML='<div class="empty">Chưa có xe nào được phân công.</div>';return}
   const [signed,eventsResult]=await Promise.all([
     createIntakeImageUrls(data),
     (async()=>{
