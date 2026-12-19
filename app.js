@@ -220,7 +220,7 @@ async function enterApp(user){
   if(!data.active){await supabaseClient.auth.signOut();msg("authMessage","Tài khoản chưa được kích hoạt. Vui lòng liên hệ quản lý.");return}
   profile=data; show("authView",false);show("appView",true);show("logoutBtn",true);
   $("welcomeTitle").textContent="Xin chào, "+(profile.full_name||user.email.split("@")[0]);
-  $("roleLabel").textContent=profile.role==="admin"||profile.work_role==="manager"?"QUẢN LÝ":profile.work_role==="intake"?"CỐ VẤN DỊCH VỤ":profile.work_role==="technician"?"KỸ THUẬT VIÊN":profile.work_role==="parts_clerk"?"KHO PHỤ TÙNG":"NHÂN VIÊN";
+  $("roleLabel").textContent=profile.role==="admin"||profile.work_role==="manager"?"QUẢN LÝ":profile.work_role==="intake"?"CỐ VẤN DỊCH VỤ":profile.work_role==="technician"?"KỸ THUẬT VIÊN":profile.work_role==="parts_clerk"?"NHÂN VIÊN PHỤ TÙNG":"NHÂN VIÊN";
   // A temporary-password account must not initialize realtime listeners or load
   // any operational data before the password has been replaced.
   if(profile.must_change_password){
