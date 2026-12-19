@@ -1,4 +1,4 @@
-const CACHE="giao-viec-pwa-v17";
+const CACHE="giao-viec-pwa-v18";
 const CORE=["./","./index.html","./styles.css","./app.js","./manifest.webmanifest","./icon.svg"];
 
 self.addEventListener("install",event=>{
@@ -17,7 +17,11 @@ self.addEventListener("activate",event=>{
 // The last successful response remains available for offline use.
 self.addEventListener("fetch",event=>{
   const request=event.request;
-  if(request.method!=="GET"||new URL(request.url).origin!==location.origin)return;
+  const url=new URL(request.url);
+  const scope=new URL(self.registration.scope);
+  // Cache only the app shell, never arbitrary same-origin responses.
+  const shellUrls=CORE.map(path=>new URL(path,scope).href);
+  if(request.method!=="GET"||url.origin!==scope.origin||!shellUrls.includes(url.href))return;
   event.respondWith((async()=>{
     try{
       const response=await fetch(request,{cache:"no-cache"});
@@ -51,7 +55,11 @@ self.addEventListener("push",event=>{
 
 self.addEventListener("notificationclick",event=>{
   event.notification.close();
-  const target=new URL(event.notification.data?.url||"./",self.registration.scope).href;
+  let target=self.registration.scope;
+  try{
+    const candidate=new URL(event.notification.data?.url||"./",self.registration.scope);
+    if(candidate.origin===new URL(self.registration.scope).origin&&candidate.href.startsWith(self.registration.scope))target=candidate.href;
+  }catch{}
   event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(windows=>{
     const existing=windows.find(client=>client.url.startsWith(self.registration.scope));
     return existing?existing.focus():clients.openWindow(target);
