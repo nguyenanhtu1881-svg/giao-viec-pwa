@@ -61,6 +61,9 @@ begin
  if (select count(*) from public.vehicle_intake_attachments where vehicle_intake_id='96000000-0000-0000-0000-000000000010' and document_type='quotation')<>2 then
   raise exception 'Advisor must be able to append a second quotation image without replacing the first.';
  end if;
+ if (select uploaded_by_name from public.vehicle_intake_attachments where storage_path='96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/quote-revision-2.jpg')<>'Advisor A' then
+  raise exception 'Each appended quotation image must preserve the uploader display name.';
+ end if;
  insert into storage.objects(bucket_id,name)
  values('vehicle-intakes','96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/new-owner-upload.jpg');
  if not exists(select 1 from storage.objects where bucket_id='vehicle-intakes' and name='96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/new-owner-upload.jpg') then
