@@ -27,7 +27,7 @@
       <h1>Đăng nhập</h1>
       <p class="muted">Đăng nhập để xem và cập nhật công việc của bạn.</p>
       <form id="loginForm" class="stack">
-        <label>Email công ty / email cá nhân<input id="email" type="email" autocomplete="username" placeholder="ten@congty.vn" required></label>
+        <label>Tên tài khoản<input id="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" placeholder="VD: nguyenvana" required></label>
         <label>Mật khẩu<input id="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required minlength="6"></label>
         <button class="btn btn-primary" type="submit">Đăng nhập</button>
         <p id="authMessage" class="message" aria-live="polite"></p>
@@ -43,7 +43,12 @@
              placeholder="Nguyễn Văn A">
     </label>
 
-    <label>Email
+    <label>Tên tài khoản (3–32 ký tự)
+      <input id="signupUsername" type="text" required minlength="3" maxlength="32"
+             autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="VD: nguyenvana">
+    </label>
+
+    <label>Email (dùng nội bộ cho xác thực tài khoản)
       <input id="signupEmail" type="email" required
              autocomplete="email" placeholder="ten@email.com">
     </label>
