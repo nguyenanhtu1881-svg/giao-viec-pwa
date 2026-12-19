@@ -507,7 +507,7 @@ async function setupTaskAlerts(userId){
 function refreshCurrentWorkspace(){
   if(!currentUser||!profile)return;
   if(profile.work_role!=="parts_clerk")loadTasks();
-  if(profile.role==="admin"||profile.work_role==="intake")loadIntakes();
+  if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager")loadIntakes();
   if(profile.work_role==="intake")loadAdvisorTechnicians();
   if(profile.work_role==="technician")loadTechVehicles();
   if(profile.work_role==="parts_clerk")loadPartsRequests();
@@ -520,11 +520,11 @@ window.addEventListener("online",refreshCurrentWorkspace);
 
 async function setupVehicleIntakeRealtime(userId){
   if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
-  if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="technician"||profile?.work_role==="parts_clerk"))return;
+  if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager"||profile?.work_role==="technician"||profile?.work_role==="parts_clerk"))return;
   let hasSubscribed=false;
   const refreshVehicleViews=()=>{
     if(currentUser?.id!==userId)return;
-    if(profile?.role==="admin"||profile?.work_role==="intake")loadIntakes();
+    if(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager")loadIntakes();
     if(profile?.work_role==="intake")loadAdvisorTechnicians();
     if(profile?.work_role==="technician")loadTechVehicles();
     if(profile?.work_role==="parts_clerk")loadPartsRequests();
