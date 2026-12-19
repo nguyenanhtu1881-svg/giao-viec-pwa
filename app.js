@@ -1221,7 +1221,12 @@ async function loadIntakes(savedAdvisorId=null){
   // Never render an empty technician picker when its source query failed:
   // saving that empty picker could unintentionally remove every assignment.
   if(assignments.error || (isManager && (techRes.error || nicknameRes.error))){
-    host.innerHTML='<div class="empty">Không tải được danh sách kỹ thuật viên, tên gợi nhớ hoặc phân công hiện tại. Để tránh ghi đè nhầm, chức năng phân công đang tạm khóa. Vui lòng tải lại.</div>';
+    if(host.querySelector("[data-save-advisor-details]")){
+      toast("Không tải được dữ liệu phân công. Nội dung đang nhập được giữ; vui lòng tải lại trước khi phân công.");
+      host.querySelectorAll("[data-assign-intake]").forEach(button=>button.disabled=true);
+    }else{
+      host.innerHTML='<div class="empty">Không tải được danh sách kỹ thuật viên, tên gợi nhớ hoặc phân công hiện tại. Để tránh ghi đè nhầm, chức năng phân công đang tạm khóa. Vui lòng tải lại.</div>';
+    }
     console.error("Intake assignment data unavailable",assignments.error||techRes.error||nicknameRes.error);
     return;
   }
