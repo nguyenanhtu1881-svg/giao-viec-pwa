@@ -1252,12 +1252,12 @@ async function loadPartsRequests(){
     if(!data?.length){host.innerHTML='<div class="empty">Hiện không có xe cần mua phụ tùng ngoài.</div>';return}
     const visibleRequests=data.map(row=>{
       const purchased=row.external_parts_purchased||[];
-      const parts=(row.external_parts||"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+      const parts=(row.external_parts||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
       return {...row,visibleParts:parts.filter(part=>activePartsTab==="purchased"?purchased.includes(part):!purchased.includes(part))};
     }).filter(row=>row.visibleParts.length);
     host.innerHTML=visibleRequests.map(row=>{
       const purchased=row.external_parts_purchased||[];
-      const partRows=(row.external_parts||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+      const partRows=row.visibleParts;
       const partList=partRows.map(part=>{
         const done=purchased.includes(part);
         return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+
