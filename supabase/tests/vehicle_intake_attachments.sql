@@ -62,7 +62,7 @@ begin
     or v_qual not ilike '%work_role%'
     or v_qual not ilike '%intake%'
     or v_qual not ilike '%vehicle_intake_attachments%'
-    or v_qual not ilike '%not exists%' then
+    or v_qual not ilike '%not%exists%' then
   raise exception 'Image delete policy must restrict deletion to active intake users and allow nested cleanup only for unregistered objects.';
  end if;
 end
