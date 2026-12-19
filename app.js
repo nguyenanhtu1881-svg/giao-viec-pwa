@@ -1420,10 +1420,12 @@ async function loadIntakes(savedAdvisorId=null){
   });
 
   host.querySelectorAll("[data-assign-intake]").forEach(btn=>btn.addEventListener("click",async()=>{
+    const id=btn.dataset.assignIntake;
+    const picker=host.querySelector('[data-tech-choice="'+id+'"]');
+    if(!picker){toast("Không tìm thấy danh sách kỹ thuật viên. Vui lòng tải lại.");return;}
     btn.disabled=true;
+    picker.disabled=true;
     try{
-      const id=btn.dataset.assignIntake;
-      const picker=host.querySelector('[data-tech-choice="'+id+'"]');
       const selected=[...(picker?.selectedOptions||[])].map(o=>o.value);
       const current=(byIntake[id]||[]);
       const newlyAssignedIds=selected.filter(technicianId=>!current.some(a=>a.technician_id===technicianId));
@@ -1490,6 +1492,7 @@ async function loadIntakes(savedAdvisorId=null){
       console.error("Vehicle technician assignment failed",error);
       toast(error?.message||"Không thể lưu phân công do lỗi kết nối. Vui lòng tải lại và kiểm tra trước khi thử lại.");
     }finally{
+      picker.disabled=false;
       btn.disabled=false;
     }
   }));
