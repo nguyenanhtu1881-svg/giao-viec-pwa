@@ -1113,6 +1113,7 @@ $("technicianForm").addEventListener("submit",async e=>{
 });
 
 async function loadPartsRequests(){
+  if(loadPartsRequests.mutating)return;
   const host=$("partsRequestsList");if(!host||profile?.work_role!=="parts_clerk")return;
   const sequence=(loadPartsRequests.sequence||0)+1;loadPartsRequests.sequence=sequence;
   const userId=currentUser?.id;
@@ -1142,12 +1143,16 @@ async function loadPartsRequests(){
     host.querySelectorAll("[data-part-purchase-toggle]").forEach(button=>button.addEventListener("click",async()=>{
       const vehicleId=button.dataset.partPurchaseToggle,partName=button.dataset.partName;
       const purchased=button.dataset.purchased==="true";
-      button.disabled=true;
+      if(loadPartsRequests.mutating)return;
+      loadPartsRequests.mutating=true;
+      ++loadPartsRequests.sequence;
+      host.querySelectorAll("[data-part-purchase-toggle]").forEach(b=>b.disabled=true);
       try{
         const {error}=await supabaseClient.rpc("set_external_part_purchased",{
           p_vehicle_intake_id:vehicleId,p_part_name:partName,p_purchased:purchased
         });
         if(error)throw error;
+        loadPartsRequests.mutating=false;
         await loadPartsRequests();
         if(purchased){
           toastWithAction("Đã xác nhận mua phụ tùng: "+partName,"Hoàn tác",async()=>{
@@ -1164,7 +1169,8 @@ async function loadPartsRequests(){
       }catch(error){
         console.error("External part purchase status update failed",error);
         toast(error?.message||"Không cập nhật được trạng thái mua hàng. Vui lòng thử lại.");
-        button.disabled=false;
+        loadPartsRequests.mutating=false;
+        host.querySelectorAll("[data-part-purchase-toggle]").forEach(b=>b.disabled=false);
       }
     }));
   }catch(error){
