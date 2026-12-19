@@ -479,8 +479,13 @@ async function setupTaskAlerts(userId){
       };
     }catch(error){console.error(error);show("notificationsBtn",false)}
   }else show("notificationsBtn",false);
-  // Keep the task board synchronized for both managers and employees.
+  // Role-specific workshop screens use vehicle-intake realtime instead of the generic task board.
+  // Remove any previous task channel before returning so role changes cannot leave stale listeners.
   if(taskAssignmentChannel)supabaseClient.removeChannel(taskAssignmentChannel);
+  taskAssignmentChannel=null;
+  const isRoleSpecificEmployee=profile?.role!=="admin"&&["intake","technician","parts_clerk","manager"].includes(profile?.work_role);
+  if(isRoleSpecificEmployee)return;
+  // Keep the generic task board synchronized for admins and regular employees.
   let assignmentChanges={
     event:"*",
     schema:"public",
