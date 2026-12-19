@@ -913,6 +913,8 @@ async function loadTechVehicles(){
       if(status==="paused")actions='<button class="btn btn-light" type="button" data-intake-progress="'+r.id+'" data-progress-status="in_progress" '+(progressBusy?"disabled":"")+(progressBusy?' aria-busy="true"':'')+'>Tiếp tục</button><button class="btn btn-primary" type="button" data-intake-progress="'+r.id+'" data-progress-status="completed" '+(progressBusy?"disabled":"")+(progressBusy?' aria-busy="true"':'')+'>Hoàn thành</button>';
     }
     const intakeLabel=r.status==="closed"?(r.admin_closed_at?"Đóng bởi Admin":"Đã hoàn thành"):r.status==="assigned"?"Đã phân công":"Mới tiếp nhận";
+    const eventLabels={assigned:"Phân công",unassigned:"Gỡ phân công",started:"Bắt đầu làm",paused:"Tạm dừng",resumed:"Tiếp tục làm",completed:"Hoàn thành",admin_closed:"Quản lý đóng hồ sơ"};
+    const progressHistory=(eventsByVehicle[r.id]||[]).slice(-6).reverse().map(ev=>'<div class="task-history-item"><span>'+esc(eventLabels[ev.event_type]||ev.event_type)+'</span><small>'+esc(fmtDate(ev.created_at))+'</small></div>').join("");
     return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(r.plate_number||"Chưa có biển số")+'</div><span class="pill '+esc(r.status)+'">'+esc(intakeLabel)+'</span></div>'+
       '<div class="task-meta"><span>Vị trí '+r.station_no+'</span><span>'+esc(fmtDate(r.received_at))+'</span></div>'+
       '<div class="task-meta"><span>'+esc(r.customer_name||"")+'</span><span>'+esc(r.vehicle_model||"")+'</span></div>'+
@@ -923,8 +925,9 @@ async function loadTechVehicles(){
         :'<div class="tech-status-bar unavailable"><span>'+esc(labels[status]||status)+'</span><strong>Chưa tải được thời gian</strong></div>')+
       (status==="paused"&&assignment?.pause_reason?'<div class="task-notes"><strong>Lý do tạm dừng:</strong> '+esc(assignment.pause_reason)+'</div>':"")+
       (r.admin_closed_at&&r.admin_close_reason?'<div class="task-notes"><strong>Ghi chú đóng hồ sơ:</strong> '+esc(r.admin_close_reason)+'</div>':"")+
+      (progressHistory?'<details class="task-history"><summary>Lịch sử thao tác</summary>'+progressHistory+'</details>':"")+
       (signed[i]?'<a href="'+esc(signed[i])+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':'<small>Ảnh tạm thời không khả dụng.</small>')+
-      ((technicianAttachmentsByVehicle[r.id]||[]).length?'<div class="task-notes"><strong>Tài liệu xe:</strong></div>'+(technicianAttachmentsByVehicle[r.id]||[]).map(file=>'<div class="task-meta attachment-row"><span>'+esc(technicianAttachmentLabels[file.document_type]||file.document_type)+' · '+esc(file.file_name)+'</span>'+(file.signedUrl?'<a href="'+esc(file.signedUrl)+'" target="_blank" rel="noopener">Xem ảnh</a>':'<small>Ảnh không khả dụng</small>')+'</div>').join(""):"")+
+      ((technicianAttachmentsByVehicle[r.id]||[]).length?'<div class="task-notes"><strong>Tài liệu xe:</strong></div>'+(technicianAttachmentsByVehicle[r.id]||[]).map(file=>'<div class="task-meta attachment-row"><span>'+esc(technicianAttachmentLabels[file.document_type]||file.document_type)+' · '+esc(file.file_name)+' · '+esc(fmtDate(file.created_at))+'</span>'+(file.signedUrl?'<a href="'+esc(file.signedUrl)+'" target="_blank" rel="noopener">Xem ảnh</a>':'<small>Ảnh không khả dụng</small>')+'</div>').join(""):"")+
       (actions?'<div class="task-actions">'+actions+'</div>':"")+'</article>';
   }).join("");
   // Keep the technician's own elapsed-time display ticking even when no
@@ -1270,6 +1273,7 @@ async function loadPartsRequests(){
       }).join("");
       return '<article class="task-card parts-request-card">'+
         '<div class="task-top"><div class="task-title">'+esc(row.plate_number||"Chưa có biển số")+'</div><span class="pill priority">Mua ngoài</span></div>'+
+        '<div class="task-meta"><span>Ngày tiếp nhận: '+esc(fmtDate(row.received_at))+'</span></div>'+
         '<div class="task-notes"><strong>Phụ tùng cần mua:</strong></div>'+partList+
         '<div class="task-meta"><span>CVDV phụ trách: <strong>'+esc(row.advisor_name||"Chưa rõ")+'</strong></span></div>'+
       '</article>';
