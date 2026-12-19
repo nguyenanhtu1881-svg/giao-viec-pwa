@@ -310,6 +310,8 @@ jobs:
             "supabase/migrations/20261218130000_workshop_manager_dispatch_access.sql"
             # Nickname RLS depends on the active workshop manager helper above.
             "supabase/migrations/20261219100000_manager_technician_nicknames.sql"
+            # Username login schema is added only after the Production baseline comparison.
+            "supabase/migrations/20261219110000_username_login_foundation.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
