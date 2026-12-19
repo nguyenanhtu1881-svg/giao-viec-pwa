@@ -24,11 +24,11 @@ values
    '94000000-0000-0000-0000-000000000002',now());
 
 insert into public.vehicle_intake_technicians
-  (vehicle_intake_id,technician_id,assigned_by,status)
+  (vehicle_intake_id,technician_id,assigned_by,status,pause_reason)
 values
   ('94000000-0000-0000-0000-000000000010',
    '94000000-0000-0000-0000-000000000001',
-   '94000000-0000-0000-0000-000000000002','paused');
+   '94000000-0000-0000-0000-000000000002','paused','Tạm dừng kiểm thử');
 
 do $test$
 begin
