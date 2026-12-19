@@ -41,6 +41,7 @@ with check (
     where p.id = technician_id
       and p.role = 'employee'
       and p.work_role = 'technician'
+      and p.active = true
   )
 );
 
@@ -60,6 +61,7 @@ with check (
     where p.id = technician_id
       and p.role = 'employee'
       and p.work_role = 'technician'
+      and p.active = true
   )
 );
 
