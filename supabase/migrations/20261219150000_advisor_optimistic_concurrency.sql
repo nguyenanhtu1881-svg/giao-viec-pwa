@@ -66,7 +66,7 @@ begin
         where btrim(old_part) <> ''
           and exists (
             select 1
-            from unnest(string_to_array(replace(coalesce(v_parts,''), E'\\r', ''), E'\\n')) new_part
+            from unnest(string_to_array(replace(coalesce(v_parts,''), E'\r', ''), E'\n')) new_part
             where btrim(new_part) = btrim(old_part)
           )
       ), '{}'::text[])
