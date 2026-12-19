@@ -18,7 +18,8 @@ Tạo các tài khoản thử nghiệm và nhờ Admin kích hoạt/gán vai tr�
 | UAT-CVDV-1 | Cố vấn dịch vụ | Tiếp nhận xe, cập nhật xe gấp, giờ giao, phụ tùng |
 | UAT-KTV-A | Kỹ thuật viên | Nhận nhiều xe, chạy/dừng/tiếp tục đồng hồ |
 | UAT-KTV-B | Kỹ thuật viên | Kiểm tra phân công nhiều KTV trên cùng xe |
-| UAT-PHUTUNG | Nhân viên phụ tùng | Xác nhận từng món phụ tùng mua ngoài |\n| UAT-THUKHO | Thủ kho | Xem toàn bộ hồ sơ xe/báo giá; cập nhật độc lập tình trạng phụ tùng trong kho và báo giá |
+| UAT-PHUTUNG | Nhân viên phụ tùng | Xác nhận từng món phụ tùng mua ngoài |
+| UAT-THUKHO | Thủ kho | Xem toàn bộ hồ sơ xe/báo giá; cập nhật độc lập tình trạng phụ tùng trong kho và báo giá |
 
 Dùng tên/biển số giả, ví dụ 50H-00123, không nhập thông tin khách hàng thật.
 
@@ -70,7 +71,13 @@ Dùng tên/biển số giả, ví dụ 50H-00123, không nhập thông tin khác
 - [ ] Mỗi phụ tùng có nút xác nhận riêng; xác nhận một món không tự xác nhận các món còn lại.
 - [ ] CVDV và quản lý nhìn thấy trạng thái Đã mua hàng.
 - [ ] Hoàn tác xác nhận nhầm: món hàng quay lại trạng thái chờ mua.
-- [ ] Khi tất cả phụ tùng đã mua, xe rời danh sách chờ mua của Nhân viên phụ tùng nhưng CVDV vẫn xem được trạng thái.\n\n### E1. Màn hình Thủ kho\n- [ ] Thủ kho xem được toàn bộ hồ sơ xe và các phiên bản báo giá, nhưng không thấy chức năng quản trị tài khoản hoặc điều hành/phân công như Quản lý.\n- [ ] Thủ kho cập nhật tình trạng phụ tùng trong kho và tình trạng báo giá ở hai trường độc lập.\n- [ ] Lịch sử mỗi lần cập nhật thể hiện đúng nội dung, người cập nhật và thời điểm; thay đổi một trường không làm thay đổi trường còn lại.\n- [ ] Thủ kho không thể sửa, xóa hoặc thay thế ảnh/báo giá đã được CVDV tải lên.
+- [ ] Khi tất cả phụ tùng đã mua, xe rời danh sách chờ mua của Nhân viên phụ tùng nhưng CVDV vẫn xem được trạng thái.
+
+### E1. Màn hình Thủ kho
+- [ ] Thủ kho xem được toàn bộ hồ sơ xe và các phiên bản báo giá, nhưng không thấy chức năng quản trị tài khoản hoặc điều hành/phân công như Quản lý.
+- [ ] Thủ kho cập nhật tình trạng phụ tùng trong kho và tình trạng báo giá ở hai trường độc lập.
+- [ ] Lịch sử mỗi lần cập nhật thể hiện đúng nội dung, người cập nhật và thời điểm; thay đổi một trường không làm thay đổi trường còn lại.
+- [ ] Thủ kho không thể sửa, xóa hoặc thay thế ảnh/báo giá đã được CVDV tải lên.
 
 ### F. Đồng bộ, thiết bị và thông báo
 - [ ] Hai thiết bị cùng mở một hồ sơ: thay đổi trạng thái được cập nhật sau Realtime.
