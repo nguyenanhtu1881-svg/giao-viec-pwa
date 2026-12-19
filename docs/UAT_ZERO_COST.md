@@ -37,7 +37,9 @@ Dùng tên/biển số giả, ví dụ 50H-00123, không nhập thông tin khác
 - [ ] Admin kích hoạt và gán đúng vai trò: tài khoản chỉ thấy màn hình tương ứng.
 - [ ] Tài khoản vị trí Quản lý đã được duyệt chỉ thấy màn hình điều phối xưởng; xem được xe, KTV và lịch sử nhưng không thấy quản trị nhân sự/cấu hình hoặc nút đóng ngoại lệ.
 - [ ] Quản lý phân công KTV; khi điều động KTV đang làm xe khác, hệ thống yêu cầu xác nhận, tự tạm dừng xe cũ và ghi đúng lý do “Quản lý điều động”; Admin vẫn giữ quyền quản trị riêng.
-- [ ] Admin reset mật khẩu: chỉ cấp mật khẩu tạm thời một lần, không xem được mật khẩu cũ; người dùng buộc đổi mật khẩu trước khi vào màn hình nghiệp vụ.\n- [ ] Thử đăng nhập sai 10 lần liên tiếp cùng tên tài khoản: bị giới hạn 15 phút; đăng nhập đúng sau khi hết hạn hoạt động bình thường.\n- [ ] Khóa một tài khoản đang đăng nhập: thao tác tiếp theo bị từ chối; đăng nhập lại không thành công.
+- [ ] Admin reset mật khẩu: chỉ cấp mật khẩu tạm thời một lần, không xem được mật khẩu cũ; người dùng buộc đổi mật khẩu trước khi vào màn hình nghiệp vụ.
+- [ ] Thử đăng nhập sai 10 lần liên tiếp cùng tên tài khoản: bị giới hạn 15 phút; đăng nhập đúng sau khi hết hạn hoạt động bình thường.
+- [ ] Khóa một tài khoản đang đăng nhập: thao tác tiếp theo bị từ chối; đăng nhập lại không thành công.
 - [ ] Tài khoản kho không xem được màn hình CVDV/KTV và không truy cập trực tiếp dữ liệu tiếp nhận.
 
 ### B. Tiếp nhận xe và OCR
@@ -47,7 +49,9 @@ Dùng tên/biển số giả, ví dụ 50H-00123, không nhập thông tin khác
 - [ ] OCR gợi ý biển số; CVDV có thể sửa biển số trước khi lưu.
 - [ ] Đổi ảnh sau khi OCR: kết quả OCR cũ không bị lưu nhầm vào hồ sơ mới.
 - [ ] Mất mạng khi gửi: tải lại lịch sử trước khi gửi lại để tránh tạo hồ sơ trùng.
-- [ ] Admin xem được ảnh và thông tin tiếp nhận sau khi lưu.\n- [ ] CVDV tải nhiều ảnh báo giá cập nhật cho cùng một xe: ảnh cũ vẫn còn, không bị ghi đè; từng ảnh hiển thị đúng ngày giờ và người tải lên.\n- [ ] Hai tài khoản CVDV khác nhau: mỗi tài khoản chỉ xem được hồ sơ xe do chính mình tiếp nhận; không thể mở hồ sơ/ảnh của CVDV còn lại.
+- [ ] Admin xem được ảnh và thông tin tiếp nhận sau khi lưu.
+- [ ] CVDV tải nhiều ảnh báo giá cập nhật cho cùng một xe: ảnh cũ vẫn còn, không bị ghi đè; từng ảnh hiển thị đúng ngày giờ và người tải lên.
+- [ ] Hai tài khoản CVDV khác nhau: mỗi tài khoản chỉ xem được hồ sơ xe do chính mình tiếp nhận; không thể mở hồ sơ/ảnh của CVDV còn lại.
 
 ### C. Phân công và đồng hồ KTV
 - [ ] Admin phân công hai KTV cho cùng một xe; mỗi KTV thấy phần việc của mình.
