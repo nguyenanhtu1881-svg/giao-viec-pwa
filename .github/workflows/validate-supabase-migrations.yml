@@ -193,6 +193,11 @@ jobs:
           if (gate >= 0 && block.indexOf("loadIntakes()") < gate) errors.push("Vehicle intake data loads before the password gate.");
           if (gate >= 0 && block.indexOf("loadTasks()") < gate) errors.push("Task data loads before the password gate.");
           if (gate >= 0 && block.indexOf("return;", gate) < 0) errors.push("Temporary-password gate does not stop normal workspace initialization.");
+          const refreshStart = app.indexOf("function refreshCurrentWorkspace()");
+          const refreshEnd = app.indexOf("window.addEventListener(\"focus\",refreshCurrentWorkspace)", refreshStart);
+          const refreshBlock = app.slice(refreshStart, refreshEnd);
+          if (!refreshBlock.includes("profile.must_change_password")) errors.push("Focus/online refresh must not load operational data before the forced password change.");
+          if (!refreshBlock.includes("if(!currentUser||!profile||profile.must_change_password)return;")) errors.push("Temporary-password refresh guard must run before every operational data loader.");
           if (errors.length) {
             console.error(errors.join("\\n"));
             process.exit(1);
