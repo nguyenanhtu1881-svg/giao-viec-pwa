@@ -251,7 +251,7 @@ async function enterApp(user){
     if(partsRequestRefreshInterval)clearInterval(partsRequestRefreshInterval);
     partsRequestRefreshInterval=setInterval(loadPartsRequests,30000);
   }
-  if(profile.work_role==="intake"){await loadAdvisorTechnicians();const {data:station}=await supabaseClient.from("intake_station_users").select("station_no").eq("profile_id",user.id).maybeSingle();stationNo=station?.station_no||null; $("stationBadge").textContent=stationNo?`VỊ TRÍ ${stationNo}`:"Chưa được gán vị trí"; $("intakeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);}
+  if(profile.work_role==="intake"){await loadAdvisorTechnicians();await loadAdvisorNotifications();const {data:station}=await supabaseClient.from("intake_station_users").select("station_no").eq("profile_id",user.id).maybeSingle();stationNo=station?.station_no||null; $("stationBadge").textContent=stationNo?`VỊ TRÍ ${stationNo}`:"Chưa được gán vị trí"; $("intakeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);}
   if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager"||profile.work_role==="warehouse") await loadIntakes();
   $("listHeading").textContent=profile.role==="admin"?"Tất cả công việc":"Công việc của tôi";
   if(profile.role==="admin")await loadEmployees();
@@ -536,7 +536,7 @@ function refreshCurrentWorkspace(){
   const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk","manager","warehouse"].includes(profile.work_role);
   if(!isRoleSpecificEmployee)loadTasks();
   if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager"||profile.work_role==="warehouse")loadIntakes();
-  if(profile.work_role==="intake")loadAdvisorTechnicians();
+  if(profile.work_role==="intake"){loadAdvisorTechnicians();loadAdvisorNotifications();}
   if(profile.work_role==="technician")loadTechVehicles();
   if(profile.work_role==="parts_clerk")loadPartsRequests();
 }
@@ -545,6 +545,43 @@ document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible")refreshCurrentWorkspace();
 });
 window.addEventListener("online",refreshCurrentWorkspace);
+
+async function loadAdvisorNotifications(){
+  const host=$("advisorNotifications");
+  if(!host||profile?.work_role!=="intake"||!currentUser)return;
+  try{
+    const {data,error}=await supabaseClient.from("profile_notifications")
+      .select("id,vehicle_plate,title,body,created_at,read_at")
+      .order("created_at",{ascending:false})
+      .limit(50);
+    if(error)throw error;
+    const rows=data||[];
+    const unread=rows.filter(row=>!row.read_at).length;
+    host.innerHTML='<div class="task-top"><strong>Thông báo báo giá</strong><span class="pill '+(unread?"doing":"done")+'">'+unread+' chưa xem</span></div>'+
+      (rows.length?rows.map(row=>'<article class="task-card"><div class="task-top"><div class="task-title">'+esc(row.title)+' · '+esc(row.vehicle_plate)+'</div><span class="pill '+(row.read_at?"done":"todo")+'">'+(row.read_at?"Đã xem":"Chưa xem")+'</span></div><p class="task-notes">'+esc(row.body)+'</p><div class="task-meta">'+esc(fmtDate(row.created_at))+'</div>'+
+        (!row.read_at?'<button class="btn btn-light" type="button" data-read-notification="'+esc(row.id)+'">Đánh dấu đã xem</button>':"")+
+      '</article>').join(""):'<div class="empty">Chưa có thông báo báo giá.</div>');
+    host.querySelectorAll("[data-read-notification]").forEach(button=>button.addEventListener("click",async()=>{
+      const id=button.dataset.readNotification;
+      button.disabled=true;
+      try{
+        const {error:updateError}=await supabaseClient.from("profile_notifications")
+          .update({read_at:new Date().toISOString()})
+          .eq("id",id).is("read_at",null);
+        if(updateError)throw updateError;
+        await loadAdvisorNotifications();
+      }catch(updateError){
+        console.error("Could not mark advisor notification as read",updateError);
+        toast("Không cập nhật được trạng thái thông báo. Vui lòng thử lại.");
+        button.disabled=false;
+      }
+    }));
+  }catch(error){
+    console.error("Advisor notification load failed",error);
+    host.innerHTML='<div class="empty">Không tải được thông báo. Vui lòng thử làm mới.</div>';
+  }
+}
+$("refreshAdvisorNotificationsBtn")?.addEventListener("click",loadAdvisorNotifications);
 
 async function setupVehicleIntakeRealtime(userId){
   if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
@@ -569,12 +606,18 @@ async function setupVehicleIntakeRealtime(userId){
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"vehicle_intake_technician_events"},refreshVehicleViews)
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intake_warehouse_status"},refreshVehicleViews)
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"vehicle_intake_warehouse_status_events"},refreshVehicleViews)
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"profile_notifications",filter:"recipient_id=eq."+userId},async()=>{
+      if(profile?.work_role!=="intake"||currentUser?.id!==userId)return;
+      await loadAdvisorNotifications();
+      toast("Bạn có thông báo xe chưa có báo giá.");
+    })
     .subscribe(status=>{
       // Realtime may reconnect after a mobile device wakes or network returns.
       // Re-fetch authoritative state after reconnection so missed events do not
       // leave technician availability, timers, or intake cards stale.
       if(status==="SUBSCRIBED"){
         if(hasSubscribed)refreshVehicleViews();
+        if(profile?.work_role==="intake")loadAdvisorNotifications();
         hasSubscribed=true;
       }
     });
