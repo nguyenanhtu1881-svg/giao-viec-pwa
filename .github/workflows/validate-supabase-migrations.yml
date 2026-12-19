@@ -636,6 +636,8 @@ jobs:
             "supabase/migrations/20261219150000_advisor_optimistic_concurrency.sql"
             # Warehouse read policies depend on the Phase 1 technician event table.
             "supabase/migrations/20261219160000_warehouse_read_only_vehicle_access.sql"
+            # Warehouse status RPCs depend on warehouse role helpers and advisor ownership policies.
+            "supabase/migrations/20261219170000_warehouse_status_and_audit.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
@@ -742,6 +744,13 @@ jobs:
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
           docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/warehouse_read_only_access.sql
 
+      - name: Verify warehouse status updates and audit permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
+          docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/warehouse_status_and_audit.sql
+
       - name: Verify concurrent starts cannot run two vehicles for one technician
         shell: bash
         run: bash .github/testdata/verify-concurrent-technician-timer.sh
@@ -768,7 +777,7 @@ jobs:
           $$;
           SQL
 
-      - name: Verify local migration history has exactly the 33 tracked versions
+      - name: Verify local migration history has exactly the 34 tracked versions
         shell: bash
         run: |
           set -euo pipefail
@@ -807,6 +816,7 @@ jobs:
             20261219140000
             20261219150000
             20261219160000
+            20261219170000
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
