@@ -182,16 +182,11 @@ $("changePasswordForm")?.addEventListener("submit",async e=>{
   button.disabled=true;
   msg("passwordMessage","Đang xác thực và cập nhật mật khẩu...",false);
   try{
-    const {error:verifyError}=await supabaseClient.auth.signInWithPassword({
-      email:currentUser.email,
-      password:currentPassword
+    const {data:changeResult,error:changeError}=await supabaseClient.functions.invoke("complete-password-change",{
+      body:{current_password:currentPassword,new_password:newPassword}
     });
-    if(verifyError)throw new Error("Mật khẩu hiện tại không chính xác.");
-    const {error:updateError}=await supabaseClient.auth.updateUser({password:newPassword});
-    if(updateError)throw updateError;
+    if(changeError||!changeResult?.success)throw new Error(changeResult?.error||"Không đổi được mật khẩu. Vui lòng thử lại.");
     if(profile?.must_change_password){
-      const {data:flagResult,error:flagError}=await supabaseClient.functions.invoke("complete-password-change",{body:{}});
-      if(flagError||!flagResult?.success)throw new Error(flagResult?.error||"Mật khẩu đã đổi nhưng chưa cập nhật trạng thái tài khoản. Vui lòng liên hệ Admin.");
       window.alert("Đổi mật khẩu thành công. Bạn có thể tiếp tục sử dụng app.");
       window.location.reload();
       return;
