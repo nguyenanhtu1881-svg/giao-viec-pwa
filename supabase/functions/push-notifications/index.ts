@@ -116,7 +116,7 @@ Deno.serve(async (request) => {
   }
 
   const { data: subscriptions, error: subError } = await admin
-    .from("push_subscriptions").select("endpoint,subscription").in("profile_id", recipientIds);
+    .from("push_subscriptions").select("endpoint,profile_id,subscription").in("profile_id", recipientIds);
   if (subError) return json({ error: "Could not load push subscriptions" }, 500);
   if (!subscriptions?.length) return json({ sent: 0, expired: 0, invalid: 0, failed: 0 });
 
@@ -134,7 +134,7 @@ Deno.serve(async (request) => {
   let failed = 0;
   await Promise.all(subscriptions.map(async (item) => {
     if (!isValidPushSubscription(item.subscription)) {
-      const { error } = await admin.from("push_subscriptions").delete().eq("endpoint", item.endpoint);
+      const { error } = await admin.from("push_subscriptions").delete().eq("endpoint", item.endpoint).eq("profile_id", item.profile_id).eq("subscription", item.subscription);
       if (error) {
         failed += 1;
         console.error("Could not remove invalid push subscription", error);
@@ -147,7 +147,7 @@ Deno.serve(async (request) => {
     } catch (error) {
       const statusCode = (error as { statusCode?: number })?.statusCode;
       if (statusCode === 404 || statusCode === 410) {
-        const { error: deleteError } = await admin.from("push_subscriptions").delete().eq("endpoint", item.endpoint);
+        const { error: deleteError } = await admin.from("push_subscriptions").delete().eq("endpoint", item.endpoint).eq("profile_id", item.profile_id).eq("subscription", item.subscription);
         if (deleteError) {
           failed += 1;
           console.error("Could not remove expired push subscription", statusCode, deleteError);
