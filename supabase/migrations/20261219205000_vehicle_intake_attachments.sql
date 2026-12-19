@@ -119,4 +119,57 @@ with check (
 
 grant select, insert on public.vehicle_intake_attachments to authenticated;
 
+
+-- Keep the legacy UID-root intake upload path, while constraining nested uploads
+-- to an active advisor's own open vehicle.
+drop policy if exists "intake users upload own intake images" on storage.objects;
+create policy "intake users upload own intake images"
+on storage.objects
+for insert
+to authenticated
+with check (
+  bucket_id = 'vehicle-intakes'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+  and exists (
+    select 1
+    from public.profiles p
+    where p.id = (select auth.uid())
+      and p.active = true
+      and p.role = 'employee'
+      and p.work_role = 'intake'
+  )
+  and exists (
+    select 1 from public.intake_station_users s
+    where s.profile_id = (select auth.uid())
+  )
+  and (
+    coalesce(array_length(storage.foldername(name), 1), 0) = 1
+    or (
+      array_length(storage.foldername(name), 1) = 2
+      and exists (
+        select 1 from public.vehicle_intakes vi
+        where vi.id::text = (storage.foldername(name))[2]
+          and vi.received_by = (select auth.uid())
+          and vi.status <> 'closed'
+      )
+    )
+  )
+);
+
+-- Storage reads mirror the attachment-table RLS policy exactly. This gives
+-- signed-URL access only when the caller can read the corresponding metadata.
+drop policy if exists "permitted users read registered vehicle attachments" on storage.objects;
+create policy "permitted users read registered vehicle attachments"
+on storage.objects
+for select
+to authenticated
+using (
+  bucket_id = 'vehicle-intakes'
+  and exists (
+    select 1
+    from public.vehicle_intake_attachments a
+    where a.storage_path = storage.objects.name
+  )
+);
+
 commit;
