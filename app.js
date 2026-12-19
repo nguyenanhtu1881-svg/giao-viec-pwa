@@ -254,6 +254,7 @@ async function enterApp(user){
   show("technicianSection",profile.work_role==="technician");
   show("advisorSetupSection",profile.role==="admin");
   show("intakeHistorySection",profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager"||profile.work_role==="warehouse");
+  show("warehouseScreenTabs",profile.work_role==="warehouse");
   show("advisorSection",profile.work_role==="intake");
   show("advisorTechniciansSection",profile.work_role==="intake");
   show("partsClerkSection",profile.work_role==="parts_clerk");
@@ -1249,7 +1250,12 @@ async function loadPartsRequests(){
     if(sequence!==loadPartsRequests.sequence||currentUser?.id!==userId)return;
     if(error)throw error;
     if(!data?.length){host.innerHTML='<div class="empty">Hiện không có xe cần mua phụ tùng ngoài.</div>';return}
-    host.innerHTML=data.map(row=>{
+    const visibleRequests=data.map(row=>{
+      const purchased=row.external_parts_purchased||[];
+      const parts=(row.external_parts||"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+      return {...row,visibleParts:parts.filter(part=>activePartsTab==="purchased"?purchased.includes(part):!purchased.includes(part))};
+    }).filter(row=>row.visibleParts.length);
+    host.innerHTML=visibleRequests.map(row=>{
       const purchased=row.external_parts_purchased||[];
       const partRows=(row.external_parts||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
       const partList=partRows.map(part=>{
