@@ -56,6 +56,8 @@ begin
  if v_count<>3 or v_storage<>3 then raise exception 'Owner should see all 3 own attachments and objects; rows %, objects %.',v_count,v_storage; end if;
  insert into public.vehicle_intake_attachments(vehicle_intake_id,document_type,storage_path,file_name,mime_type,file_size_bytes,uploaded_by)
  values('96000000-0000-0000-0000-000000000010','quotation','96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/quote-revision-2.jpg','quote-revision-2.jpg','image/jpeg',1024,'96000000-0000-0000-0000-000000000002');
+ insert into storage.objects(bucket_id,name)
+ values('vehicle-intakes','96000000-0000-0000-0000-000000000002/96000000-0000-0000-0000-000000000010/quote-revision-2.jpg');
  if (select count(*) from public.vehicle_intake_attachments where vehicle_intake_id='96000000-0000-0000-0000-000000000010' and document_type='quotation')<>2 then
   raise exception 'Advisor must be able to append a second quotation image without replacing the first.';
  end if;
