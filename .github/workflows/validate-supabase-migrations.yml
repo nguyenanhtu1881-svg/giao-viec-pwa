@@ -56,6 +56,32 @@ jobs:
           }
           console.log(`Checked ${new Set(used).size} app.js DOM references; all IDs exist and are unique.`);
           NODE
+      - name: Verify offline status is clearly communicated and refreshes on reconnect
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const html = readFileSync("index.html", "utf8");
+          const errors = [];
+          if (!html.includes('id="offlineNotice"') || !html.includes('role="status"') ||
+              !html.includes("dữ liệu xưởng không thể tải hoặc cập nhật khi mất mạng")) {
+            errors.push("The app must clearly warn that operational data cannot load or update offline.");
+          }
+          if (!app.includes("function updateConnectivityStatus()") ||
+              !app.includes('window.addEventListener("offline",updateConnectivityStatus)') ||
+              !app.includes('window.addEventListener("online",updateConnectivityStatus)') ||
+              !app.includes("  updateConnectivityStatus();")) {
+            errors.push("Offline notice must initialize from navigator.onLine and update on both connectivity transitions.");
+          }
+          if (!app.includes('window.addEventListener("online",refreshCurrentWorkspace)')) {
+            errors.push("The operational workspace must refresh after connectivity returns.");
+          }
+          if (errors.length) {
+            console.error(errors.join("\\n"));
+            process.exit(1);
+          }
+          console.log("Offline status messaging and reconnect refresh checks passed.");
+          NODE
       - name: Verify manager dispatch view refreshes after realtime and reconnect
         run: |
           node --input-type=module <<'NODE'
