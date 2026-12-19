@@ -178,6 +178,7 @@
 
       <section id="technicianSection" class="panel hidden">
         <div class="section-heading"><div><div class="eyebrow">KỸ THUẬT VIÊN</div><h2>Xe được phân công</h2></div><button id="refreshTechVehiclesBtn" class="btn btn-light" type="button">↻ Làm mới</button></div>
+        <div class="screen-tabs" role="tablist" aria-label="Danh sách xe KTV"><button class="btn btn-light active" type="button" data-tech-tab="queue">Danh sách xe chờ sửa</button><button class="btn btn-light" type="button" data-tech-tab="completed">Danh sách xe đã hoàn thành</button></div>
         <div id="technicianVehicles" class="task-list"><div class="empty">Đang tải xe...</div></div>
       </section>
 
@@ -190,6 +191,7 @@
       <section id="partsClerkSection" class="panel hidden">
         <div class="section-heading"><div><div class="eyebrow">KHO PHỤ TÙNG</div><h2>Yêu cầu mua phụ tùng ngoài</h2></div><button id="refreshPartsRequestsBtn" class="btn btn-light" type="button">↻ Làm mới</button></div>
         <p class="muted small">Chỉ hiển thị xe có phụ tùng cần mua ngoài và CVDV phụ trách.</p>
+        <div class="screen-tabs" role="tablist" aria-label="Danh sách phụ tùng"><button class="btn btn-light active" type="button" data-parts-tab="pending">Cần mua phụ tùng</button><button class="btn btn-light" type="button" data-parts-tab="purchased">Phụ tùng đã mua</button></div>
         <div id="partsRequestsList" class="task-list"><div class="empty">Đang tải yêu cầu mua phụ tùng...</div></div>
       </section>
 
@@ -208,6 +210,7 @@
       <section id="intakeHistorySection" class="panel hidden">
         <div id="managerNicknamePanel" class="manager-nickname-panel hidden"></div>
         <div class="section-heading"><div><div class="eyebrow">LỊCH SỬ XƯỞNG</div><h2>Xe đã tiếp nhận</h2></div><button id="refreshIntakesBtn" class="btn btn-light" type="button">↻ Làm mới</button></div>
+        <div class="screen-tabs hidden" id="warehouseScreenTabs" role="tablist" aria-label="Danh sách xe Thủ kho"><button class="btn btn-light active" type="button" data-warehouse-tab="pending">Xe chưa xuất kho</button><button class="btn btn-light" type="button" data-warehouse-tab="completed">Xe đã xuất kho</button></div>
         <div id="intakeHistory" class="task-list"><div class="empty">Đang tải...</div></div>
       </section>
 
