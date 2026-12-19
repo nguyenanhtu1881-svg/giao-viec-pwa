@@ -510,7 +510,9 @@ async function setupTaskAlerts(userId){
 // Revalidate every live work view after returning to the app or reconnecting.
 // Realtime delivery may be interrupted while a mobile device is suspended/offline.
 function refreshCurrentWorkspace(){
-  if(!currentUser||!profile)return;
+  // Global focus/online listeners also fire on the temporary-password screen.
+  // Do not fetch any operational data until the forced password change is complete.
+  if(!currentUser||!profile||profile.must_change_password)return;
   const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk","manager"].includes(profile.work_role);
   if(!isRoleSpecificEmployee)loadTasks();
   if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager")loadIntakes();
