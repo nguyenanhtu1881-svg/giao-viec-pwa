@@ -1229,7 +1229,12 @@ async function loadIntakes(savedAdvisorId=null){
     if(rows.length<500)break;
     offset+=rows.length;
     if(offset>=20000){
-      error=new Error("Số hồ sơ vượt giới hạn tải an toàn 20.000 xe. Vui lòng liên hệ quản trị viên.");
+      // Probe one extra row so exactly 20,000 records remain valid.
+      const overflow=await q.range(20000,20000);
+      if(overflow.error){error=overflow.error;break;}
+      if((overflow.data||[]).length){
+        error=new Error("Số hồ sơ vượt giới hạn tải an toàn 20.000 xe. Vui lòng liên hệ quản trị viên.");
+      }
       break;
     }
     if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
@@ -1342,7 +1347,20 @@ async function loadIntakes(savedAdvisorId=null){
       if(rows.length<500){events={data:allEvents,error:null};break;}
       offset+=rows.length;
       if(offset>=20000){
-        events={data:null,error:new Error("Lịch sử vượt giới hạn tải an toàn 20.000 sự kiện. Vui lòng liên hệ quản trị viên.")};
+        // Probe one extra event so exactly 20,000 events remain valid.
+        const overflow=await supabaseClient.from("vehicle_intake_technician_events")
+          .select("id")
+          .in("vehicle_intake_id",data.map(row=>row.id))
+          .order("created_at",{ascending:false})
+          .order("id",{ascending:false})
+          .range(20000,20000);
+        if(overflow.error){
+          events={data:null,error:overflow.error};
+        }else if((overflow.data||[]).length){
+          events={data:null,error:new Error("Lịch sử vượt giới hạn tải an toàn 20.000 sự kiện. Vui lòng liên hệ quản trị viên.")};
+        }else{
+          events={data:allEvents,error:null};
+        }
         break;
       }
     }
