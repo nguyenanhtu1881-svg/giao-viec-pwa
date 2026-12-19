@@ -21,7 +21,7 @@ Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-  const token = (request.headers.get("Authorization") || "").match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = (request.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return json({ error: "Phiên đăng nhập không hợp lệ." }, 401);
 
   const { data: authData, error: authError } = await admin.auth.getUser(token);
