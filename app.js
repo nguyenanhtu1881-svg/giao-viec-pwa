@@ -96,14 +96,14 @@ $("signupForm").addEventListener("submit", async e => {
   e.preventDefault();
   if (!supabaseClient) return;
   const form=$("signupForm"),button=form.querySelector('button[type="submit"]');
-  const full_name=$("signupName").value.trim(),email=$("signupEmail").value.trim(),password=$("signupPassword").value;
+  const full_name=$("signupName").value.trim(),username=$("signupUsername").value.trim().toLowerCase(),email=$("signupEmail").value.trim(),password=$("signupPassword").value;
   const requested_work_role=$("signupWorkRole").value;
-  if(!full_name){msg("signupMessage","Vui lòng nhập họ và tên.");return}
+  if(!full_name){msg("signupMessage","Vui lòng nhập họ và tên.");return}\n  if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)){msg("signupMessage","Tên tài khoản gồm 3–32 ký tự: chữ thường, số, dấu chấm, gạch dưới hoặc gạch ngang.");return}
   if(!["intake","technician","parts_clerk","manager"].includes(requested_work_role)){msg("signupMessage","Vui lòng chọn vị trí công việc.");return}
   button.disabled=true;
   msg("signupMessage","Đang tạo tài khoản...",false);
   try{
-    const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name,requested_work_role}}});
+    const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name,username,requested_work_role}}});
     if(error)throw error;
     if(data.session){
       const {error:signOutError}=await supabaseClient.auth.signOut();
@@ -121,8 +121,11 @@ $("loginForm").addEventListener("submit",async e=>{
   const form=$("loginForm"),button=form.querySelector('button[type="submit"]');
   button.disabled=true;msg("authMessage","Đang đăng nhập...",false);
   try{
-    const {error}=await supabaseClient.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+    const {data,error}=await supabaseClient.functions.invoke("login-by-username",{body:{username:$("username").value.trim().toLowerCase(),password:$("password").value}});
     if(error)throw error;
+    if(!data?.access_token||!data?.refresh_token)throw new Error(data?.error||"Tên tài khoản hoặc mật khẩu không đúng.");
+    const {error:sessionError}=await supabaseClient.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});
+    if(sessionError)throw sessionError;
   }catch(error){
     console.error("Login failed",error);
     msg("authMessage","Không đăng nhập được: "+(error?.message||"Lỗi kết nối. Vui lòng thử lại."));
@@ -564,7 +567,7 @@ $("refreshPositionsBtn")?.addEventListener("click",loadPositionSlots);
 async function loadStaff(){
   const host=$("staffList");if(!host)return;host.innerHTML='<div class="empty">Đang tải...</div>';
   try{
-    const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email,role,active,work_role").order("created_at",{ascending:false});
+    const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email,username,role,active,work_role").order("created_at",{ascending:false});
     if(error)throw error;
   if(!data?.length){host.innerHTML='<div class="empty">Chưa có tài khoản đăng ký.</div>';return}
   const option=(value,current,label)=>'<option value="'+value+'" '+(current===value?'selected':'')+'>'+label+'</option>';
