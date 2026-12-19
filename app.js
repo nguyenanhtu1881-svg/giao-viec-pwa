@@ -1278,6 +1278,7 @@ async function loadIntakes(savedAdvisorId=null){
   const isAdmin=profile.role==="admin";
   const isManager=isAdmin||(profile.role==="employee"&&profile.work_role==="manager");
   const isAdvisor=profile.role==="employee"&&profile.work_role==="intake";
+  const isWarehouse=profile.role==="employee"&&profile.work_role==="warehouse";
   const [techRes,assignments,nicknameRes]=await Promise.all([
     isManager
       ? supabaseClient.from("profiles").select("id,full_name,active").eq("work_role","technician").order("full_name")
@@ -1417,6 +1418,28 @@ async function loadIntakes(savedAdvisorId=null){
   const eventsByIntake={};
   (events.data||[]).forEach(ev=>(eventsByIntake[ev.vehicle_intake_id]??=[]).push(ev));
 
+  const warehouseStatusRows=[],warehouseAuditRows=[];
+  for(let batchStart=0;batchStart<data.length;batchStart+=100){
+    const batchIds=data.slice(batchStart,batchStart+100).map(row=>row.id);
+    const [statusPage,auditPage]=await Promise.all([
+      supabaseClient.from("vehicle_intake_warehouse_status")
+        .select("vehicle_intake_id,stock_status,missing_parts_note,quotation_status,updated_at")
+        .in("vehicle_intake_id",batchIds),
+      supabaseClient.from("vehicle_intake_warehouse_status_events")
+        .select("vehicle_intake_id,field_name,old_value,new_value,note,actor_name,created_at")
+        .in("vehicle_intake_id",batchIds)
+        .order("created_at",{ascending:false}).order("id",{ascending:false})
+    ]);
+    if(statusPage.error||auditPage.error)throw statusPage.error||auditPage.error;
+    warehouseStatusRows.push(...(statusPage.data||[]));
+    warehouseAuditRows.push(...(auditPage.data||[]));
+    if(warehouseAuditRows.length>20000)throw new Error("Lịch sử kho vượt giới hạn tải an toàn 20.000 sự kiện.");
+    if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
+  }
+  const warehouseStatusByIntake=Object.fromEntries(warehouseStatusRows.map(row=>[row.vehicle_intake_id,row]));
+  const warehouseEventsByIntake={};
+  warehouseAuditRows.forEach(ev=>(warehouseEventsByIntake[ev.vehicle_intake_id]??=[]).push(ev));
+
   const signed=await createIntakeImageUrls(data);
   if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
   const statusLabels={assigned:"Chờ bắt đầu",in_progress:"Đang làm",paused:"Tạm dừng",completed:"Hoàn thành",cancelled:"Đã gỡ"};
@@ -1460,6 +1483,25 @@ async function loadIntakes(savedAdvisorId=null){
         }).join("");
     const intakeLabel=r.status==="closed"?(r.admin_closed_at?"Đóng ngoại lệ bởi Admin":"Đã hoàn thành"):r.status==="assigned"?"Đã phân công":"Mới tiếp nhận";
     const urgencyBadge=r.is_urgent?'<span class="pill priority">XE GẤP</span>':"";
+    const warehouseStatus=warehouseStatusByIntake[r.id]||{stock_status:"pending",missing_parts_note:"",quotation_status:"unknown"};
+    const stockLabels={pending:"Chưa kiểm tra",full:"Đã xuất đủ",partial:"Xuất một phần"};
+    const quotationLabels={unknown:"Chưa cập nhật",available:"Đã có báo giá",missing:"Chưa có báo giá"};
+    const warehouseStatusInfo='<div class="task-meta"><span>Phụ tùng: <strong>'+esc(stockLabels[warehouseStatus.stock_status]||warehouseStatus.stock_status)+'</strong></span><span>Báo giá: <strong>'+esc(quotationLabels[warehouseStatus.quotation_status]||warehouseStatus.quotation_status)+'</strong></span></div>'+
+      (warehouseStatus.missing_parts_note?'<div class="task-notes"><strong>Phụ tùng còn thiếu:</strong> '+esc(warehouseStatus.missing_parts_note)+'</div>':"");
+    const warehouseHistory=(warehouseEventsByIntake[r.id]||[]).slice(0,6).map(ev=>{
+      const field=ev.field_name==="stock_status"?"Xuất phụ tùng":"Tình trạng báo giá";
+      const value=ev.field_name==="stock_status"?(stockLabels[ev.new_value]||ev.new_value):(quotationLabels[ev.new_value]||ev.new_value);
+      return '<div class="task-notes"><strong>'+esc(field)+': '+esc(value)+'</strong> · '+esc(ev.actor_name||"Thủ kho")+' · '+esc(fmtDate(ev.created_at))+
+        (ev.note?' — '+esc(ev.note):"")+'</div>';
+    }).join("");
+    const warehouseControls=isWarehouse&&r.status!=="closed"
+      ?'<div class="advisor-repair-fields warehouse-status-fields">'+
+        '<label>Tình trạng xuất phụ tùng<select data-warehouse-stock="'+r.id+'" data-original-stock="'+esc(warehouseStatus.stock_status)+'"><option value="pending" '+(warehouseStatus.stock_status==="pending"?"selected":"")+' disabled>Chưa kiểm tra</option><option value="full" '+(warehouseStatus.stock_status==="full"?"selected":"")+'>Đã xuất đủ</option><option value="partial" '+(warehouseStatus.stock_status==="partial"?"selected":"")+'>Xuất một phần</option></select></label>'+
+        '<label>Phụ tùng còn thiếu<textarea rows="2" maxlength="2000" data-warehouse-note="'+r.id+'" data-original-note="'+esc(warehouseStatus.missing_parts_note||"")+'" placeholder="Bắt buộc ghi rõ nếu xuất một phần">'+esc(warehouseStatus.missing_parts_note||"")+'</textarea></label>'+
+        '<label>Tình trạng báo giá<select data-warehouse-quote="'+r.id+'" data-original-quote="'+esc(warehouseStatus.quotation_status)+'"><option value="unknown" '+(warehouseStatus.quotation_status==="unknown"?"selected":"")+' disabled>Chưa cập nhật</option><option value="available" '+(warehouseStatus.quotation_status==="available"?"selected":"")+'>Đã có báo giá</option><option value="missing" '+(warehouseStatus.quotation_status==="missing"?"selected":"")+'>Chưa có báo giá</option></select></label>'+
+        '<button class="btn btn-light" type="button" data-save-warehouse-status="'+r.id+'">Lưu trạng thái kho</button></div>'
+      :"";
+
     const deliveryInfo=r.expected_delivery_at
       ?'<div class="task-meta delivery-time"><span>⏱ Dự kiến giao xe: <strong>'+esc(fmtDate(r.expected_delivery_at))+'</strong></span></div>'
       :"";
@@ -1493,7 +1535,7 @@ async function loadIntakes(savedAdvisorId=null){
     return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(r.plate_number||"Chưa có biển số")+'</div><div class="task-actions">'+urgencyBadge+'<span class="pill '+esc(r.status)+'">'+esc(intakeLabel)+'</span></div></div>'+
       '<div class="task-meta"><span>Vị trí '+r.station_no+'</span><span>'+esc(fmtDate(r.received_at))+'</span><span>'+esc(r.document_type==="quotation"?"Báo giá":"Phiếu kiểm tra")+'</span></div>'+
       '<div class="task-meta"><span>'+esc(r.customer_name||"")+'</span><span>'+esc(r.vehicle_model||"")+'</span></div>'+
-      deliveryInfo+partsInfo+
+      deliveryInfo+partsInfo+warehouseStatusInfo+warehouseHistory+warehouseControls+
       (signed[i]?'<a href="'+esc(signed[i])+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':'<small>Ảnh tạm thời không khả dụng.</small>')+
       '<div class="task-meta">Tiến độ kỹ thuật viên: '+techLine+'</div>'+
       (isAdmin&&r.admin_close_reason?'<div class="task-notes"><strong>Lý do Admin đóng:</strong> '+esc(r.admin_close_reason)+'</div>':"")+
@@ -1634,6 +1676,41 @@ async function loadIntakes(savedAdvisorId=null){
       toast(error?.message||"Không thể đóng hồ sơ do lỗi kết nối. Vui lòng tải lại và kiểm tra trạng thái.");
     }finally{
       btn.disabled=false;
+    }
+  }));
+
+  host.querySelectorAll("[data-save-warehouse-status]").forEach(btn=>btn.addEventListener("click",async()=>{
+    const id=btn.dataset.saveWarehouseStatus;
+    const stock=host.querySelector('[data-warehouse-stock="'+id+'"]');
+    const note=host.querySelector('[data-warehouse-note="'+id+'"]');
+    const quote=host.querySelector('[data-warehouse-quote="'+id+'"]');
+    if(!stock||!note||!quote){toast("Không tìm thấy thông tin trạng thái kho. Vui lòng tải lại.");return}
+    const noteValue=note.value.trim();
+    const stockChanged=stock.value!==stock.dataset.originalStock;
+    const noteChanged=noteValue!==(note.dataset.originalNote||"");
+    const quoteChanged=quote.value!==quote.dataset.originalQuote;
+    const nextStock=stockChanged?stock.value:(stock.value==="partial"&&noteChanged?"partial":null);
+    const nextQuote=quoteChanged?quote.value:null;
+    if(nextStock==="partial"&&!noteValue){toast("Xuất một phần phải ghi rõ phụ tùng còn thiếu.");note.focus();return}
+    if(!nextStock&&!nextQuote){toast("Chưa có thay đổi để lưu.");return}
+    [stock,note,quote,btn].forEach(el=>el.disabled=true);
+    btn.textContent="Đang lưu...";
+    try{
+      const {error}=await supabaseClient.rpc("set_vehicle_intake_warehouse_status",{
+        p_vehicle_intake_id:id,
+        p_stock_status:nextStock,
+        p_missing_parts_note:nextStock==="partial"?noteValue:null,
+        p_quotation_status:nextQuote
+      });
+      if(error)throw error;
+      toast("Đã lưu trạng thái kho và lịch sử cập nhật.");
+      await loadIntakes();
+    }catch(error){
+      console.error("Warehouse status update failed",error);
+      toast(error?.message||"Không lưu được trạng thái kho. Vui lòng tải lại và kiểm tra.");
+    }finally{
+      [stock,note,quote].forEach(el=>el.disabled=false);
+      btn.disabled=false;btn.textContent="Lưu trạng thái kho";
     }
   }));
 
