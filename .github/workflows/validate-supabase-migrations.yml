@@ -349,6 +349,13 @@ jobs:
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
           docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/signup_requested_work_role.sql
 
+      - name: Verify persistent manager-only technician nicknames
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
+          docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/manager_technician_nicknames.sql
+
       - name: Verify individual task assignee progress and completion
         shell: bash
         run: |
@@ -403,7 +410,7 @@ jobs:
           $$;
           SQL
 
-      - name: Verify local migration history has exactly the 26 tracked versions
+      - name: Verify local migration history has exactly the 27 tracked versions
         shell: bash
         run: |
           set -euo pipefail
@@ -435,6 +442,7 @@ jobs:
             20261218100000
             20261218110000
             20261218130000
+            20261219100000
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
