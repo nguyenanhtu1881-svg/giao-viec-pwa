@@ -404,6 +404,7 @@ jobs:
             "supabase/migrations/20261219110000_username_login_foundation.sql"
             "supabase/migrations/20261219120000_admin_password_reset.sql"
             "supabase/migrations/20261219130000_username_login_rate_limit.sql"
+            "supabase/migrations/20261219140000_enforce_technician_profile_assignment_integrity.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
