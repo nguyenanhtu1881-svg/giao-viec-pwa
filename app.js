@@ -1540,7 +1540,7 @@ async function loadIntakes(savedAdvisorId=null){
   for(let batchStart=0;batchStart<data.length;batchStart+=100){
     const batchIds=data.slice(batchStart,batchStart+100).map(row=>row.id);
     const page=await supabaseClient.from("vehicle_intake_attachments")
-      .select("id,vehicle_intake_id,document_type,storage_path,file_name,mime_type,file_size_bytes,uploaded_by,created_at")
+      .select("id,vehicle_intake_id,document_type,storage_path,file_name,mime_type,file_size_bytes,uploaded_by_name,created_at")
       .in("vehicle_intake_id",batchIds)
       .order("created_at",{ascending:false}).order("id",{ascending:false});
     if(page.error)throw page.error;
@@ -1550,19 +1550,10 @@ async function loadIntakes(savedAdvisorId=null){
   }
   const attachmentUrls=await createIntakeAttachmentUrls(attachmentRows);
   if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
-  const attachmentUploaderIds=[...new Set(attachmentRows.map(row=>row.uploaded_by).filter(Boolean))];
-  const attachmentUploaderNames={};
-  if(attachmentUploaderIds.length){
-    const {data:uploaderProfiles,error:uploaderProfilesError}=await supabaseClient.from("profiles")
-      .select("id,full_name").in("id",attachmentUploaderIds);
-    if(uploaderProfilesError)console.warn("Could not load attachment uploader names",uploaderProfilesError);
-    (uploaderProfiles||[]).forEach(profile=>attachmentUploaderNames[profile.id]=profile.full_name||"Nhân viên");
-  }
-  if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
   const attachmentsByIntake={};
   attachmentRows.forEach((row,index)=>(attachmentsByIntake[row.vehicle_intake_id]??=[]).push({
     ...row,
-    uploaderName:attachmentUploaderNames[row.uploaded_by]||"Không xác định",
+    uploaderName:row.uploaded_by_name||"Không xác định",
     signedUrl:attachmentUrls[index]
   }));
 
