@@ -180,6 +180,33 @@ jobs:
           }
           console.log("Intake history pagination is present.");
           NODE
+      - name: Verify manager assignment history uses bounded stable pagination
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const start = app.indexOf("async function loadIntakes(savedAdvisorId=null){");
+          const end = app.indexOf('$("refreshIntakesBtn")', start);
+          const loader = app.slice(start, end);
+          const errors = [];
+          if (start < 0 || end < 0 ||
+              !loader.includes("batchStart+=100") ||
+              !loader.includes(".in(\"vehicle_intake_id\",batchIds)") ||
+              !loader.includes('.order("vehicle_intake_id",{ascending:true})') ||
+              !loader.includes('.order("technician_id",{ascending:true})') ||
+              !loader.includes(".range(offset,offset+999)") ||
+              !loader.includes("allAssignments.length>300000")) {
+            errors.push("Manager assignment loading must batch vehicle IDs, paginate in stable order, and enforce a safe cap.");
+          }
+          if (loader.includes(".in(\"vehicle_intake_id\",data.map(row=>row.id))")) {
+            errors.push("Do not send the full intake history as one potentially oversized PostgREST IN filter.");
+          }
+          if (errors.length) {
+            console.error(errors.join("\\n"));
+            process.exit(1);
+          }
+          console.log("Manager assignment history bounded pagination checks passed.");
+          NODE
       - name: Verify technician assigned vehicle history is fully paginated
         run: |
           node --input-type=module <<'NODE'
