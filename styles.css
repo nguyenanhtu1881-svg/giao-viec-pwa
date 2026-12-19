@@ -18,3 +18,11 @@
 .delivery-time{padding:8px 10px;border-radius:8px;background:#eef5ff;color:#174ea6}
 .parts-request-card{border-left:4px solid #d98b18}
 .parts-request-card .task-notes{padding:10px 12px;background:#fff8eb;border-radius:8px;white-space:pre-wrap}
+
+.manager-nickname-panel{margin:0 0 20px;padding:14px;background:#f7f9fc;border:1px solid var(--line);border-radius:12px}
+.manager-nickname-panel h3{font-size:16px;margin:0 0 5px}
+.manager-nickname-panel .section-heading{margin:0 0 12px}
+.manager-nickname-panel .task-actions{align-items:end;padding:8px 0;border-top:1px solid var(--line)}
+.manager-nickname-panel .task-actions label{flex:1;min-width:190px}
+.manager-nickname-panel .task-actions input{min-height:40px;padding:9px 11px}
+.manager-nickname-panel .task-actions button{min-width:64px}
