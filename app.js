@@ -1283,10 +1283,32 @@ async function loadIntakes(savedAdvisorId=null){
       ? supabaseClient.from("profiles").select("id,full_name,active").eq("work_role","technician").order("full_name")
       : Promise.resolve({data:[],error:null}),
     data.length
-      ? supabaseClient.from("vehicle_intake_technicians")
-          .select("vehicle_intake_id,technician_id,status,pause_reason,started_at,completed_at,unassigned_at,profile:profiles!vehicle_intake_technicians_technician_id_fkey(full_name,active)")
-          .in("vehicle_intake_id",data.map(row=>row.id))
-          .is("unassigned_at",null)
+      ? (async()=>{
+          // A full workshop history can contain 20,000 vehicles. Keep each
+          // PostgREST IN filter bounded and page the assignment rows in a
+          // stable order so the manager never sees a partial picker silently.
+          const allAssignments=[],vehicleIds=data.map(row=>row.id);
+          for(let batchStart=0;batchStart<vehicleIds.length;batchStart+=100){
+            const batchIds=vehicleIds.slice(batchStart,batchStart+100);
+            let offset=0;
+            while(true){
+              const page=await supabaseClient.from("vehicle_intake_technicians")
+                .select("vehicle_intake_id,technician_id,status,pause_reason,started_at,completed_at,unassigned_at,profile:profiles!vehicle_intake_technicians_technician_id_fkey(full_name,active)")
+                .in("vehicle_intake_id",batchIds)
+                .is("unassigned_at",null)
+                .order("vehicle_intake_id",{ascending:true})
+                .order("technician_id",{ascending:true})
+                .range(offset,offset+999);
+              if(page.error)return {data:null,error:page.error};
+              const rows=page.data||[];allAssignments.push(...rows);
+              if(allAssignments.length>300000)return {data:null,error:new Error("Số phân công vượt giới hạn tải an toàn 300.000 bản ghi. Vui lòng liên hệ quản trị viên.")};
+              if(rows.length<1000)break;
+              offset+=rows.length;
+            }
+            if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return {data:null,error:new Error("Đã hủy lượt tải cũ.")};
+          }
+          return {data:allAssignments,error:null};
+        })()
       : Promise.resolve({data:[],error:null}),
     isManager
       ? supabaseClient.from("manager_technician_nicknames").select("technician_id,nickname").eq("manager_id",userId)
