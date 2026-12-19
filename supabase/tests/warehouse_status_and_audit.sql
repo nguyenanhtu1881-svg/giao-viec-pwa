@@ -1,0 +1,84 @@
+-- Warehouse staff can update independent stock/quotation statuses with audit,
+-- while the owning advisor is read-only and unrelated advisors cannot see the record.
+begin;
+
+insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data) values
+ ('94000000-0000-0000-0000-000000000001','authenticated','authenticated','warehouse-status@example.invalid','',now(),'{}','{}'),
+ ('94000000-0000-0000-0000-000000000002','authenticated','authenticated','advisor-status@example.invalid','',now(),'{}','{}'),
+ ('94000000-0000-0000-0000-000000000003','authenticated','authenticated','other-advisor-status@example.invalid','',now(),'{}','{}');
+
+insert into public.profiles(id,full_name,email,role,active,work_role) values
+ ('94000000-0000-0000-0000-000000000001','Warehouse Status','warehouse-status@example.invalid','employee',true,'warehouse'),
+ ('94000000-0000-0000-0000-000000000002','Owning Advisor','advisor-status@example.invalid','employee',true,'intake'),
+ ('94000000-0000-0000-0000-000000000003','Other Advisor','other-advisor-status@example.invalid','employee',true,'intake')
+on conflict(id) do update set role=excluded.role,active=excluded.active,work_role=excluded.work_role;
+
+insert into public.vehicle_intakes(id,plate_number,image_path,station_no,received_by,received_at)
+values('94000000-0000-0000-0000-000000000010','50H-94010','94000000-0000-0000-0000-000000000002/status-test.jpg',1,'94000000-0000-0000-0000-000000000002',now());
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','94000000-0000-0000-0000-000000000001',true);
+select public.set_vehicle_intake_warehouse_status(
+ '94000000-0000-0000-0000-000000000010','partial','Thiếu lọc dầu và dây curoa','missing'
+);
+
+do $warehouse$
+declare v_stock text; v_note text; v_quote text; v_events integer; v_updated integer; v_denied boolean := false;
+begin
+  select stock_status,missing_parts_note,quotation_status
+    into v_stock,v_note,v_quote
+  from public.vehicle_intake_warehouse_status
+  where vehicle_intake_id='94000000-0000-0000-0000-000000000010';
+  select count(*) into v_events from public.vehicle_intake_warehouse_status_events
+  where vehicle_intake_id='94000000-0000-0000-0000-000000000010';
+  if v_stock<>'partial' or v_note<>'Thiếu lọc dầu và dây curoa' or v_quote<>'missing' or v_events<>2 then
+    raise exception 'Warehouse status or audit mismatch: %, %, %, events %.',v_stock,v_note,v_quote,v_events;
+  end if;
+  begin
+    update public.vehicle_intake_warehouse_status set quotation_status='available'
+    where vehicle_intake_id='94000000-0000-0000-0000-000000000010';
+    get diagnostics v_updated = row_count;
+  exception when insufficient_privilege then
+    v_updated := 0;
+  end;
+  if v_updated<>0 then raise exception 'Warehouse status was directly updated outside the audited RPC.'; end if;
+  begin
+    perform public.set_vehicle_intake_warehouse_status(
+      '94000000-0000-0000-0000-000000000010','partial',null,null
+    );
+  exception when others then
+    v_denied := true;
+  end;
+  if not v_denied then raise exception 'Partial stock status accepted without a missing-parts note.'; end if;
+end
+$warehouse$;
+
+select set_config('request.jwt.claim.sub','94000000-0000-0000-0000-000000000002',true);
+do $advisor$
+declare v_visible integer; v_denied boolean := false;
+begin
+  select count(*) into v_visible from public.vehicle_intake_warehouse_status
+  where vehicle_intake_id='94000000-0000-0000-0000-000000000010';
+  if v_visible<>1 then raise exception 'Owning advisor must be able to read warehouse status.'; end if;
+  begin
+    perform public.set_vehicle_intake_warehouse_status(
+      '94000000-0000-0000-0000-000000000010',null,null,'available'
+    );
+  exception when others then
+    v_denied := true;
+  end;
+  if not v_denied then raise exception 'Advisor unexpectedly changed warehouse status.'; end if;
+end
+$advisor$;
+
+select set_config('request.jwt.claim.sub','94000000-0000-0000-0000-000000000003',true);
+do $other_advisor$
+declare v_visible integer;
+begin
+  select count(*) into v_visible from public.vehicle_intake_warehouse_status
+  where vehicle_intake_id='94000000-0000-0000-0000-000000000010';
+  if v_visible<>0 then raise exception 'Unrelated advisor can see another advisor warehouse status.'; end if;
+end
+$other_advisor$;
+
+rollback;
