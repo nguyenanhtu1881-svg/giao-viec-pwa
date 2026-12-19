@@ -35,6 +35,15 @@ declare
   v_requested_work_role text := coalesce(new.raw_user_meta_data->>'requested_work_role', 'unassigned');
   v_username text := lower(btrim(coalesce(new.raw_user_meta_data->>'username','')));
 begin
+  -- Keep compatibility with trusted/legacy Auth user creation paths that do not
+  -- send signup metadata. Public signup still supplies an explicit username.
+  if v_username = '' then
+    v_username := lower(regexp_replace(split_part(coalesce(new.email,''),'@',1),'[^a-zA-Z0-9._-]','','g'));
+    if length(v_username) < 3 then
+      v_username := 'user_' || left(replace(new.id::text,'-',''),6);
+    end if;
+    v_username := left(v_username,32);
+  end if;
   if v_requested_work_role not in ('intake','technician','parts_clerk','manager') then
     v_requested_work_role := 'unassigned';
   end if;
