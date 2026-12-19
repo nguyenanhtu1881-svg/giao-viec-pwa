@@ -774,19 +774,6 @@ async function loadTechVehicles(){
     elapsedByVehicle[row.id]={seconds,running:activeSince!==null,available:!eventsResult.error};
   });
   const labels={assigned:"Chờ bắt đầu",in_progress:"Đang làm",paused:"Tạm dừng",completed:"Hoàn thành"};
-  // Capture unsaved advisor fields immediately before replacing the cards.
-  // Realtime updates can arrive while an advisor is typing.
-  const advisorDrafts=new Map();
-  host.querySelectorAll("[data-save-advisor-details]").forEach(button=>{
-    const id=button.dataset.saveAdvisorDetails;
-    if(id===savedAdvisorId)return;
-    const urgent=host.querySelector('[data-advisor-urgent="'+id+'"]');
-    const delivery=host.querySelector('[data-advisor-delivery="'+id+'"]');
-    const parts=host.querySelector('[data-advisor-parts="'+id+'"]');
-    if(urgent&&delivery&&parts&&(urgent.checked!==urgent.defaultChecked||delivery.value!==delivery.defaultValue||parts.value!==parts.defaultValue)){
-      advisorDrafts.set(id,{urgent:urgent.checked,delivery:delivery.value,parts:parts.value});
-    }
-  });
   host.innerHTML=data.map((r,i)=>{
     const assignment=(r.assignments||[]).find(a=>a.technician_id===currentUser.id);
     const status=assignment?.status||"assigned";
@@ -1310,6 +1297,19 @@ async function loadIntakes(savedAdvisorId=null){
   const statusLabels={assigned:"Chờ bắt đầu",in_progress:"Đang làm",paused:"Tạm dừng",completed:"Hoàn thành",cancelled:"Đã gỡ"};
   const eventLabels={assigned:"Phân công",unassigned:"Gỡ phân công",started:"Bắt đầu",paused:"Tạm dừng",resumed:"Tiếp tục",completed:"Hoàn thành",admin_closed:"Admin đóng ngoại lệ"};
 
+  // Capture unsaved advisor fields immediately before replacing the cards.
+  // Realtime updates can arrive while an advisor is typing.
+  const advisorDrafts=new Map();
+  host.querySelectorAll("[data-save-advisor-details]").forEach(button=>{
+    const id=button.dataset.saveAdvisorDetails;
+    if(id===savedAdvisorId)return;
+    const urgent=host.querySelector('[data-advisor-urgent="'+id+'"]');
+    const delivery=host.querySelector('[data-advisor-delivery="'+id+'"]');
+    const parts=host.querySelector('[data-advisor-parts="'+id+'"]');
+    if(urgent&&delivery&&parts&&(urgent.checked!==urgent.defaultChecked||delivery.value!==delivery.defaultValue||parts.value!==parts.defaultValue)){
+      advisorDrafts.set(id,{urgent:urgent.checked,delivery:delivery.value,parts:parts.value});
+    }
+  });
   host.innerHTML=data.map((r,i)=>{
     const currentAssignments=byIntake[r.id]||[];
     const techLine=currentAssignments.map(a=>{
