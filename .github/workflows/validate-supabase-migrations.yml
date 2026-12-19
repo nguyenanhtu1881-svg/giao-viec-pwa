@@ -663,7 +663,6 @@ jobs:
             # Warehouse status RPCs depend on warehouse role helpers and advisor ownership policies.
             "supabase/migrations/20261219170000_warehouse_status_and_audit.sql"
             "supabase/migrations/20261219180000_cvdv_warehouse_notifications.sql"
-            "supabase/migrations/20261219235000_vehicle_intake_attachments.sql"
             # Attachment deletion policy must apply after the attachment table and Storage policies exist.
             "supabase/migrations/20261219210100_restrict_attachment_storage_deletion.sql"
             # This migration adds a new audit table and must run after baseline comparison.
