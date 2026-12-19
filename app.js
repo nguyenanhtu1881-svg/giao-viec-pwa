@@ -1188,7 +1188,7 @@ async function loadIntakes(){
     const allEvents=[];let offset=0;
     while(true){
       const page=await supabaseClient.from("vehicle_intake_technician_events")
-        .select("vehicle_intake_id,event_type,previous_status,new_status,reason,created_at,actor:profiles!vehicle_intake_technician_events_actor_id_fkey(full_name),technician:profiles!vehicle_intake_technician_events_technician_id_fkey(full_name)")
+        .select("vehicle_intake_id,technician_id,event_type,previous_status,new_status,reason,created_at,actor:profiles!vehicle_intake_technician_events_actor_id_fkey(full_name),technician:profiles!vehicle_intake_technician_events_technician_id_fkey(full_name)")
         .in("vehicle_intake_id",data.map(row=>row.id))
         .order("created_at",{ascending:false})
         .order("id",{ascending:false})
