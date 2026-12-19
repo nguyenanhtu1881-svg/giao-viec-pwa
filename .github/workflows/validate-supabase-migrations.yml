@@ -88,13 +88,13 @@ jobs:
           import { readFileSync } from "node:fs";
           const app = readFileSync("app.js", "utf8");
           const errors = [];
-          if (!app.includes('if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager")loadIntakes();')) {
+          if (!app.includes('if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager"||profile.work_role==="warehouse")loadIntakes();')) {
             errors.push("Manager workspace must reload vehicle intake cards after focus or reconnect.");
           }
-          if (!app.includes('if(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager")loadIntakes();')) {
+          if (!app.includes('if(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager"||profile?.work_role==="warehouse")loadIntakes();')) {
             errors.push("Manager workspace must reload vehicle intake cards after realtime changes.");
           }
-          if (!app.includes('if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager"||profile?.work_role==="technician"||profile?.work_role==="parts_clerk"))return;')) {
+          if (!app.includes('if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager"||profile?.work_role==="warehouse"||profile?.work_role==="technician"||profile?.work_role==="parts_clerk"))return;')) {
             errors.push("Manager role must subscribe to vehicle intake realtime updates.");
           }
           const assignStart = app.indexOf('host.querySelectorAll("[data-assign-intake]")');
@@ -120,7 +120,7 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";
           const app = readFileSync("app.js", "utf8");
-          const expected = 'const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk","manager"].includes(profile.work_role);';
+          const expected = 'const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk","manager","warehouse"].includes(profile.work_role);';
           if (!app.includes(expected) || !app.includes("if(!isRoleSpecificEmployee)loadTasks();")) {
             console.error("Role-specific employee workspaces must not trigger generic task-board loads on focus or reconnect.");
             process.exit(1);
@@ -732,6 +732,13 @@ jobs:
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
           docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/active_staff_intake_access.sql
 
+      - name: Verify warehouse read-only vehicle access
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
+          docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/warehouse_read_only_access.sql
+
       - name: Verify concurrent starts cannot run two vehicles for one technician
         shell: bash
         run: bash .github/testdata/verify-concurrent-technician-timer.sh
@@ -758,7 +765,7 @@ jobs:
           $$;
           SQL
 
-      - name: Verify local migration history has exactly the 32 tracked versions
+      - name: Verify local migration history has exactly the 33 tracked versions
         shell: bash
         run: |
           set -euo pipefail
@@ -796,6 +803,7 @@ jobs:
             20261219130000
             20261219140000
             20261219150000
+            20261219160000
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
