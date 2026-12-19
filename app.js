@@ -758,22 +758,26 @@ async function loadTechVehicles(){
   const [signed,eventsResult]=await Promise.all([
     createIntakeImageUrls(data),
     (async()=>{
-      // Supabase REST responses are capped (commonly 1,000 rows). Fetch every
-      // page so long-running assignments never lose older start/pause intervals.
-      const allEvents=[];let offset=0;
-      while(true){
-        const page=await supabaseClient.from("vehicle_intake_technician_events")
-          .select("id,vehicle_intake_id,event_type,created_at")
-          .eq("technician_id",currentUser.id)
-          .in("vehicle_intake_id",data.map(row=>row.id))
-          .order("created_at",{ascending:true})
-          .order("id",{ascending:true})
-          .range(offset,offset+999);
-        if(page.error)return {data:null,error:page.error};
-        const rows=page.data||[];allEvents.push(...rows);
-        if(rows.length<1000)break;
-        offset+=rows.length;
-        if(offset>=20000)return {data:null,error:new Error("Lịch sử vượt giới hạn tải an toàn 20.000 sự kiện. Vui lòng liên hệ quản trị viên.")};
+      // Keep each IN filter small to avoid oversized PostgREST URLs when a
+      // technician has many retained vehicle assignments.
+      const allEvents=[],vehicleIds=data.map(row=>row.id);
+      for(let batchStart=0;batchStart<vehicleIds.length;batchStart+=100){
+        const batchIds=vehicleIds.slice(batchStart,batchStart+100);
+        let offset=0;
+        while(true){
+          const page=await supabaseClient.from("vehicle_intake_technician_events")
+            .select("id,vehicle_intake_id,event_type,created_at")
+            .eq("technician_id",userId)
+            .in("vehicle_intake_id",batchIds)
+            .order("created_at",{ascending:true})
+            .order("id",{ascending:true})
+            .range(offset,offset+999);
+          if(page.error)return {data:null,error:page.error};
+          const rows=page.data||[];allEvents.push(...rows);
+          if(allEvents.length>20000)return {data:null,error:new Error("Lịch sử vượt giới hạn tải an toàn 20.000 sự kiện. Vui lòng liên hệ quản trị viên.")};
+          if(rows.length<1000)break;
+          offset+=rows.length;
+        }
       }
       return {data:allEvents,error:null};
     })()
