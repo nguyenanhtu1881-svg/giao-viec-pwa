@@ -6,29 +6,36 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("DAN_") && !SUPABASE_ANON_KEY.includes("DAN_");
 const $ = (id) => document.getElementById(id);
 function base64UrlToUint8Array(value){const pad="=".repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...raw].map(x=>x.charCodeAt(0)))}
-async function createIntakeImageUrls(rows){
-  return Promise.all(rows.map(async row=>{
+async function createIntakeSignedUrlMap(paths,contextLabel){
+  const signedUrls=new Map();
+  const uniquePaths=[...new Set(paths.filter(Boolean))];
+  // Batch signed-URL creation to avoid one Storage request per image when a
+  // manager or warehouse opens a large 90-day vehicle history.
+  for(let offset=0;offset<uniquePaths.length;offset+=100){
+    const batch=uniquePaths.slice(offset,offset+100);
     try{
-      const {data,error}=await supabaseClient.storage.from("vehicle-intakes").createSignedUrl(row.image_path,600);
-      if(error){console.warn("Vehicle intake image unavailable",row.id,error);return null}
-      return data?.signedUrl||null;
+      const {data,error}=await supabaseClient.storage.from("vehicle-intakes").createSignedUrls(batch,600);
+      if(error){
+        console.warn("Could not create "+contextLabel+" signed URLs",error);
+        batch.forEach(path=>signedUrls.set(path,null));
+        continue;
+      }
+      const returned=new Map((data||[]).map(item=>[item.path,item.signedUrl||null]));
+      batch.forEach(path=>signedUrls.set(path,returned.get(path)||null));
     }catch(error){
-      console.warn("Could not load vehicle intake image URL",row.id,error);
-      return null;
+      console.warn("Could not create "+contextLabel+" signed URLs",error);
+      batch.forEach(path=>signedUrls.set(path,null));
     }
-  }));
+  }
+  return signedUrls;
+}
+async function createIntakeImageUrls(rows){
+  const signedUrls=await createIntakeSignedUrlMap(rows.map(row=>row.image_path),"vehicle intake image");
+  return rows.map(row=>signedUrls.get(row.image_path)||null);
 }
 async function createIntakeAttachmentUrls(rows){
-  return Promise.all(rows.map(async row=>{
-    try{
-      const {data,error}=await supabaseClient.storage.from("vehicle-intakes").createSignedUrl(row.storage_path,600);
-      if(error){console.warn("Vehicle attachment unavailable",row.id,error);return null}
-      return data?.signedUrl||null;
-    }catch(error){
-      console.warn("Could not create attachment URL",row.id,error);
-      return null;
-    }
-  }));
+  const signedUrls=await createIntakeSignedUrlMap(rows.map(row=>row.storage_path),"vehicle attachment");
+  return rows.map(row=>signedUrls.get(row.storage_path)||null);
 }
 const attachmentUploadsInProgress=new Set();
 let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], taskHistory = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", lastOcrPlate = "", intakeImageRevision = 0, taskAssignmentChannel = null, vehicleIntakeChannel = null, taskLoadSequence = 0, intakeLoadSequence = 0, techVehicleLoadSequence = 0, partsRequestRefreshInterval = null, vehicleIntakeRefreshTimeout = null, activeIntakeScreen = "queue", activeTechTab = "queue", activePartsTab = "pending", activeWarehouseTab = "pending";
