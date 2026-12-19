@@ -306,6 +306,8 @@ jobs:
             "supabase/migrations/20261216140000_serialize_technician_reassignment.sql"
             # Manager RLS and dispatch RPC updates depend on the Phase 1 event table.
             "supabase/migrations/20261218130000_workshop_manager_dispatch_access.sql"
+            # Nickname RLS depends on the active workshop manager helper above.
+            "supabase/migrations/20261219100000_manager_technician_nicknames.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
