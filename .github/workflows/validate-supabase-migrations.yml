@@ -137,6 +137,23 @@ jobs:
           }
           console.log("Task realtime setup is independent of push readiness.");
           NODE
+      - name: Verify manager intake history is paginated without a 100-row cap
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const start = app.indexOf("async function loadIntakes(savedAdvisorId=null){");
+          const end = app.indexOf("async function loadPositionSlots", start);
+          const loader = app.slice(start, end);
+          if (start < 0 || end < 0 ||
+              !loader.includes("q.range(offset,offset+499)") ||
+              !loader.includes("if(rows.length<500)break;") ||
+              loader.includes('.order("received_at",{ascending:false}).limit(100)')) {
+            console.error("Manager/advisor intake history must paginate all records instead of stopping at 100.");
+            process.exit(1);
+          }
+          console.log("Intake history pagination is present.");
+          NODE
       - name: Verify vehicle realtime refreshes are coalesced
         run: |
           node --input-type=module <<'NODE'
