@@ -209,9 +209,19 @@ async function enterApp(user){
   if(error){await supabaseClient.auth.signOut();msg("authMessage","Không kiểm tra được hồ sơ: "+error.message);return}
   if(!data){await supabaseClient.auth.signOut();msg("authMessage","Chưa có hồ sơ nhân viên cho tài khoản này. Vui lòng liên hệ quản lý.");return}
   if(!data.active){await supabaseClient.auth.signOut();msg("authMessage","Tài khoản chưa được kích hoạt. Vui lòng liên hệ quản lý.");return}
-  profile=data; ensureClockInterval(); setupTaskAlerts(user.id); setupVehicleIntakeRealtime(user.id); show("authView",false);show("appView",true);show("logoutBtn",true);
+  profile=data; show("authView",false);show("appView",true);show("logoutBtn",true);
   $("welcomeTitle").textContent="Xin chào, "+(profile.full_name||user.email.split("@")[0]);
   $("roleLabel").textContent=profile.role==="admin"||profile.work_role==="manager"?"QUẢN LÝ":profile.work_role==="intake"?"CỐ VẤN DỊCH VỤ":profile.work_role==="technician"?"KỸ THUẬT VIÊN":profile.work_role==="parts_clerk"?"KHO PHỤ TÙNG":"NHÂN VIÊN";
+  // A temporary-password account must not initialize realtime listeners or load
+  // any operational data before the password has been replaced.
+  if(profile.must_change_password){
+    ["summary","createSection","positionsSection","staffSection","technicianSection","advisorSetupSection","intakeHistorySection","advisorSection","advisorTechniciansSection","partsClerkSection","taskBoardSection"].forEach(id=>show(id,false));
+    show("passwordSection",true);
+    $("welcomeTitle").textContent="Bạn cần đổi mật khẩu tạm thời";
+    msg("passwordMessage","Admin đã cấp mật khẩu tạm thời. Hãy nhập mật khẩu tạm thời ở ô hiện tại và tạo mật khẩu mới để tiếp tục.",false);
+    return;
+  }
+  ensureClockInterval(); setupTaskAlerts(user.id); setupVehicleIntakeRealtime(user.id);
   const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk","manager"].includes(profile.work_role);
   show("summary",!isRoleSpecificEmployee);
   show("taskBoardSection",!isRoleSpecificEmployee);
@@ -237,12 +247,6 @@ async function enterApp(user){
   $("listHeading").textContent=profile.role==="admin"?"Tất cả công việc":"Công việc của tôi";
   if(profile.role==="admin")await loadEmployees();
   if(!isRoleSpecificEmployee)await loadTasks();
-  if(profile.must_change_password){
-    ["summary","createSection","positionsSection","staffSection","technicianSection","advisorSetupSection","intakeHistorySection","advisorSection","advisorTechniciansSection","partsClerkSection","taskBoardSection"].forEach(id=>show(id,false));
-    show("passwordSection",true);
-    $("welcomeTitle").textContent="Bạn cần đổi mật khẩu tạm thời";
-    msg("passwordMessage","Admin đã cấp mật khẩu tạm thời. Hãy nhập mật khẩu tạm thời ở ô hiện tại và tạo mật khẩu mới để tiếp tục.",false);
-  }
 }
 async function loadEmployees(){
   const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email").eq("active",true).eq("role","employee").order("full_name");
