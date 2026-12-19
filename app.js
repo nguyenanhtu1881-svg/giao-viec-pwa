@@ -1540,7 +1540,7 @@ async function loadIntakes(savedAdvisorId=null){
   for(let batchStart=0;batchStart<data.length;batchStart+=100){
     const batchIds=data.slice(batchStart,batchStart+100).map(row=>row.id);
     const page=await supabaseClient.from("vehicle_intake_attachments")
-      .select("id,vehicle_intake_id,document_type,storage_path,file_name,mime_type,file_size_bytes,created_at")
+      .select("id,vehicle_intake_id,document_type,storage_path,file_name,mime_type,file_size_bytes,uploaded_by,created_at")
       .in("vehicle_intake_id",batchIds)
       .order("created_at",{ascending:false}).order("id",{ascending:false});
     if(page.error)throw page.error;
@@ -1550,8 +1550,21 @@ async function loadIntakes(savedAdvisorId=null){
   }
   const attachmentUrls=await createIntakeAttachmentUrls(attachmentRows);
   if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
+  const attachmentUploaderIds=[...new Set(attachmentRows.map(row=>row.uploaded_by).filter(Boolean))];
+  const attachmentUploaderNames={};
+  if(attachmentUploaderIds.length){
+    const {data:uploaderProfiles,error:uploaderProfilesError}=await supabaseClient.from("profiles")
+      .select("id,full_name").in("id",attachmentUploaderIds);
+    if(uploaderProfilesError)console.warn("Could not load attachment uploader names",uploaderProfilesError);
+    (uploaderProfiles||[]).forEach(profile=>attachmentUploaderNames[profile.id]=profile.full_name||"Nhân viên");
+  }
+  if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
   const attachmentsByIntake={};
-  attachmentRows.forEach((row,index)=>(attachmentsByIntake[row.vehicle_intake_id]??=[]).push({...row,signedUrl:attachmentUrls[index]}));
+  attachmentRows.forEach((row,index)=>(attachmentsByIntake[row.vehicle_intake_id]??=[]).push({
+    ...row,
+    uploaderName:attachmentUploaderNames[row.uploaded_by]||"Không xác định",
+    signedUrl:attachmentUrls[index]
+  }));
 
   const signed=await createIntakeImageUrls(data);
   if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
@@ -1643,7 +1656,7 @@ async function loadIntakes(savedAdvisorId=null){
 
     const attachmentTypeLabels={plate:"Ảnh biển số",quotation:"Báo giá",repair_order:"Phiếu sửa chữa",inspection:"Phiếu kiểm tra"};
     const vehicleAttachments=(attachmentsByIntake[r.id]||[]).map(file=>
-      '<div class="task-meta attachment-row"><span>'+esc(attachmentTypeLabels[file.document_type]||file.document_type)+' · '+esc(file.file_name)+' · '+esc(fmtDate(file.created_at))+'</span>'+
+      '<div class="task-meta attachment-row"><span>'+esc(attachmentTypeLabels[file.document_type]||file.document_type)+' · '+esc(file.file_name)+' · '+esc(fmtDate(file.created_at))+' · Người tải: '+esc(file.uploaderName)+'</span>'+
       (file.signedUrl?'<a href="'+esc(file.signedUrl)+'" target="_blank" rel="noopener">Xem ảnh</a>':'<small>Ảnh không khả dụng</small>')+'</div>'
     ).join("");
     const attachmentControls=isAdvisor&&r.status!=="closed"
