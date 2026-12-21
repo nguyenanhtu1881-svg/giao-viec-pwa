@@ -830,7 +830,7 @@ jobs:
         run: |
           set -euo pipefail
           psql "${LOCAL_DB_URL:-postgresql://postgres:postgres@127.0.0.1:55432/postgres}" -v ON_ERROR_STOP=1 <<'SQL'
-          do $
+          do $$
           begin
             if has_function_privilege('authenticated','public.set_vehicle_intake_warehouse_status(uuid,text,text,text)','EXECUTE') then
               raise exception 'Warehouse clients must not bypass checked RPC';
@@ -841,7 +841,7 @@ jobs:
             if not has_function_privilege('authenticated','public.set_vehicle_intake_warehouse_status_checked(uuid,text,text,text,text,text,text)','EXECUTE') then
               raise exception 'Authenticated warehouse users require checked RPC';
             end if;
-          end $;
+          end $$;
           SQL
 
       - name: Verify local migration history has exactly the 44 tracked versions
