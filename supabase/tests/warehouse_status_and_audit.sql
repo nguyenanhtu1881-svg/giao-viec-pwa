@@ -53,6 +53,28 @@ begin
 end
 $warehouse$;
 
+-- A stale edit must not overwrite a newer update; independent fields may still be updated.
+do $conflict$
+declare v_denied boolean := false; v_quote text;
+begin
+  begin
+    perform public.set_vehicle_intake_warehouse_status_checked(
+      '94000000-0000-0000-0000-000000000010',null,null,'available','pending',null,'unknown'
+    );
+  exception when others then
+    if position('đã thay đổi' in sqlerrm)=0 then raise; end if;
+    v_denied := true;
+  end;
+  if not v_denied then raise exception 'Stale warehouse quotation update was accepted.'; end if;
+  select quotation_status into v_quote from public.vehicle_intake_warehouse_status
+    where vehicle_intake_id='94000000-0000-0000-0000-000000000010';
+  if v_quote<>'missing' then raise exception 'Stale edit changed the quotation.'; end if;
+  perform public.set_vehicle_intake_warehouse_status_checked(
+    '94000000-0000-0000-0000-000000000010',null,null,'available','pending',null,'missing'
+  );
+end
+$conflict$;
+
 select set_config('request.jwt.claim.sub','94000000-0000-0000-0000-000000000002',true);
 do $advisor$
 declare v_visible integer; v_denied boolean := false;
