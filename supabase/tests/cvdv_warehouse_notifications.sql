@@ -17,8 +17,8 @@ values('95000000-0000-0000-0000-000000000010','50H-95010','95000000-0000-0000-00
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','95000000-0000-0000-0000-000000000001',true);
-select public.set_vehicle_intake_warehouse_status(
- '95000000-0000-0000-0000-000000000010',null,null,'missing'
+select public.set_vehicle_intake_warehouse_status_checked(
+ '95000000-0000-0000-0000-000000000010',null,null,'missing','pending',null,'unknown'
 );
 
 do $warehouse$
