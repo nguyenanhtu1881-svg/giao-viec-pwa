@@ -1251,7 +1251,10 @@ async function loadPartsRequests(){
   document.querySelectorAll("[data-parts-tab]").forEach(button=>button.onclick=()=>{activePartsTab=button.dataset.partsTab;document.querySelectorAll("[data-parts-tab]").forEach(item=>item.classList.toggle("active",item===button));loadPartsRequests();});
   const sequence=(loadPartsRequests.sequence||0)+1;loadPartsRequests.sequence=sequence;
   const userId=currentUser?.id;
-  host.innerHTML='<div class="empty">Đang tải yêu cầu mua phụ tùng...</div>';
+  // Keep the current list visible while refreshing; a failed refresh must not
+  // erase the last known purchase status or interrupt a pending interaction.
+  const hasPreviousList=!!host.querySelector(".parts-request-card");
+  if(!hasPreviousList)host.innerHTML='<div class="empty">Đang tải yêu cầu mua phụ tùng...</div>';
   try{
     const {data,error}=await supabaseClient.rpc("get_parts_clerk_external_parts_requests");
     if(sequence!==loadPartsRequests.sequence||currentUser?.id!==userId)return;
@@ -1262,6 +1265,10 @@ async function loadPartsRequests(){
       const parts=(row.external_parts||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
       return {...row,visibleParts:parts.filter(part=>activePartsTab==="purchased"?purchased.includes(part):!purchased.includes(part))};
     }).filter(row=>row.visibleParts.length);
+    if(!visibleRequests.length){
+      host.innerHTML='<div class="empty">'+(activePartsTab==="purchased"?"Chưa có phụ tùng đã mua.":"Không còn phụ tùng chờ mua.")+'</div>';
+      return;
+    }
     host.innerHTML=visibleRequests.map(row=>{
       const purchased=row.external_parts_purchased||[];
       const partRows=row.visibleParts;
@@ -1330,7 +1337,11 @@ async function loadPartsRequests(){
   }catch(error){
     if(sequence!==loadPartsRequests.sequence||currentUser?.id!==userId)return;
     console.error("Parts request load failed",error);
-    host.innerHTML='<div class="empty">Không tải được yêu cầu mua phụ tùng. Vui lòng thử tải lại.</div>';
+    if(hasPreviousList&&host.querySelector(".parts-request-card")){
+      toast("Không làm mới được danh sách. Đang hiển thị dữ liệu lần tải trước; vui lòng thử lại.");
+    }else{
+      host.innerHTML='<div class="empty">Không tải được yêu cầu mua phụ tùng. Vui lòng thử tải lại.</div>';
+    }
   }
 }
 $("refreshPartsRequestsBtn")?.addEventListener("click",loadPartsRequests);
