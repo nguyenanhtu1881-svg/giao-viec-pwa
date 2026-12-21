@@ -12,7 +12,7 @@ insert into public.profiles(id,full_name,email,role,active,work_role)
 values
   ('92000000-0000-0000-0000-000000000001','Order Test Clerk','order-clerk@example.invalid','employee',true,'parts_clerk'),
   ('92000000-0000-0000-0000-000000000002','Order Test Outsider','order-outsider@example.invalid','employee',true,'unassigned')
-on conflict (id) do update set active=excluded.active,work_role=excluded.work_role,role=excluded.role;
+on conflict (id) do update set full_name=excluded.full_name,email=excluded.email,active=excluded.active,work_role=excluded.work_role,role=excluded.role;
 
 insert into public.vehicle_intakes
   (id,plate_number,image_path,station_no,received_by,received_at,external_parts)
