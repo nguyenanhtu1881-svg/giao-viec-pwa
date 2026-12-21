@@ -80,7 +80,7 @@ $$;
 
 
 -- Invalid and duplicate usernames must not create partially registered Auth users.
-do $
+do $$
 begin
   begin
     insert into auth.users (
@@ -111,7 +111,7 @@ begin
     null;
   end;
 end
-$;
+$$;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
