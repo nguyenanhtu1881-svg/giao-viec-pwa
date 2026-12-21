@@ -1806,6 +1806,15 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       warning.className="task-notes";
       warning.textContent="Trạng thái kho đã thay đổi ở nơi khác. Nội dung đang nhập được giữ; hãy đối chiếu và tải lại trước khi lưu.";
       button.parentElement.appendChild(warning);
+      const discard=document.createElement("button");
+      discard.type="button";
+      discard.className="secondary";
+      discard.textContent="Bỏ bản nháp và tải trạng thái mới";
+      discard.addEventListener("click",()=>{
+        if(!confirm("Bỏ nội dung kho đang nhập trên xe này và tải trạng thái mới?"))return;
+        loadIntakes(null,id);
+      });
+      button.parentElement.appendChild(discard);
     }
   });
 
