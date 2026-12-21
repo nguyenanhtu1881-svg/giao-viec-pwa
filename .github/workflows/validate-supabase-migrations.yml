@@ -825,6 +825,25 @@ jobs:
           $$;
           SQL
 
+      - name: Verify warehouse checked RPC permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "${LOCAL_DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}" -v ON_ERROR_STOP=1 <<'SQL'
+          do $
+          begin
+            if has_function_privilege('authenticated','public.set_vehicle_intake_warehouse_status(uuid,text,text,text)','EXECUTE') then
+              raise exception 'Warehouse clients must not bypass checked RPC';
+            end if;
+            if has_function_privilege('anon','public.set_vehicle_intake_warehouse_status_checked(uuid,text,text,text,text,text,text)','EXECUTE') then
+              raise exception 'Anonymous users must not execute warehouse RPC';
+            end if;
+            if not has_function_privilege('authenticated','public.set_vehicle_intake_warehouse_status_checked(uuid,text,text,text,text,text,text)','EXECUTE') then
+              raise exception 'Authenticated warehouse users require checked RPC';
+            end if;
+          end $;
+          SQL
+
       - name: Verify local migration history has exactly the 44 tracked versions
         shell: bash
         run: |
