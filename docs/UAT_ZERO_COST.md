@@ -28,6 +28,8 @@ Dùng tên/biển số giả, ví dụ 50H-00123, không nhập thông tin khác
 
 ### A. Tài khoản và phân quyền
 - [ ] Mở app lần đầu: màn hình đăng nhập và đăng ký hiển thị rõ ràng.
+- [ ] Đăng ký chỉ yêu cầu họ tên, tên tài khoản không dấu, mật khẩu, vị trí công việc và CAPTCHA dạng ảnh; không yêu cầu email hoặc số điện thoại người dùng.
+- [ ] CAPTCHA ảnh đổi được khi tải lại; nhập sai hoặc bỏ trống CAPTCHA thì không tạo tài khoản.
 - [ ] Đăng ký mới phải chọn đúng vị trí công việc: CVDV, KTV, Nhân viên phụ tùng, Thủ kho hoặc Quản lý xưởng.
 - [ ] Hồ sơ mới lưu vị trí đã chọn nhưng vẫn ở trạng thái chưa kích hoạt; người dùng chưa vào được màn hình nghiệp vụ.
 - [ ] Admin nhìn thấy vị trí người đăng ký đã chọn, kiểm tra/điều chỉnh vị trí rồi mới kích hoạt tài khoản.
