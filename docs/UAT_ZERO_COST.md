@@ -72,6 +72,8 @@ Dùng tên/biển số giả, ví dụ 50H-00123, không nhập thông tin khác
 
 ### E. Màn hình Nhân viên phụ tùng
 - [ ] Kho chỉ thấy xe còn phụ tùng mua ngoài chưa được xác nhận đã mua.
+- [ ] Với từng yêu cầu mua ngoài, Nhân viên phụ tùng có thể chọn “Đặt hàng” và ghi nhận thời điểm đặt cùng giá đặt hàng.
+- [ ] Nhân viên phụ tùng có thể chọn “Đã mua hàng”; trạng thái đặt hàng/đã mua được phân biệt rõ và lưu lịch sử người cập nhật, thời điểm.
 - [ ] Mỗi phụ tùng có nút xác nhận riêng; xác nhận một món không tự xác nhận các món còn lại.
 - [ ] CVDV và quản lý nhìn thấy trạng thái Đã mua hàng.
 - [ ] Hoàn tác xác nhận nhầm: món hàng quay lại trạng thái chờ mua.
@@ -81,6 +83,8 @@ Dùng tên/biển số giả, ví dụ 50H-00123, không nhập thông tin khác
 - [ ] Thủ kho xem được toàn bộ hồ sơ xe và các phiên bản báo giá, nhưng không thấy chức năng quản trị tài khoản hoặc điều hành/phân công như Quản lý.
 - [ ] Thủ kho cập nhật tình trạng phụ tùng trong kho và tình trạng báo giá ở hai trường độc lập.
 - [ ] Lịch sử mỗi lần cập nhật thể hiện đúng nội dung, người cập nhật và thời điểm; thay đổi một trường không làm thay đổi trường còn lại.
+- [ ] Chỉ thay đổi tình trạng báo giá không làm mất hoặc thay đổi tình trạng phụ tùng và ghi chú thiếu hàng đã lưu.
+- [ ] Hai tài khoản Thủ kho cùng mở một xe: người lưu sau phải nhận cảnh báo xung đột, không được ghi đè dữ liệu mới; có thể bỏ bản nháp và tải trạng thái mới.
 - [ ] Thủ kho không thể sửa, xóa hoặc thay thế ảnh/báo giá đã được CVDV tải lên.
 
 ### F. Đồng bộ, thiết bị và thông báo
@@ -104,7 +108,7 @@ Với mỗi lỗi, ghi: mã kịch bản; vai trò đang đăng nhập; thiết 
 ## 5. Điều kiện đề nghị phát hành
 1. Tất cả kịch bản quan trọng về phân quyền, đồng hồ KTV, phụ tùng và lưu trữ đều đạt.
 2. Không còn lỗi nghiêm trọng hoặc lỗi có nguy cơ sai dữ liệu.
-3. Đã đối chiếu đủ 43 phiên bản migration trên nhánh phát triển với migration history thực tế; không chạy lại 11 migration lịch sử như migration mới và có kế hoạch riêng cho các migration bổ sung.
+3. Đã đối chiếu đủ 44 phiên bản migration trên nhánh phát triển với migration history thực tế; không chạy lại 11 migration lịch sử như migration mới và có kế hoạch riêng cho các migration bổ sung.
 4. Đã sao lưu, chuẩn bị phương án rollback và xác nhận cấu hình Edge Functions/Storage/Realtime.
 5. Chủ dự án phê duyệt rõ việc triển khai Production.
 
