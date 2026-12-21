@@ -31,7 +31,7 @@ begin
   where vehicle_intake_id='94000000-0000-0000-0000-000000000010';
   select count(*) into v_events from public.vehicle_intake_warehouse_status_events
   where vehicle_intake_id='94000000-0000-0000-0000-000000000010';
-  if v_stock<>'partial' or v_note<>'Thiếu lọc dầu và dây curoa' or v_quote<>'missing' or v_events<>2 then
+  if v_stock is distinct from 'partial' or v_note is distinct from 'Thiếu lọc dầu và dây curoa' or v_quote is distinct from 'missing' or v_events<>2 then
     raise exception 'Warehouse status or audit mismatch: %, %, %, events %.',v_stock,v_note,v_quote,v_events;
   end if;
   begin
@@ -68,7 +68,7 @@ begin
   if not v_denied then raise exception 'Stale warehouse quotation update was accepted.'; end if;
   select quotation_status into v_quote from public.vehicle_intake_warehouse_status
     where vehicle_intake_id='94000000-0000-0000-0000-000000000010';
-  if v_quote<>'missing' then raise exception 'Stale edit changed the quotation.'; end if;
+  if v_quote is distinct from 'missing' then raise exception 'Stale edit changed the quotation.'; end if;
   perform public.set_vehicle_intake_warehouse_status_checked(
     '94000000-0000-0000-0000-000000000010',null,null,'available','pending',null,'missing'
   );
@@ -95,7 +95,7 @@ begin
     where vehicle_intake_id='94000000-0000-0000-0000-000000000010';
   select count(*) into v_after from public.vehicle_intake_warehouse_status_events
     where vehicle_intake_id='94000000-0000-0000-0000-000000000010';
-  if v_stock<>'partial' or v_note<>'Thiếu lọc dầu và dây curoa' or v_quote<>'available' or v_before<>v_after then
+  if v_stock is distinct from 'partial' or v_note is distinct from 'Thiếu lọc dầu và dây curoa' or v_quote is distinct from 'available' or v_before<>v_after then
     raise exception 'Rejected stock edit changed warehouse data or audit history.';
   end if;
 end
@@ -111,7 +111,7 @@ begin
   select stock_status,missing_parts_note,quotation_status into v_stock,v_note,v_quote
     from public.vehicle_intake_warehouse_status
     where vehicle_intake_id='94000000-0000-0000-0000-000000000010';
-  if v_stock<>'full' or v_quote<>'available' then
+  if v_stock is distinct from 'full' or v_quote is distinct from 'available' then
     raise exception 'Stock-only update did not preserve the newer quotation: %, %.',v_stock,v_quote;
   end if;
   perform public.set_vehicle_intake_warehouse_status_checked(
