@@ -78,6 +78,41 @@ begin
 end
 $$;
 
+
+-- Invalid and duplicate usernames must not create partially registered Auth users.
+do $
+begin
+  begin
+    insert into auth.users (
+      id, aud, role, email, encrypted_password, email_confirmed_at,
+      raw_app_meta_data, raw_user_meta_data
+    ) values (
+      '20000000-0000-0000-0000-000000000007','authenticated','authenticated',
+      'signup-invalid-username@example.invalid','',now(),'{}',
+      '{"full_name":"Invalid Username","username":"Bad Name","requested_work_role":"technician"}'
+    );
+    raise exception 'Expected invalid username to be rejected.';
+  exception when others then
+    if sqlerrm = 'Expected invalid username to be rejected.' then raise; end if;
+    if sqlerrm not like '%Tên tài khoản không hợp lệ%' then raise; end if;
+  end;
+
+  begin
+    insert into auth.users (
+      id, aud, role, email, encrypted_password, email_confirmed_at,
+      raw_app_meta_data, raw_user_meta_data
+    ) values (
+      '20000000-0000-0000-0000-000000000008','authenticated','authenticated',
+      'signup-duplicate-username@example.invalid','',now(),'{}',
+      '{"full_name":"Duplicate Username","username":"QL.XUONG","requested_work_role":"technician"}'
+    );
+    raise exception 'Expected case-insensitive duplicate username to be rejected.';
+  exception when unique_violation then
+    null;
+  end;
+end
+$;
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
 
