@@ -1,0 +1,95 @@
+-- Regression coverage for external part ordering, price capture and role boundaries.
+begin;
+
+insert into auth.users (
+  id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data
+) values
+  ('92000000-0000-0000-0000-000000000001','authenticated','authenticated','order-clerk@example.invalid','',now(),'{}','{}'),
+  ('92000000-0000-0000-0000-000000000002','authenticated','authenticated','order-outsider@example.invalid','',now(),'{}','{}');
+
+insert into public.profiles(id,full_name,email,role,active,work_role)
+values
+  ('92000000-0000-0000-0000-000000000001','Order Test Clerk','order-clerk@example.invalid','employee',true,'parts_clerk'),
+  ('92000000-0000-0000-0000-000000000002','Order Test Outsider','order-outsider@example.invalid','employee',true,'unassigned')
+on conflict (id) do update set active=excluded.active,work_role=excluded.work_role,role=excluded.role;
+
+insert into public.vehicle_intakes
+  (id,plate_number,image_path,station_no,received_by,received_at,external_parts)
+values
+  ('92000000-0000-0000-0000-000000000010','50H-92010','order-test/vehicle.jpg',1,
+   '92000000-0000-0000-0000-000000000001',now(),E'Lọc dầu\nDây curoa');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','92000000-0000-0000-0000-000000000001',true);
+
+-- Ordering requires a positive price and persists actor/time/price in the queue.
+do $order_requires_price$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.set_external_part_ordered(
+      '92000000-0000-0000-0000-000000000010','Lọc dầu',true,null
+    );
+  exception when others then v_denied := true;
+  end;
+  if not v_denied then raise exception 'Ordering without a price must be rejected.'; end if;
+end
+$order_requires_price$;
+
+select public.set_external_part_ordered(
+  '92000000-0000-0000-0000-000000000010','Lọc dầu',true,125000
+);
+
+do $order_saved$
+begin
+  if not exists (
+    select 1 from public.get_parts_clerk_external_parts_requests()
+    where vehicle_intake_id='92000000-0000-0000-0000-000000000010'
+      and exists (
+        select 1 from jsonb_array_elements(order_records) item
+        where item->>'part_name'='Lọc dầu'
+          and item->>'is_ordered'='true'
+          and (item->>'order_price')::numeric=125000
+          and nullif(item->>'ordered_at','') is not null
+          and item->>'ordered_by_name'='Order Test Clerk'
+      )
+  ) then raise exception 'Order status must expose price, timestamp and actor.'; end if;
+end
+$order_saved$;
+
+-- A part can then transition from ordered to purchased independently.
+select public.set_external_part_purchased(
+  '92000000-0000-0000-0000-000000000010','Lọc dầu',true
+);
+do $ordered_then_purchased$
+begin
+  if not exists (
+    select 1 from public.get_parts_clerk_external_parts_requests()
+    where vehicle_intake_id='92000000-0000-0000-0000-000000000010'
+      and 'Lọc dầu'=any(external_parts_purchased)
+      and exists (
+        select 1 from jsonb_array_elements(order_records) item
+        where item->>'part_name'='Lọc dầu' and item->>'is_ordered'='true'
+      )
+  ) then raise exception 'Purchase must not erase the order record.'; end if;
+end
+$ordered_then_purchased$;
+
+-- An ordinary employee cannot place or cancel orders.
+select set_config('request.jwt.claim.sub','92000000-0000-0000-0000-000000000002',true);
+do $order_role_guard$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.set_external_part_ordered(
+      '92000000-0000-0000-0000-000000000010','Dây curoa',true,50000
+    );
+  exception when others then v_denied := true;
+  end;
+  if not v_denied then raise exception 'Non-parts-clerk user unexpectedly placed an order.'; end if;
+end
+$order_role_guard$;
+
+reset role;
+rollback;
