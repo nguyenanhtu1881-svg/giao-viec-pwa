@@ -1635,9 +1635,9 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     : activeIntakeScreen==="queue"
     ? data.filter(r=>advisorDrafts.has(r.id) || assignmentDrafts.has(r.id) || (r.status!=="closed" && !(byIntake[r.id]||[]).some(a=>a.status==="in_progress") && !((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="completed"))))
     : activeIntakeScreen==="doing"
-      ? data.filter(r=>(byIntake[r.id]||[]).some(a=>a.status==="in_progress"))
+      ? data.filter(r=>advisorDrafts.has(r.id) || assignmentDrafts.has(r.id) || (byIntake[r.id]||[]).some(a=>a.status==="in_progress"))
       : activeIntakeScreen==="completed"
-        ? data.filter(r=>r.status==="closed" || ((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="completed")))
+        ? data.filter(r=>advisorDrafts.has(r.id) || assignmentDrafts.has(r.id) || r.status==="closed" || ((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="completed")))
         : [];
   if(isManager && activeIntakeScreen==="technicians"){
     const techRows=(techRes.data||[]).filter(t=>t.active).map(t=>{
