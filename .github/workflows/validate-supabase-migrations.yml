@@ -752,6 +752,32 @@ jobs:
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
           docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/advisor_external_parts.sql
 
+      - name: Verify external parts ordering and price audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
+          docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/external_part_ordering.sql
+
+      - name: Verify parts clerk order workflow UI
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const html = readFileSync("index.html", "utf8");
+          const errors = [];
+          for (const [label, condition] of [
+            ["Parts clerk UI must call the role-guarded ordering RPC", app.includes('rpc("set_external_part_ordered"')],
+            ["Order RPC must send the part, status and entered price", app.includes("p_part_name:partName,p_ordered:ordering,p_order_price:price")],
+            ["Order and purchased queues must be separate", app.includes('activePartsTab==="ordered"') && app.includes('activePartsTab==="purchased"')],
+            ["The UI must expose the ordered queue tab", html.includes('data-parts-tab="ordered"')],
+            ["The UI must retain a separate purchased action", app.includes('data-part-purchase-toggle=')],
+            ["The UI must display the recorded order price and timestamp", app.includes('order.order_price') && app.includes('order.ordered_at')]
+          ]) if (!condition) errors.push(label);
+          if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
+          console.log("External parts ordering UI checks passed.");
+          NODE
+
       - name: Verify workshop manager access boundaries
         shell: bash
         run: |
