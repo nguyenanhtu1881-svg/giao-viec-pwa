@@ -1974,11 +1974,14 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     [stock,note,quote,btn].forEach(el=>el.disabled=true);
     btn.textContent="Đang lưu...";
     try{
-      const {error}=await supabaseClient.rpc("set_vehicle_intake_warehouse_status",{
+      const {error}=await supabaseClient.rpc("set_vehicle_intake_warehouse_status_checked",{
         p_vehicle_intake_id:id,
         p_stock_status:nextStock,
         p_missing_parts_note:nextStock==="partial"?noteValue:null,
-        p_quotation_status:nextQuote
+        p_quotation_status:nextQuote,
+        p_expected_stock:stock.dataset.originalStock,
+        p_expected_note:note.dataset.originalNote||null,
+        p_expected_quotation:quote.dataset.originalQuote
       });
       if(error)throw error;
       toast("Đã lưu trạng thái kho và lịch sử cập nhật.");
