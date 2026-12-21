@@ -30,7 +30,8 @@ values
   ('20000000-0000-0000-0000-000000000002','authenticated','authenticated','signup-tech@example.invalid','',now(),'{}','{"full_name":"Requested Technician","username":"ktv.test01","requested_work_role":"technician"}'),
   ('20000000-0000-0000-0000-000000000003','authenticated','authenticated','signup-invalid@example.invalid','',now(),'{}','{"full_name":"Invalid Role","requested_work_role":"super_admin"}'),
   ('20000000-0000-0000-0000-000000000004','authenticated','authenticated','signup-no-role@example.invalid','',now(),'{}','{"full_name":"No Requested Role"}'),
-  ('20000000-0000-0000-0000-000000000005','authenticated','authenticated','signup-warehouse@example.invalid','',now(),'{}','{"full_name":"Requested Warehouse","requested_work_role":"warehouse"}');
+  ('20000000-0000-0000-0000-000000000005','authenticated','authenticated','signup-warehouse@example.invalid','',now(),'{}','{"full_name":"Requested Warehouse","username":"kho.test01","requested_work_role":"warehouse"}'),
+  ('20000000-0000-0000-0000-000000000006','authenticated','authenticated','signup-parts@example.invalid','',now(),'{}','{"full_name":"Requested Parts Clerk","username":"phutung.test","requested_work_role":"parts_clerk"}');
 
 do $$
 declare
@@ -39,12 +40,14 @@ declare
   v_invalid public.profiles%rowtype;
   v_missing public.profiles%rowtype;
   v_warehouse public.profiles%rowtype;
+  v_parts public.profiles%rowtype;
 begin
   select * into v_manager from public.profiles where id='20000000-0000-0000-0000-000000000001';
   select * into v_technician from public.profiles where id='20000000-0000-0000-0000-000000000002';
   select * into v_invalid from public.profiles where id='20000000-0000-0000-0000-000000000003';
   select * into v_missing from public.profiles where id='20000000-0000-0000-0000-000000000004';
   select * into v_warehouse from public.profiles where id='20000000-0000-0000-0000-000000000005';
+  select * into v_parts from public.profiles where id='20000000-0000-0000-0000-000000000006';
 
   if v_manager.id is null or v_manager.work_role <> 'manager'
      or v_manager.role <> 'employee' or v_manager.active is distinct from false or v_manager.username <> 'ql.xuong' then
@@ -63,8 +66,14 @@ begin
     raise exception 'Missing requested position must fall back to unassigned pending employee.';
   end if;
   if v_warehouse.id is null or v_warehouse.work_role <> 'warehouse'
-     or v_warehouse.role <> 'employee' or v_warehouse.active is distinct from false then
-    raise exception 'Requested warehouse position must be stored as a pending employee without Admin privileges.';
+     or v_warehouse.role <> 'employee' or v_warehouse.active is distinct from false
+     or v_warehouse.username <> 'kho.test01' then
+    raise exception 'Requested warehouse position must remain pending and retain its username.';
+  end if;
+  if v_parts.id is null or v_parts.work_role <> 'parts_clerk'
+     or v_parts.role <> 'employee' or v_parts.active is distinct from false
+     or v_parts.username <> 'phutung.test' then
+    raise exception 'Requested parts-clerk position must remain pending and retain its username.';
   end if;
 end
 $$;
