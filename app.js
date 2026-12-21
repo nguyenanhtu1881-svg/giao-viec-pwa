@@ -1532,23 +1532,37 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   const eventsByIntake={};
   (events.data||[]).forEach(ev=>(eventsByIntake[ev.vehicle_intake_id]??=[]).push(ev));
 
+  // PostgREST may cap each response at 1,000 rows. Page audit events
+  // and attachments independently so busy vehicles do not lose history.
+  async function readVehicleHistoryPages(makeQuery,limit,label){
+    const rows=[];
+    for(let offset=0;;offset+=500){
+      const page=await makeQuery().range(offset,offset+499);
+      if(page.error)throw page.error;
+      if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return null;
+      const batch=page.data||[];
+      rows.push(...batch);
+      if(rows.length>limit)throw new Error(label+" vượt giới hạn tải an toàn.");
+      if(batch.length<500)return rows;
+    }
+  }
   const warehouseStatusRows=[],warehouseAuditRows=[];
   for(let batchStart=0;batchStart<data.length;batchStart+=100){
     const batchIds=data.slice(batchStart,batchStart+100).map(row=>row.id);
-    const [statusPage,auditPage]=await Promise.all([
+    const [statusPage,auditRows]=await Promise.all([
       supabaseClient.from("vehicle_intake_warehouse_status")
         .select("vehicle_intake_id,stock_status,missing_parts_note,quotation_status,updated_at")
         .in("vehicle_intake_id",batchIds),
-      supabaseClient.from("vehicle_intake_warehouse_status_events")
+      readVehicleHistoryPages(()=>supabaseClient.from("vehicle_intake_warehouse_status_events")
         .select("vehicle_intake_id,field_name,old_value,new_value,note,actor_name,created_at")
         .in("vehicle_intake_id",batchIds)
-        .order("created_at",{ascending:false}).order("id",{ascending:false})
+        .order("created_at",{ascending:false}).order("id",{ascending:false}),20000,"Lịch sử kho")
     ]);
-    if(statusPage.error||auditPage.error)throw statusPage.error||auditPage.error;
+    if(statusPage.error)throw statusPage.error;
+    if(!auditRows||loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
     warehouseStatusRows.push(...(statusPage.data||[]));
-    warehouseAuditRows.push(...(auditPage.data||[]));
+    warehouseAuditRows.push(...auditRows);
     if(warehouseAuditRows.length>20000)throw new Error("Lịch sử kho vượt giới hạn tải an toàn 20.000 sự kiện.");
-    if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
   }
   const warehouseStatusByIntake=Object.fromEntries(warehouseStatusRows.map(row=>[row.vehicle_intake_id,row]));
   const warehouseEventsByIntake={};
@@ -1557,14 +1571,13 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   const attachmentRows=[];
   for(let batchStart=0;batchStart<data.length;batchStart+=100){
     const batchIds=data.slice(batchStart,batchStart+100).map(row=>row.id);
-    const page=await supabaseClient.from("vehicle_intake_attachments")
+    const rows=await readVehicleHistoryPages(()=>supabaseClient.from("vehicle_intake_attachments")
       .select("id,vehicle_intake_id,document_type,storage_path,file_name,mime_type,file_size_bytes,uploaded_by_name,created_at")
       .in("vehicle_intake_id",batchIds)
-      .order("created_at",{ascending:false}).order("id",{ascending:false});
-    if(page.error)throw page.error;
-    attachmentRows.push(...(page.data||[]));
+      .order("created_at",{ascending:false}).order("id",{ascending:false}),50000,"Ảnh hồ sơ");
+    if(!rows)return;
+    attachmentRows.push(...rows);
     if(attachmentRows.length>50000)throw new Error("Số ảnh hồ sơ vượt giới hạn tải an toàn 50.000 tệp.");
-    if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
   }
   const attachmentUrls=await createIntakeAttachmentUrls(attachmentRows);
   if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
