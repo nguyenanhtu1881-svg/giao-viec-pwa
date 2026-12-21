@@ -92,4 +92,29 @@ end
 $order_role_guard$;
 
 reset role;
+
+-- Removing a requested part prunes only its current order state, retaining audit history.
+update public.vehicle_intakes
+set external_parts='Dây curoa'
+where id='92000000-0000-0000-0000-000000000010';
+
+do $removed_part_order_pruned$
+begin
+  if exists (
+    select 1 from public.vehicle_intake_external_part_orders
+    where vehicle_intake_id='92000000-0000-0000-0000-000000000010'
+      and part_name='Lọc dầu'
+  ) then
+    raise exception 'Removing a requested part must prune its active order state.';
+  end if;
+  if not exists (
+    select 1 from public.vehicle_intake_external_part_order_events
+    where vehicle_intake_id='92000000-0000-0000-0000-000000000010'
+      and part_name='Lọc dầu' and action='ordered'
+  ) then
+    raise exception 'Removing a requested part must not erase its order audit history.';
+  end if;
+end
+$removed_part_order_pruned$;
+
 rollback;
