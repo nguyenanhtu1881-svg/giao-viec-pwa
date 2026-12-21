@@ -126,7 +126,7 @@ $("signupUsername").addEventListener("input",()=>{signupUsernameManuallyEdited=t
 $("signupName").addEventListener("input",()=>{
   if(signupUsernameManuallyEdited)return;
   const generated=$("signupName").value.normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g,"")
+    .replace(/[\u0300-\u036f]/g,"")
     .replace(/[đĐ]/g,"d")
     .toLowerCase()
     .replace(/[^a-z0-9]/g,"")
