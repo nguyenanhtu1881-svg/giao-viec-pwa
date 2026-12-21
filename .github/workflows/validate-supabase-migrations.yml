@@ -180,7 +180,7 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";
           const app = readFileSync("app.js", "utf8");
-          const start = app.indexOf("async function loadIntakes(savedAdvisorId=null){");
+          const start = app.indexOf("async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){");
           const end = app.indexOf('$("refreshIntakesBtn")', start);
           const loader = app.slice(start, end);
           if (start < 0 || end < 0 ||
@@ -197,7 +197,7 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";
           const app = readFileSync("app.js", "utf8");
-          const start = app.indexOf("async function loadIntakes(savedAdvisorId=null){");
+          const start = app.indexOf("async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){");
           const end = app.indexOf('$("refreshIntakesBtn")', start);
           const loader = app.slice(start, end);
           const assignmentStart = loader.indexOf("const allAssignments");
@@ -225,7 +225,7 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";
           const app = readFileSync("app.js", "utf8");
-          const start = app.indexOf("async function loadIntakes(savedAdvisorId=null){");
+          const start = app.indexOf("async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){");
           const end = app.indexOf('$("refreshIntakesBtn")', start);
           const loader = app.slice(start, end);
           const eventStart = loader.indexOf("const allEvents");
@@ -355,7 +355,7 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";
           const app = readFileSync("app.js", "utf8");
-          const start = app.indexOf("async function loadIntakes(savedAdvisorId=null){");
+          const start = app.indexOf("async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){");
           const end = app.indexOf('$("refreshIntakesBtn")', start);
           const loader = app.slice(start, end);
           const saveStart = loader.indexOf('host.querySelectorAll("[data-save-advisor-details]")');
