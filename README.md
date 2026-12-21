@@ -58,7 +58,7 @@ PWA, camera và thông báo đẩy cần ngữ cảnh an toàn (HTTPS hoặc loc
 - Branch phát triển hiện tại: `codex/giao-viec-technical-fixes`.
 - Workflow GitHub Actions **Validate Supabase migrations** kiểm tra cú pháp JavaScript/Service Worker/Edge Functions và dựng lại database thử nghiệm để chạy regression tests.
 - Không merge vào `main`, không chạy migration trên Supabase Production và không deploy Edge Functions khi chưa hoàn tất rà soát, sao lưu và có xác nhận phát hành.
-- Bộ migration trên branch hiện được workflow kiểm tra theo danh sách 43 phiên bản: các migration lịch sử được khôi phục/đối chiếu với SQL Production và các migration bổ sung cho tiến độ xe/nhân viên, thời gian làm việc, giới hạn một xe đang chạy trên mỗi KTV, thông tin xe gấp/phụ tùng mua ngoài và trạng thái mua theo từng phụ tùng, lưu lịch sử mua/hoàn tác theo từng món, bảo vệ phân công khỏi việc gỡ KTV khi đang làm và tuần tự hóa khóa giữa phân công với thao tác bắt đầu/dừng đồng hồ, giới hạn quyền gọi hàm quản trị is_admin() và thu hồi quyền đọc, tạo hồ sơ và thay đổi ảnh tiếp nhận của tài khoản đã bị khóa, quyền đọc hồ sơ/báo giá chỉ dành cho Thủ kho, trạng thái kho và báo giá có lịch sử, thông báo CVDV, lưu ảnh đính kèm riêng tư, lưu tên gợi nhớ KTV riêng theo từng quản lý, đăng nhập bằng tên tài khoản, yêu cầu đổi mật khẩu tạm thời do Admin cấp, giới hạn thử sai đăng nhập và thời hạn lưu trữ 90 ngày. CI dựng lại PostgreSQL cô lập, áp dụng migration và chạy regression tests; không chạy lại 11 migration lịch sử trên Production như một đợt migration mới. Trước phát hành phải đối chiếu migration history thực tế và lập kế hoạch áp dụng riêng các migration bổ sung.
+- Bộ migration trên branch hiện được workflow kiểm tra theo danh sách 44 phiên bản: các migration lịch sử được khôi phục/đối chiếu với SQL Production và các migration bổ sung cho tiến độ xe/nhân viên, thời gian làm việc, giới hạn một xe đang chạy trên mỗi KTV, thông tin xe gấp/phụ tùng mua ngoài và trạng thái mua theo từng phụ tùng, lưu lịch sử mua/hoàn tác theo từng món, bảo vệ phân công khỏi việc gỡ KTV khi đang làm và tuần tự hóa khóa giữa phân công với thao tác bắt đầu/dừng đồng hồ, giới hạn quyền gọi hàm quản trị is_admin() và thu hồi quyền đọc, tạo hồ sơ và thay đổi ảnh tiếp nhận của tài khoản đã bị khóa, quyền đọc hồ sơ/báo giá chỉ dành cho Thủ kho, trạng thái kho và báo giá có lịch sử, thông báo CVDV, lưu ảnh đính kèm riêng tư, lưu tên gợi nhớ KTV riêng theo từng quản lý, đăng nhập bằng tên tài khoản, yêu cầu đổi mật khẩu tạm thời do Admin cấp, giới hạn thử sai đăng nhập và thời hạn lưu trữ 90 ngày. CI dựng lại PostgreSQL cô lập, áp dụng migration và chạy regression tests; không chạy lại 11 migration lịch sử trên Production như một đợt migration mới. Trước phát hành phải đối chiếu migration history thực tế và lập kế hoạch áp dụng riêng các migration bổ sung.
 - Việc chạy test trên database cô lập không thay thế kiểm thử tích hợp bằng tài khoản thực tế trên môi trường staging.
 
 ### Checklist UAT trước khi sử dụng
@@ -79,6 +79,16 @@ PWA, camera và thông báo đẩy cần ngữ cảnh an toàn (HTTPS hoặc loc
 - [ ] Cấp quyền thông báo trên hai thiết bị và xác nhận thông báo khi có giao việc.
 - [ ] Kiểm tra quyền truy cập trái vai trò, tài khoản bị khóa và trường hợp mất mạng.
 - [ ] Kiểm tra tác vụ lưu trữ chỉ xử lý hồ sơ đã đóng, đủ 90 ngày, có phân công và tất cả kỹ thuật viên đang được phân công đã hoàn thành.
+
+## Checklist UAT kho và báo giá
+
+- [ ] Thủ kho chọn “Chưa xuất kho xong” nhưng bỏ trống ghi chú: không được lưu.
+- [ ] Thủ kho cập nhật riêng trạng thái phụ tùng và báo giá; lịch sử ghi đúng người và thời điểm.
+- [ ] Chọn “Chưa có báo giá”: chỉ CVDV phụ trách nhận thông báo; đánh dấu đã đọc được.
+- [ ] Hai thiết bị cùng sửa một trạng thái: không ghi đè thay đổi mới; hiển thị yêu cầu tải lại.
+- [ ] Cập nhật hai trường độc lập trên hai thiết bị: không làm mất dữ liệu của nhau.
+- [ ] CVDV chỉ xem xe của mình; KTV không thấy ghi chú kho; Thủ kho không có quyền quản trị.
+- [ ] Bổ sung nhiều ảnh báo giá trên cùng xe; ảnh cũ, thời điểm và người tải vẫn còn.
 
 ## Nguyên tắc an toàn dữ liệu
 
