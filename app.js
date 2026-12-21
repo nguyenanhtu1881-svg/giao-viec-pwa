@@ -1617,7 +1617,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     ? data.filter(r=>{
         const status=warehouseStatusByIntake[r.id]||{stock_status:"pending",quotation_status:"unknown"};
         const completed=status.stock_status==="full"&&status.quotation_status==="available";
-        return activeWarehouseTab==="completed" ? completed : !completed;
+        // Keep an unsaved warehouse draft visible even if another user moves\n        // the vehicle to the other tab during a realtime refresh.\n        return warehouseDrafts.has(r.id) || (activeWarehouseTab==="completed" ? completed : !completed);
       })
     : activeIntakeScreen==="queue"
     ? data.filter(r=>r.status!=="closed" && !(byIntake[r.id]||[]).some(a=>a.status==="in_progress") && !((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="done")))
