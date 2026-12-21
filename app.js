@@ -1617,14 +1617,15 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     ? data.filter(r=>{
         const status=warehouseStatusByIntake[r.id]||{stock_status:"pending",quotation_status:"unknown"};
         const completed=status.stock_status==="full"&&status.quotation_status==="available";
-        // Keep an unsaved warehouse draft visible even if another user moves\n        // the vehicle to the other tab during a realtime refresh.\n        return warehouseDrafts.has(r.id) || (activeWarehouseTab==="completed" ? completed : !completed);
+        // Keep an unsaved warehouse draft visible if the vehicle changes tabs.
+        return warehouseDrafts.has(r.id) || (activeWarehouseTab==="completed" ? completed : !completed);
       })
     : activeIntakeScreen==="queue"
-    ? data.filter(r=>r.status!=="closed" && !(byIntake[r.id]||[]).some(a=>a.status==="in_progress") && !((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="done")))
+    ? data.filter(r=>r.status!=="closed" && !(byIntake[r.id]||[]).some(a=>a.status==="in_progress") && !((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="completed")))
     : activeIntakeScreen==="doing"
       ? data.filter(r=>(byIntake[r.id]||[]).some(a=>a.status==="in_progress"))
       : activeIntakeScreen==="completed"
-        ? data.filter(r=>r.status==="closed" || ((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="done")))
+        ? data.filter(r=>r.status==="closed" || ((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="completed")))
         : [];
   if(isManager && activeIntakeScreen==="technicians"){
     const techRows=(techRes.data||[]).filter(t=>t.active).map(t=>{
@@ -1633,7 +1634,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       const paused=assigned.filter(a=>a.status==="paused");
       const waiting=assigned.filter(a=>a.status==="assigned");
       const state=running?"Đang làm":paused.length?"Tạm dừng":waiting.length?"Đã nhận việc":"Rảnh";
-      const vehicleIds=[...new Set(assigned.filter(a=>a.status!=="done").map(a=>a.vehicle_intake_id))];
+      const vehicleIds=[...new Set(assigned.filter(a=>a.status!=="completed").map(a=>a.vehicle_intake_id))];
       const vehicleLabels=vehicleIds.map(id=>{const row=data.find(v=>v.id===id);return row?.plate_number||"Xe chưa có biển số";});
       return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(displayTechnicianName(t.id,t.full_name))+'</div><span class="pill '+(running?"doing":paused.length?"paused":waiting.length?"assigned":"done")+'">'+state+'</span></div><div class="task-meta">'+(vehicleLabels.length?esc(vehicleLabels.join(" · ")):"Chưa có xe được phân công")+'</div></article>';
     });
