@@ -1316,7 +1316,18 @@ async function loadPartsRequests(){
         if(!sameSession()){loadPartsRequests.mutating=false;return;}
         loadPartsRequests.mutating=false;
         await loadPartsRequests();
-        toast(purchased?"Đã xác nhận mua phụ tùng: "+partName:"Đã hoàn tác trạng thái mua: "+partName);
+        if(purchased){
+          toastWithAction("Đã xác nhận mua phụ tùng: "+partName,"Hoàn tác",async()=>{
+            if(!sameSession()||loadPartsRequests.mutating)return;
+            loadPartsRequests.mutating=true;
+            ++loadPartsRequests.sequence;
+            try{
+              const {error}=await supabaseClient.rpc("set_external_part_purchased",{p_vehicle_intake_id:vehicleId,p_part_name:partName,p_purchased:false});
+              if(error)throw error;
+            }finally{loadPartsRequests.mutating=false;}
+            if(sameSession()){await loadPartsRequests();toast("Đã hoàn tác trạng thái mua: "+partName);}
+          });
+        }else toast("Đã hoàn tác trạng thái mua: "+partName);
       }catch(error){
         loadPartsRequests.mutating=false;
         if(!sameSession())return;
