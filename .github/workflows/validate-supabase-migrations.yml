@@ -337,7 +337,7 @@ jobs:
             ["Signup must require the employee to choose one of the supported work positions",
               html.includes('id="signupWorkRole"') && html.includes('value="intake"') && html.includes('value="technician"') && html.includes('value="parts_clerk"') && html.includes('value="manager"') && html.includes('value="warehouse"')],
             ["Signup must derive an unaccented username from the employee full name without overwriting a manually edited username",
-              app.includes('signupUsernameManuallyEdited=false') && app.includes('.normalize("NFD")') && app.includes('.replace(/[đĐ]/g,"d")') && app.includes('.replace(/[^a-z0-9]/g,"")') && app.includes('if(signupUsernameManuallyEdited)return;') && html.includes("tự tạo từ họ tên")],
+              app.includes('signupUsernameManuallyEdited=false') && app.includes('.normalize("NFD")') && app.includes('.replace(/[đĐ]/g,"d")') && app.includes('.replace(/[^a-z0-9]/g,"")') && app.includes('if(signupUsernameManuallyEdited)return;') && html.includes("tự tạo từ họ tên") && app.includes(String.raw`.replace(/[\u0300-\u036f]/g,"")`)],
             ["Signup must submit the requested position as metadata without granting an active account",
               app.includes('requested_work_role=$("signupWorkRole").value') && app.includes("requested_work_role}}") && app.includes("Bạn có thể đăng nhập sau khi tài khoản và vị trí được kích hoạt.")],
             ["Signup migration must store only allowed requested roles and keep new profiles inactive",
