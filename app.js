@@ -1658,8 +1658,8 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     const intakeLabel=r.status==="closed"?(r.admin_closed_at?"Đóng ngoại lệ bởi Admin":"Đã hoàn thành"):r.status==="assigned"?"Đã phân công":"Mới tiếp nhận";
     const urgencyBadge=r.is_urgent?'<span class="pill priority">XE GẤP</span>':"";
     const warehouseStatus=warehouseStatusByIntake[r.id]||{stock_status:"pending",missing_parts_note:"",quotation_status:"unknown"};
-    const stockLabels={pending:"Chưa kiểm tra",full:"Đã xuất đủ",partial:"Xuất một phần"};
-    const quotationLabels={unknown:"Chưa cập nhật",available:"Đã có báo giá",missing:"Chưa có báo giá"};
+    const stockLabels={pending:"Chưa kiểm tra",full:"Xuất kho đủ",partial:"Chưa xuất kho xong"};
+    const quotationLabels={unknown:"Chưa cập nhật",available:"Đủ chứng từ",missing:"Chưa có báo giá"};
     const warehouseStatusInfo=(isWarehouse||isManager||isAdvisor)?'<div class="task-meta"><span>Phụ tùng: <strong>'+esc(stockLabels[warehouseStatus.stock_status]||warehouseStatus.stock_status)+'</strong></span><span>Báo giá: <strong>'+esc(quotationLabels[warehouseStatus.quotation_status]||warehouseStatus.quotation_status)+'</strong></span></div>'+(warehouseStatus.updated_at?'<div class="task-meta"><span>Cập nhật trạng thái kho: '+esc(fmtDate(warehouseStatus.updated_at))+'</span></div>':"")+
       (warehouseStatus.missing_parts_note?'<div class="task-notes"><strong>Phụ tùng còn thiếu:</strong> '+esc(warehouseStatus.missing_parts_note)+'</div>':""):"";
     const warehouseHistory=(isWarehouse||isManager||isAdvisor)?(warehouseEventsByIntake[r.id]||[]).slice(0,6).map(ev=>{
@@ -1670,9 +1670,9 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     }).join(""):"";
     const warehouseControls=isWarehouse&&r.status!=="closed"
       ?'<div class="advisor-repair-fields warehouse-status-fields">'+
-        '<label>Tình trạng xuất phụ tùng<select data-warehouse-stock="'+r.id+'" data-original-stock="'+esc(warehouseStatus.stock_status)+'"><option value="pending" '+(warehouseStatus.stock_status==="pending"?"selected":"")+' disabled>Chưa kiểm tra</option><option value="full" '+(warehouseStatus.stock_status==="full"?"selected":"")+'>Đã xuất đủ</option><option value="partial" '+(warehouseStatus.stock_status==="partial"?"selected":"")+'>Xuất một phần</option></select></label>'+
-        '<label>Phụ tùng còn thiếu<textarea rows="2" maxlength="2000" data-warehouse-note="'+r.id+'" data-original-note="'+esc(warehouseStatus.missing_parts_note||"")+'" placeholder="Bắt buộc ghi rõ nếu xuất một phần">'+esc(warehouseStatus.missing_parts_note||"")+'</textarea></label>'+
-        '<label>Tình trạng báo giá<select data-warehouse-quote="'+r.id+'" data-original-quote="'+esc(warehouseStatus.quotation_status)+'"><option value="unknown" '+(warehouseStatus.quotation_status==="unknown"?"selected":"")+' disabled>Chưa cập nhật</option><option value="available" '+(warehouseStatus.quotation_status==="available"?"selected":"")+'>Đã có báo giá</option><option value="missing" '+(warehouseStatus.quotation_status==="missing"?"selected":"")+'>Chưa có báo giá</option></select></label>'+
+        '<label>Tình trạng xuất phụ tùng<select data-warehouse-stock="'+r.id+'" data-original-stock="'+esc(warehouseStatus.stock_status)+'"><option value="pending" '+(warehouseStatus.stock_status==="pending"?"selected":"")+' disabled>Chưa kiểm tra</option><option value="full" '+(warehouseStatus.stock_status==="full"?"selected":"")+'>Xuất kho đủ</option><option value="partial" '+(warehouseStatus.stock_status==="partial"?"selected":"")+'>Chưa xuất kho xong</option></select></label>'+
+        '<label>Phụ tùng còn thiếu<textarea rows="2" maxlength="2000" data-warehouse-note="'+r.id+'" data-original-note="'+esc(warehouseStatus.missing_parts_note||"")+'" placeholder="Bắt buộc ghi rõ nếu chưa xuất kho xong">'+esc(warehouseStatus.missing_parts_note||"")+'</textarea></label>'+
+        '<label>Tình trạng báo giá<select data-warehouse-quote="'+r.id+'" data-original-quote="'+esc(warehouseStatus.quotation_status)+'"><option value="unknown" '+(warehouseStatus.quotation_status==="unknown"?"selected":"")+' disabled>Chưa cập nhật</option><option value="available" '+(warehouseStatus.quotation_status==="available"?"selected":"")+'>Đủ chứng từ</option><option value="missing" '+(warehouseStatus.quotation_status==="missing"?"selected":"")+'>Chưa có báo giá</option></select></label>'+
         '<button class="btn btn-light" type="button" data-save-warehouse-status="'+r.id+'">Lưu trạng thái kho</button></div>'
       :"";
 
