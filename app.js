@@ -581,7 +581,11 @@ async function loadAdvisorNotifications(){
     if(error)throw error;
     if(!isCurrent())return;
     const rows=data||[];
-    const unread=rows.filter(row=>!row.read_at).length;
+    const {count,error:countError}=await supabaseClient.from("profile_notifications")
+      .select("id",{count:"exact",head:true}).eq("recipient_id",userId).is("read_at",null);
+    if(countError)throw countError;
+    if(!isCurrent())return;
+    const unread=count??rows.filter(row=>!row.read_at).length;
     host.innerHTML='<div class="task-top"><strong>Thông báo báo giá</strong><span class="pill '+(unread?"doing":"done")+'">'+unread+' chưa xem</span></div>'+
       (rows.length?rows.map(row=>'<article class="task-card"><div class="task-top"><div class="task-title">'+esc(row.title)+' · '+esc(row.vehicle_plate)+'</div><span class="pill '+(row.read_at?"done":"todo")+'">'+(row.read_at?"Đã xem":"Chưa xem")+'</span></div><p class="task-notes">'+esc(row.body)+'</p><div class="task-meta">'+esc(fmtDate(row.created_at))+'</div>'+
         (!row.read_at?'<button class="btn btn-light" type="button" data-read-notification="'+esc(row.id)+'">Đánh dấu đã xem</button>':"")+
