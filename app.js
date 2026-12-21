@@ -2016,6 +2016,13 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     const urgent=host.querySelector('[data-advisor-urgent="'+id+'"]')?.checked||false;
     const deliveryValue=host.querySelector('[data-advisor-delivery="'+id+'"]')?.value||"";
     const parts=host.querySelector('[data-advisor-parts="'+id+'"]')?.value||"";
+    // Purchase status is keyed by part name; duplicate names cannot be tracked independently.
+    const partNames=parts.split(/\r?\n/).map(name=>name.trim().replace(/\s+/g," ").toLocaleLowerCase("vi-VN")).filter(Boolean);
+    if(new Set(partNames).size!==partNames.length){
+      toast("Có tên phụ tùng trùng nhau. Vui lòng gộp số lượng vào cùng một dòng trước khi lưu.");
+      host.querySelector('[data-advisor-parts="'+id+'"]')?.focus();
+      return;
+    }
     let deliveryAt=null;
     if(deliveryValue){
       const parsed=new Date(deliveryValue);
