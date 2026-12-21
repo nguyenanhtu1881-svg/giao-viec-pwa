@@ -18,6 +18,33 @@ create table if not exists public.vehicle_intake_external_part_orders (
   )
 );
 
+-- Remove only the current order state when an advisor removes a part from
+-- the request. The immutable order-event history is intentionally retained.
+create or replace function public.prune_removed_external_part_orders()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if new.external_parts is distinct from old.external_parts then
+    delete from public.vehicle_intake_external_part_orders o
+    where o.vehicle_intake_id = new.id
+      and not exists (
+        select 1
+        from unnest(string_to_array(replace(coalesce(new.external_parts,''), E'\r', ''), E'\n')) part
+        where btrim(part) = o.part_name
+      );
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists prune_removed_external_part_orders on public.vehicle_intakes;
+create trigger prune_removed_external_part_orders
+after update of external_parts on public.vehicle_intakes
+for each row execute function public.prune_removed_external_part_orders();
+
 create table if not exists public.vehicle_intake_external_part_order_events (
   id bigint generated always as identity primary key,
   vehicle_intake_id uuid not null references public.vehicle_intakes(id) on delete cascade,
