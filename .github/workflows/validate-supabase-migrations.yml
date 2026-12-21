@@ -491,7 +491,7 @@ jobs:
             ["KTV screen must expose waiting and completed tabs", html.includes('data-tech-tab="queue"') && html.includes('data-tech-tab="completed"')],
             ["KTV waiting tab must retain non-completed assignments and completed tab must show completed assignments", app.includes('activeTechTab==="completed" ? status==="completed" : status!=="completed"')],
             ["Parts clerk screen must expose pending and purchased tabs", html.includes('data-parts-tab="pending"') && html.includes('data-parts-tab="purchased"')],
-            ["Parts clerk list must filter each part by its purchased status", app.includes('activePartsTab==="purchased"?purchased.includes(part):!purchased.includes(part)') && app.includes('const partRows=row.visibleParts;')],
+            ["Parts clerk list must filter each part by its purchased status", app.includes('activePartsTab==="purchased")return purchased.includes(part);') && app.includes('activePartsTab==="ordered")return !purchased.includes(part)&&ordered.includes(part);') && app.includes('return !purchased.includes(part)&&!ordered.includes(part);') && app.includes('const partRows=row.visibleParts;')],
             ["Parts clerk RPC must return purchased as well as pending part requests", migration.includes('external_parts_purchased') && !migration.includes('not (btrim(part) = any(i.external_parts_purchased))')],
             ["Warehouse screen must expose both stock and quotation tabs", html.includes('data-warehouse-tab="pending"') && html.includes('data-warehouse-tab="completed"')],
             ["Warehouse completed tab must require both fully issued stock and available quotation", app.includes('status.stock_status==="full"&&status.quotation_status==="available"')],
