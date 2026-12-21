@@ -73,7 +73,7 @@ begin
   where i.id = p_vehicle_intake_id
     and i.status <> 'closed'
     and exists (
-      select 1 from unnest(string_to_array(replace(coalesce(i.external_parts,''), E'\\r', ''), E'\\n')) part
+      select 1 from unnest(string_to_array(replace(coalesce(i.external_parts,''), E'\r', ''), E'\n')) part
       where btrim(part) = v_part
     )
   for update;
@@ -167,7 +167,7 @@ begin
   where i.status <> 'closed'
     and i.external_parts is not null and btrim(i.external_parts) <> ''
     and exists (
-      select 1 from unnest(string_to_array(replace(i.external_parts, E'\\r', ''), E'\\n')) part
+      select 1 from unnest(string_to_array(replace(i.external_parts, E'\r', ''), E'\n')) part
       where btrim(part) <> ''
     )
   order by i.received_at desc;
