@@ -101,6 +101,25 @@ begin
 end
 $stock_conflict$;
 
+-- An unrelated quotation change must not block a stock-only update.
+do $independent_fields$
+declare v_stock text; v_note text; v_quote text;
+begin
+  perform public.set_vehicle_intake_warehouse_status_checked(
+    '94000000-0000-0000-0000-000000000010','full',null,null,'partial','Thiếu lọc dầu và dây curoa','missing'
+  );
+  select stock_status,missing_parts_note,quotation_status into v_stock,v_note,v_quote
+    from public.vehicle_intake_warehouse_status
+    where vehicle_intake_id='94000000-0000-0000-0000-000000000010';
+  if v_stock<>'full' or v_quote<>'available' then
+    raise exception 'Stock-only update did not preserve the newer quotation: %, %.',v_stock,v_quote;
+  end if;
+  perform public.set_vehicle_intake_warehouse_status_checked(
+    '94000000-0000-0000-0000-000000000010','partial','Thiếu lọc dầu và dây curoa',null,'full',v_note,'available'
+  );
+end
+$independent_fields$;
+
 select set_config('request.jwt.claim.sub','94000000-0000-0000-0000-000000000002',true);
 do $advisor$
 declare v_visible integer; v_denied boolean := false;
