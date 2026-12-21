@@ -75,6 +75,32 @@ begin
 end
 $conflict$;
 
+-- A stale stock edit must not overwrite the latest stock note or create audit events.
+do $stock_conflict$
+declare v_denied boolean := false; v_stock text; v_note text; v_quote text; v_before integer; v_after integer;
+begin
+  select count(*) into v_before from public.vehicle_intake_warehouse_status_events
+    where vehicle_intake_id='94000000-0000-0000-0000-000000000010';
+  begin
+    perform public.set_vehicle_intake_warehouse_status_checked(
+      '94000000-0000-0000-0000-000000000010','full',null,null,'pending',null,'available'
+    );
+  exception when others then
+    if position('đã thay đổi' in sqlerrm)=0 then raise; end if;
+    v_denied := true;
+  end;
+  if not v_denied then raise exception 'Stale stock edit was accepted.'; end if;
+  select stock_status,missing_parts_note,quotation_status into v_stock,v_note,v_quote
+    from public.vehicle_intake_warehouse_status
+    where vehicle_intake_id='94000000-0000-0000-0000-000000000010';
+  select count(*) into v_after from public.vehicle_intake_warehouse_status_events
+    where vehicle_intake_id='94000000-0000-0000-0000-000000000010';
+  if v_stock<>'partial' or v_note<>'Thiếu lọc dầu và dây curoa' or v_quote<>'available' or v_before<>v_after then
+    raise exception 'Rejected stock edit changed warehouse data or audit history.';
+  end if;
+end
+$stock_conflict$;
+
 select set_config('request.jwt.claim.sub','94000000-0000-0000-0000-000000000002',true);
 do $advisor$
 declare v_visible integer; v_denied boolean := false;
