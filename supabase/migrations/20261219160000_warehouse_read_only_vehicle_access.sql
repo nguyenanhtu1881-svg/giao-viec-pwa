@@ -34,16 +34,35 @@ using (
   and exists (select 1 from public.vehicle_intakes i where i.image_path = storage.objects.name)
 );
 
+-- Keep username persistence and every supported signup role when this later
+-- migration replaces the shared Auth trigger. Requested roles remain pending
+-- employee profiles; they never grant activation or Admin privileges.
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
-declare v_requested_work_role text := coalesce(new.raw_user_meta_data->>'requested_work_role','unassigned');
+declare
+  v_requested_work_role text := coalesce(new.raw_user_meta_data->>'requested_work_role','unassigned');
+  v_username text := lower(btrim(coalesce(new.raw_user_meta_data->>'username','')));
 begin
   if v_requested_work_role not in ('intake','technician','parts_clerk','manager','warehouse') then
     v_requested_work_role := 'unassigned';
   end if;
-  insert into public.profiles(id,full_name,email,role,active,work_role)
-  values(new.id,coalesce(new.raw_user_meta_data->>'full_name',''),new.email,'employee',false,v_requested_work_role)
+
+  -- Preserve compatibility with trusted legacy Auth creation paths that omit
+  -- signup metadata, while ensuring every profile receives a usable username.
+  if v_username = '' then
+    v_username := lower(regexp_replace(split_part(coalesce(new.email,''),'@',1),'[^a-zA-Z0-9._-]','','g'));
+    if length(v_username) < 3 then
+      v_username := 'user_' || left(replace(new.id::text,'-',''),6);
+    end if;
+    v_username := left(v_username,32);
+  end if;
+  if v_username !~ '^[a-z0-9][a-z0-9._-]{2,31}$' then
+    raise exception 'Tên tài khoản không hợp lệ.';
+  end if;
+
+  insert into public.profiles(id,full_name,email,username,role,active,work_role)
+  values(new.id,coalesce(new.raw_user_meta_data->>'full_name',''),new.email,v_username,'employee',false,v_requested_work_role)
   on conflict (id) do nothing;
   return new;
 end;
