@@ -670,6 +670,7 @@ jobs:
             "supabase/migrations/20261219210100_restrict_attachment_storage_deletion.sql"
             # This migration adds a new audit table and must run after baseline comparison.
             "supabase/migrations/20261219230000_external_part_purchase_audit.sql"
+            "supabase/migrations/20261221110000_external_part_ordering.sql"
             # Attachment schema and uploader snapshot must follow the deferred baseline comparison.
             "supabase/migrations/20261219235000_vehicle_intake_attachments.sql"
             "supabase/migrations/20261219240000_attachment_uploader_name_snapshot.sql"
@@ -846,7 +847,7 @@ jobs:
           end $$;
           SQL
 
-      - name: Verify local migration history has exactly the 44 tracked versions
+      - name: Verify local migration history has exactly the 45 tracked versions
         shell: bash
         run: |
           set -euo pipefail
@@ -896,12 +897,13 @@ jobs:
             20261219230000
             20261219240000
             20261221100000
+            20261221110000
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
           done
           ACTUAL_COUNT="$(grep -Eo '[0-9]{14}' /tmp/supabase-migration-list.txt | sort -u | wc -l)"
-          test "$ACTUAL_COUNT" -eq 44
+          test "$ACTUAL_COUNT" -eq 45
 
       - name: Stop local Supabase database
         if: always() && steps.setup_cli.outcome == 'success'
