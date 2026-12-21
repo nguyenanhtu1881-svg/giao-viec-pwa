@@ -2005,7 +2005,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       return;
     }
     const intakeRow=data.find(row=>row.id===id);
-    const retainedParts=new Set(parts.split(/\\r?\\n/).map(part=>part.trim()).filter(Boolean));
+    const retainedParts=new Set(parts.split(/\r?\n/).map(part=>part.trim()).filter(Boolean));
     const removedPurchased=(intakeRow?.external_parts_purchased||[]).filter(part=>!retainedParts.has(part));
     if(removedPurchased.length&&!confirm("Danh sách mới sẽ bỏ trạng thái đã mua của: "+removedPurchased.join(", ")+". Bạn có muốn tiếp tục lưu không?"))return;
     let deliveryAt=null;
