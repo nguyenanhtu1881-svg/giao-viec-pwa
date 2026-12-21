@@ -486,7 +486,6 @@ async function setupTaskAlerts(userId){
       // Refresh once after a successful reconnection to recover missed events.
       if(status==="SUBSCRIBED"){
         if(hasSubscribed&&currentUser?.id===userId)loadTasks();
-        hasSubscribed=true;
       }
     });
 
@@ -606,7 +605,6 @@ $("refreshAdvisorNotificationsBtn")?.addEventListener("click",loadAdvisorNotific
 async function setupVehicleIntakeRealtime(userId){
   if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
   if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager"||profile?.work_role==="warehouse"||profile?.work_role==="technician"||profile?.work_role==="parts_clerk"))return;
-  let hasSubscribed=false;
   const refreshVehicleViews=()=>{
     // One database action can emit changes for the vehicle, assignment and
     // event tables. Coalesce that burst into one authoritative refresh per view.
@@ -636,7 +634,7 @@ async function setupVehicleIntakeRealtime(userId){
       // Re-fetch authoritative state after reconnection so missed events do not
       // leave technician availability, timers, or intake cards stale.
       if(status==="SUBSCRIBED"){
-        if(hasSubscribed)refreshVehicleViews();
+        // Also refresh on the first subscription: a change may have occurred\n        // between the initial fetch and the realtime connection.\n        refreshVehicleViews();
         if(profile?.work_role==="intake")loadAdvisorNotifications();
         hasSubscribed=true;
       }
