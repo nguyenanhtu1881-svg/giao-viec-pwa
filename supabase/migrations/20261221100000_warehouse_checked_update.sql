@@ -32,4 +32,6 @@ end;
 $$;
 revoke all on function public.set_vehicle_intake_warehouse_status_checked(uuid,text,text,text,text,text,text) from public,anon;
 grant execute on function public.set_vehicle_intake_warehouse_status_checked(uuid,text,text,text,text,text,text) to authenticated;
+-- Only the checked wrapper may be called by clients; its owner can still call the internal function.
+revoke execute on function public.set_vehicle_intake_warehouse_status(uuid,text,text,text) from authenticated,anon,public;
 commit;
