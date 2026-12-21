@@ -1342,11 +1342,11 @@ function toLocalDateTimeInput(value){
   return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
 
-async function loadIntakes(savedAdvisorId=null){
+async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   const loadSequence=++intakeLoadSequence,userId=currentUser?.id;
   const host=$("intakeHistory");if(!host)return;
   // Keep the existing form visible during refresh so edits are not lost.
-  if(!host.querySelector("[data-save-advisor-details]"))host.innerHTML='<div class="empty">Đang tải lịch sử...</div>';
+  if(!host.querySelector("[data-save-advisor-details], [data-save-warehouse-status]"))host.innerHTML='<div class="empty">Đang tải lịch sử...</div>';
   try{
   let q=supabaseClient.from("vehicle_intakes")
     .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by,closed_at,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,external_parts,external_parts_purchased,updated_at")
@@ -1589,6 +1589,19 @@ async function loadIntakes(savedAdvisorId=null){
       advisorDrafts.set(id,{urgent:urgent.checked,delivery:delivery.value,parts:parts.value,original:button._advisorDraftOriginal||{urgent:urgent.defaultChecked,delivery:delivery.defaultValue,parts:parts.defaultValue,updatedAt:button.dataset.advisorUpdatedAt||""}});
     }
   });
+  // Preserve unsaved warehouse edits across realtime refreshes.
+  const warehouseDrafts=new Map();
+  host.querySelectorAll("[data-save-warehouse-status]").forEach(button=>{
+    const id=button.dataset.saveWarehouseStatus;
+    if(id===savedWarehouseId)return;
+    const stock=host.querySelector('[data-warehouse-stock="'+id+'"]');
+    const note=host.querySelector('[data-warehouse-note="'+id+'"]');
+    const quote=host.querySelector('[data-warehouse-quote="'+id+'"]');
+    if(!stock||!note||!quote)return;
+    const original=button._warehouseDraftOriginal||{stock:stock.dataset.originalStock,note:note.dataset.originalNote||"",quote:quote.dataset.originalQuote};
+    if(stock.value!==original.stock||note.value!==original.note||quote.value!==original.quote)
+      warehouseDrafts.set(id,{stock:stock.value,note:note.value,quote:quote.value,original});
+  });
   const visibleData=isWarehouse
     ? data.filter(r=>{
         const status=warehouseStatusByIntake[r.id]||{stock_status:"pending",quotation_status:"unknown"};
@@ -1745,6 +1758,25 @@ async function loadIntakes(savedAdvisorId=null){
           button.parentElement.appendChild(warning);
         }
       }
+    }
+  });
+
+  warehouseDrafts.forEach((draft,id)=>{
+    const button=host.querySelector('[data-save-warehouse-status="'+id+'"]');
+    const stock=host.querySelector('[data-warehouse-stock="'+id+'"]');
+    const note=host.querySelector('[data-warehouse-note="'+id+'"]');
+    const quote=host.querySelector('[data-warehouse-quote="'+id+'"]');
+    if(!button||!stock||!note||!quote)return;
+    const changed=stock.dataset.originalStock!==draft.original.stock||
+      (note.dataset.originalNote||"")!==draft.original.note||quote.dataset.originalQuote!==draft.original.quote;
+    stock.value=draft.stock;note.value=draft.note;quote.value=draft.quote;
+    if(changed){
+      button.disabled=true;
+      button._warehouseDraftOriginal=draft.original;
+      const warning=document.createElement("p");
+      warning.className="task-notes";
+      warning.textContent="Trạng thái kho đã thay đổi ở nơi khác. Nội dung đang nhập được giữ; hãy đối chiếu và tải lại trước khi lưu.";
+      button.parentElement.appendChild(warning);
     }
   });
 
@@ -1919,7 +1951,7 @@ async function loadIntakes(savedAdvisorId=null){
     const quoteChanged=quote.value!==quote.dataset.originalQuote;
     const nextStock=stockChanged?stock.value:(stock.value==="partial"&&noteChanged?"partial":null);
     const nextQuote=quoteChanged?quote.value:null;
-    if(nextStock==="partial"&&!noteValue){toast("Xuất một phần phải ghi rõ phụ tùng còn thiếu.");note.focus();return}
+    if(nextStock==="partial"&&!noteValue){toast("Chưa xuất kho xong: bắt buộc ghi rõ các mục chưa xuất.");note.focus();return}
     if(!nextStock&&!nextQuote){toast("Chưa có thay đổi để lưu.");return}
     [stock,note,quote,btn].forEach(el=>el.disabled=true);
     btn.textContent="Đang lưu...";
@@ -1932,7 +1964,7 @@ async function loadIntakes(savedAdvisorId=null){
       });
       if(error)throw error;
       toast("Đã lưu trạng thái kho và lịch sử cập nhật.");
-      await loadIntakes();
+      await loadIntakes(null,id);
     }catch(error){
       console.error("Warehouse status update failed",error);
       toast(error?.message||"Không lưu được trạng thái kho. Vui lòng tải lại và kiểm tra.");
