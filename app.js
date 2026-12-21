@@ -1427,7 +1427,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   // Never render an empty technician picker when its source query failed:
   // saving that empty picker could unintentionally remove every assignment.
   if(assignments.error || (isManager && (techRes.error || nicknameRes.error))){
-    if(host.querySelector("[data-save-advisor-details]")){
+    if(host.querySelector("[data-save-advisor-details], [data-save-warehouse-status]")){
       toast("Không tải được dữ liệu phân công. Nội dung đang nhập được giữ; vui lòng tải lại trước khi phân công.");
       host.querySelectorAll("[data-assign-intake]").forEach(button=>button.disabled=true);
     }else{
