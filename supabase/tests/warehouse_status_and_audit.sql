@@ -18,8 +18,8 @@ values('94000000-0000-0000-0000-000000000010','50H-94010','94000000-0000-0000-00
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','94000000-0000-0000-0000-000000000001',true);
-select public.set_vehicle_intake_warehouse_status(
- '94000000-0000-0000-0000-000000000010','partial','Thiếu lọc dầu và dây curoa','missing'
+select public.set_vehicle_intake_warehouse_status_checked(
+ '94000000-0000-0000-0000-000000000010','partial','Thiếu lọc dầu và dây curoa','missing','pending',null,'unknown'
 );
 
 do $warehouse$
@@ -43,8 +43,8 @@ begin
   end;
   if v_updated<>0 then raise exception 'Warehouse status was directly updated outside the audited RPC.'; end if;
   begin
-    perform public.set_vehicle_intake_warehouse_status(
-      '94000000-0000-0000-0000-000000000010','partial',null,null
+    perform public.set_vehicle_intake_warehouse_status_checked(
+      '94000000-0000-0000-0000-000000000010','partial',null,null,'partial','Thiếu lọc dầu và dây curoa','missing'
     );
   exception when others then
     v_denied := true;
@@ -61,8 +61,8 @@ begin
   where vehicle_intake_id='94000000-0000-0000-0000-000000000010';
   if v_visible<>1 then raise exception 'Owning advisor must be able to read warehouse status.'; end if;
   begin
-    perform public.set_vehicle_intake_warehouse_status(
-      '94000000-0000-0000-0000-000000000010',null,null,'available'
+    perform public.set_vehicle_intake_warehouse_status_checked(
+      '94000000-0000-0000-0000-000000000010',null,null,'available','partial','Thiếu lọc dầu và dây curoa','missing'
     );
   exception when others then
     v_denied := true;
