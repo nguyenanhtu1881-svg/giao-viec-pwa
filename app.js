@@ -565,15 +565,21 @@ document.addEventListener("visibilitychange",()=>{
 });
 window.addEventListener("online",refreshCurrentWorkspace);
 
+let advisorNotificationLoadVersion=0;
 async function loadAdvisorNotifications(){
   const host=$("advisorNotifications");
   if(!host||profile?.work_role!=="intake"||!currentUser)return;
+  const userId=currentUser.id;
+  const version=++advisorNotificationLoadVersion;
+  const isCurrent=()=>version===advisorNotificationLoadVersion&&currentUser?.id===userId&&profile?.work_role==="intake";
   try{
     const {data,error}=await supabaseClient.from("profile_notifications")
       .select("id,vehicle_plate,title,body,created_at,read_at")
+      .eq("recipient_id",userId)
       .order("created_at",{ascending:false})
       .limit(50);
     if(error)throw error;
+    if(!isCurrent())return;
     const rows=data||[];
     const unread=rows.filter(row=>!row.read_at).length;
     host.innerHTML='<div class="task-top"><strong>Thông báo báo giá</strong><span class="pill '+(unread?"doing":"done")+'">'+unread+' chưa xem</span></div>'+
@@ -586,7 +592,7 @@ async function loadAdvisorNotifications(){
       try{
         const {error:updateError}=await supabaseClient.from("profile_notifications")
           .update({read_at:new Date().toISOString()})
-          .eq("id",id).is("read_at",null);
+          .eq("id",id).eq("recipient_id",userId).is("read_at",null);
         if(updateError)throw updateError;
         await loadAdvisorNotifications();
       }catch(updateError){
@@ -596,6 +602,7 @@ async function loadAdvisorNotifications(){
       }
     }));
   }catch(error){
+    if(!isCurrent())return;
     console.error("Advisor notification load failed",error);
     host.innerHTML='<div class="empty">Không tải được thông báo. Vui lòng thử làm mới.</div>';
   }
