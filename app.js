@@ -1272,11 +1272,16 @@ async function loadPartsRequests(){
     if(!data?.length){host.innerHTML='<div class="empty">Hiện không có xe cần mua phụ tùng ngoài.</div>';return}
     const visibleRequests=data.map(row=>{
       const purchased=row.external_parts_purchased||[];
+      const ordered=(row.order_records||[]).filter(item=>item.is_ordered).map(item=>item.part_name);
       const parts=(row.external_parts||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-      return {...row,visibleParts:parts.filter(part=>activePartsTab==="purchased"?purchased.includes(part):!purchased.includes(part))};
+      return {...row,visibleParts:parts.filter(part=>{
+        if(activePartsTab==="purchased")return purchased.includes(part);
+        if(activePartsTab==="ordered")return !purchased.includes(part)&&ordered.includes(part);
+        return !purchased.includes(part)&&!ordered.includes(part);
+      })};
     }).filter(row=>row.visibleParts.length);
     if(!visibleRequests.length){
-      host.innerHTML='<div class="empty">'+(activePartsTab==="purchased"?"Chưa có phụ tùng đã mua.":"Không còn phụ tùng chờ mua.")+'</div>';
+      host.innerHTML='<div class="empty">'+(activePartsTab==="purchased"?"Chưa có phụ tùng đã mua.":activePartsTab==="ordered"?"Chưa có phụ tùng đã đặt hàng.":"Không còn phụ tùng chờ mua.")+'</div>';
       return;
     }
     host.innerHTML=visibleRequests.map(row=>{
@@ -1285,14 +1290,20 @@ async function loadPartsRequests(){
       const partList=partRows.map(part=>{
         const done=purchased.includes(part);
         const latestEvent=(row.purchase_events||[]).find(event=>event.part_name===part);
+        const order=(row.order_records||[]).find(item=>item.part_name===part&&item.is_ordered);
         const eventLabel=latestEvent
           ? (latestEvent.action==="purchased"?"Đã mua lúc: ":"Hoàn tác lúc: ")+fmtDate(latestEvent.created_at)+" · "+(latestEvent.actor_name||"Không rõ người cập nhật")
           : "Chưa có lịch sử mua hàng";
+        const orderLabel=order
+          ? "Đã đặt: "+fmtDate(order.ordered_at)+" · "+Number(order.order_price).toLocaleString("vi-VN")+" đ · "+(order.ordered_by_name||"Không rõ người đặt")
+          : "Chưa đặt hàng";
         return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+
           (done
-            ? '<span class="pill done">Đã mua hàng</span><button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-purchased="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="false">Hoàn tác</button>'
-            : '<button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-purchased="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="true">Đã mua hàng</button>')+
-          '<div class="task-meta"><span>'+esc(eventLabel)+'</span></div></div>';
+            ? '<span class="pill done">Đã mua hàng</span><button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="false">Hoàn tác</button>'
+            : order
+              ? '<span class="pill doing">Đã đặt hàng</span><button class="btn btn-light" type="button" data-part-order-undo="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'">Hủy đặt hàng</button><button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="true">Đã mua hàng</button>'
+              : '<button class="btn btn-light" type="button" data-part-order="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'">Đặt hàng</button><button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="true">Đã mua hàng</button>')+
+          '<div class="task-meta"><span>'+esc(orderLabel)+'</span></div><div class="task-meta"><span>'+esc(eventLabel)+'</span></div></div>';
       }).join("");
       return '<article class="task-card parts-request-card">'+
         '<div class="task-top"><div class="task-title">'+esc(row.plate_number||"Chưa có biển số")+'</div><span class="pill priority">Mua ngoài</span></div>'+
@@ -1301,6 +1312,35 @@ async function loadPartsRequests(){
         '<div class="task-meta"><span>CVDV phụ trách: <strong>'+esc(row.advisor_name||"Chưa rõ")+'</strong></span></div>'+
       '</article>';
     }).join("");
+    host.querySelectorAll("[data-part-order],[data-part-order-undo]").forEach(button=>button.addEventListener("click",async()=>{
+      const vehicleId=button.dataset.partOrder||button.dataset.partOrderUndo,partName=button.dataset.partName;
+      const ordering=!!button.dataset.partOrder;
+      let price=null;
+      if(ordering){
+        const raw=window.prompt("Nhập giá đặt hàng (chỉ nhập số VNĐ):");
+        if(raw===null)return;
+        price=Number(raw.replace(/[^0-9]/g,""));
+        if(!Number.isSafeInteger(price)||price<=0){toast("Giá đặt hàng phải là số VNĐ lớn hơn 0.");return;}
+      }
+      if(loadPartsRequests.mutating||!sameSession())return;
+      loadPartsRequests.mutating=true;
+      ++loadPartsRequests.sequence;
+      host.querySelectorAll("button").forEach(b=>b.disabled=true);
+      try{
+        const {error}=await supabaseClient.rpc("set_external_part_ordered",{
+          p_vehicle_intake_id:vehicleId,p_part_name:partName,p_ordered:ordering,p_order_price:price
+        });
+        if(error)throw error;
+        loadPartsRequests.mutating=false;
+        if(sameSession()){await loadPartsRequests();toast(ordering?"Đã lưu thông tin đặt hàng.":"Đã hủy trạng thái đặt hàng.");}
+      }catch(error){
+        loadPartsRequests.mutating=false;
+        if(!sameSession())return;
+        console.error("External part order update failed",error);
+        toast(error?.message||"Không cập nhật được trạng thái đặt hàng.");
+        host.querySelectorAll("button").forEach(b=>b.disabled=false);
+      }
+    }));
     host.querySelectorAll("[data-part-purchase-toggle]").forEach(button=>button.addEventListener("click",async()=>{
       const vehicleId=button.dataset.partPurchaseToggle,partName=button.dataset.partName;
       const purchased=button.dataset.purchased==="true";
