@@ -1385,7 +1385,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   }
   if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
   if(error){
-    if(host.querySelector("[data-save-advisor-details]"))toast("Không làm mới được dữ liệu. Nội dung đang nhập vẫn được giữ; vui lòng thử lại.");
+    if(host.querySelector("[data-save-advisor-details], [data-save-warehouse-status]"))toast("Không làm mới được dữ liệu. Nội dung đang nhập vẫn được giữ; vui lòng thử lại.");
     else host.innerHTML='<div class="empty">Không tải được lịch sử tiếp nhận.</div>';
     console.error(error);return
   }
@@ -1963,7 +1963,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     const nextStock=stockChanged?stock.value:(stock.value==="partial"&&noteChanged?"partial":null);
     const nextQuote=quoteChanged?quote.value:null;
     if(nextStock==="partial"&&!noteValue){toast("Chưa xuất kho xong: bắt buộc ghi rõ các mục chưa xuất.");note.focus();return}
-    if(!nextStock&&!nextQuote){toast("Chưa có thay đổi để lưu.");return}
+    if(!nextStock&&!nextQuote){toast(noteChanged?"Ghi chú chỉ được lưu khi trạng thái là Chưa xuất kho xong.":"Chưa có thay đổi để lưu.");return}
     [stock,note,quote,btn].forEach(el=>el.disabled=true);
     btn.textContent="Đang lưu...";
     try{
