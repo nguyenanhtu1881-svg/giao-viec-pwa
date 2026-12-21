@@ -121,6 +121,18 @@ async function init(){
     }
   });
 }
+let signupUsernameManuallyEdited=false;
+$("signupUsername").addEventListener("input",()=>{signupUsernameManuallyEdited=true;});
+$("signupName").addEventListener("input",()=>{
+  if(signupUsernameManuallyEdited)return;
+  const generated=$("signupName").value.normalize("NFD")
+    .replace(/[\\u0300-\\u036f]/g,"")
+    .replace(/[đĐ]/g,"d")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g,"")
+    .slice(0,32);
+  $("signupUsername").value=generated;
+});
 $("signupForm").addEventListener("submit", async e => {
   e.preventDefault();
   if (!supabaseClient) return;
