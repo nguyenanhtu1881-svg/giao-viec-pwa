@@ -1252,17 +1252,18 @@ $("technicianForm").addEventListener("submit",async e=>{
 
 async function loadPartsRequests(){
   if(loadPartsRequests.mutating)return;
-  const host=$("partsRequestsList");if(!host||profile?.work_role!=="parts_clerk")return;
+  const host=$("partsRequestsList");if(!host||!currentUser||profile?.work_role!=="parts_clerk")return;
   document.querySelectorAll("[data-parts-tab]").forEach(button=>button.onclick=()=>{activePartsTab=button.dataset.partsTab;document.querySelectorAll("[data-parts-tab]").forEach(item=>item.classList.toggle("active",item===button));loadPartsRequests();});
   const sequence=(loadPartsRequests.sequence||0)+1;loadPartsRequests.sequence=sequence;
-  const userId=currentUser?.id;
+  const userId=currentUser.id;
+  const sameSession=()=>currentUser?.id===userId&&profile?.work_role==="parts_clerk";
   // Keep the current list visible while refreshing; a failed refresh must not
   // erase the last known purchase status or interrupt a pending interaction.
   const hasPreviousList=!!host.querySelector(".parts-request-card");
   if(!hasPreviousList)host.innerHTML='<div class="empty">Đang tải yêu cầu mua phụ tùng...</div>';
   try{
     const {data,error}=await supabaseClient.rpc("get_parts_clerk_external_parts_requests");
-    if(sequence!==loadPartsRequests.sequence||currentUser?.id!==userId)return;
+    if(sequence!==loadPartsRequests.sequence||!sameSession())return;
     if(error)throw error;
     if(!data?.length){host.innerHTML='<div class="empty">Hiện không có xe cần mua phụ tùng ngoài.</div>';return}
     const visibleRequests=data.map(row=>{
@@ -1299,7 +1300,7 @@ async function loadPartsRequests(){
     host.querySelectorAll("[data-part-purchase-toggle]").forEach(button=>button.addEventListener("click",async()=>{
       const vehicleId=button.dataset.partPurchaseToggle,partName=button.dataset.partName;
       const purchased=button.dataset.purchased==="true";
-      if(loadPartsRequests.mutating)return;
+      if(loadPartsRequests.mutating||!sameSession())return;
       loadPartsRequests.mutating=true;
       ++loadPartsRequests.sequence;
       host.querySelectorAll("[data-part-purchase-toggle]").forEach(b=>b.disabled=true);
@@ -1308,11 +1309,12 @@ async function loadPartsRequests(){
           p_vehicle_intake_id:vehicleId,p_part_name:partName,p_purchased:purchased
         });
         if(error)throw error;
+        if(!sameSession()){loadPartsRequests.mutating=false;return;}
         loadPartsRequests.mutating=false;
         await loadPartsRequests();
         if(purchased){
           toastWithAction("Đã xác nhận mua phụ tùng: "+partName,"Hoàn tác",async()=>{
-            if(loadPartsRequests.mutating)return;
+            if(loadPartsRequests.mutating||!sameSession())return;
             loadPartsRequests.mutating=true;
             ++loadPartsRequests.sequence;
             try{
@@ -1320,11 +1322,13 @@ async function loadPartsRequests(){
                 p_vehicle_intake_id:vehicleId,p_part_name:partName,p_purchased:false
               });
               if(undoError)throw undoError;
+              if(!sameSession()){loadPartsRequests.mutating=false;return;}
               loadPartsRequests.mutating=false;
               await loadPartsRequests();
               toast("Đã hoàn tác trạng thái mua: "+partName);
             }catch(undoError){
               loadPartsRequests.mutating=false;
+              if(!sameSession())return;
               await loadPartsRequests();
               toast(undoError?.message||"Không hoàn tác được trạng thái mua. Vui lòng thử lại.");
             }
@@ -1333,6 +1337,8 @@ async function loadPartsRequests(){
           toast("Đã hoàn tác trạng thái mua: "+partName);
         }
       }catch(error){
+        loadPartsRequests.mutating=false;
+        if(!sameSession())return;
         console.error("External part purchase status update failed",error);
         toast(error?.message||"Không cập nhật được trạng thái mua hàng. Vui lòng thử lại.");
         loadPartsRequests.mutating=false;
@@ -1340,7 +1346,7 @@ async function loadPartsRequests(){
       }
     }));
   }catch(error){
-    if(sequence!==loadPartsRequests.sequence||currentUser?.id!==userId)return;
+    if(sequence!==loadPartsRequests.sequence||!sameSession())return;
     console.error("Parts request load failed",error);
     if(hasPreviousList&&host.querySelector(".parts-request-card")){
       toast("Không làm mới được danh sách. Đang hiển thị dữ liệu lần tải trước; vui lòng thử lại.");
