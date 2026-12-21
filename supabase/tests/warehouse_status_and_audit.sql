@@ -120,6 +120,22 @@ begin
 end
 $independent_fields$;
 
+-- A quotation-only update must preserve the latest stock status and note.
+do $quote_only$
+declare v_stock text; v_note text; v_quote text;
+begin
+  perform public.set_vehicle_intake_warehouse_status_checked(
+    '94000000-0000-0000-0000-000000000010',null,null,'missing','partial','Thiếu lọc dầu và dây curoa','available'
+  );
+  select stock_status,missing_parts_note,quotation_status into v_stock,v_note,v_quote
+    from public.vehicle_intake_warehouse_status
+    where vehicle_intake_id='94000000-0000-0000-0000-000000000010';
+  if v_stock is distinct from 'partial' or v_note is distinct from 'Thiếu lọc dầu và dây curoa' or v_quote is distinct from 'missing' then
+    raise exception 'Quotation-only update did not preserve stock: %, %, %.',v_stock,v_note,v_quote;
+  end if;
+end
+$quote_only$;
+
 select set_config('request.jwt.claim.sub','94000000-0000-0000-0000-000000000002',true);
 do $advisor$
 declare v_visible integer; v_denied boolean := false;
