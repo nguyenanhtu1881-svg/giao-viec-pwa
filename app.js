@@ -1,3 +1,10 @@
+// Accept common Vietnamese plate formatting, including the dot in 123.45.
+function extractOcrPlate(value){
+  const match=String(value||"").toUpperCase().match(/\b(\d{2})\s*([A-Z]{1,2})\s*[-.]?\s*(\d{3})\s*[.]?\s*(\d{2})\b|\b(\d{2})\s*([A-Z]{1,2})\s*[-.]?\s*(\d{4})\b/);
+  if(!match)return "";
+  return match[1]?match[1]+match[2]+"-"+match[3]+match[4]:match[5]+match[6]+"-"+match[7];
+}
+
 // 1) Dán Project URL và anon/public key của Supabase vào đây.
 // Không bao giờ đưa service_role key vào mã chạy trên trình duyệt.
 const SUPABASE_URL = "https://xpxmxszuoiagvbmpuboc.supabase.co";
@@ -1146,11 +1153,11 @@ $("ocrButton").addEventListener("click",async()=>{
     // Keep raw OCR output separate from the plate the advisor may edit.
     lastOcrText=data.text||"";
     const text=lastOcrText.toUpperCase().replace(/\s+/g," ");
-    const match=text.match(/\b\d{2}\s*[A-Z]{1,2}\s*[-.]?\s*\d{4,5}\b/);
+    const match=extractOcrPlate(text);
     const modelMatch=lastOcrText.toUpperCase().match(/(?:MODEL|DONG XE|DÒNG XE|LOAI XE|LOẠI XE)\s*[:\-]\s*([^\n\r]{2,80})/);
     if(modelMatch&&$("intakeModel").value===originalModel&&!originalModel.trim())$("intakeModel").value=modelMatch[1].trim().slice(0,120);
     if(match){
-      lastOcrPlate=match[0].replace(/\s+/g,"").replace(/(\d{2}[A-Z]{1,2})(\d{4,5})/,"$1-$2");
+      lastOcrPlate=match;
       $("intakePlate").value===originalPlate&&($("intakePlate").value=lastOcrPlate);
       msg("intakeMessage","OCR đã đọc biển số. Vui lòng đối chiếu biển số và dòng xe trước khi lưu.",false);
     }else{lastOcrPlate="";msg("intakeMessage","Chưa đọc được biển số rõ ràng. Vui lòng nhập thủ công.");}
@@ -2011,10 +2018,10 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
         try{
           const {data:ocr}=await window.Tesseract.recognize(files[files.length-1],"eng");
           const raw=(ocr.text||"").toUpperCase();
-          const plateMatch=raw.match(/\b\d{2}\s*[A-Z]{1,2}\s*[-.]?\s*\d{4,5}\b/);
+          const plateMatch=extractOcrPlate(raw);
           const modelMatch=raw.match(/(?:MODEL|DONG XE|DÒNG XE|LOAI XE|LOẠI XE)\s*[:\-]\s*([^\n\r]{2,80})/);
           if(plateMatch||modelMatch){
-            const suggestedPlate=plateMatch?plateMatch[0].replace(/\s/g,"").replace(/(\d{2}[A-Z]{1,2})[-.]?(\d{4,5})/,"$1-$2"):"";
+            const suggestedPlate=plateMatch;
             const suggestedModel=modelMatch?modelMatch[1].trim():"";
             toast("Đã đọc báo giá. Gợi ý: "+[suggestedPlate,suggestedModel].filter(Boolean).join(" · ")+"; vui lòng đối chiếu hồ sơ.");
             const normalizePlate=value=>String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
