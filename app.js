@@ -1853,12 +1853,14 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     if(!select||!button)return;
     const current=[...select.options].filter(o=>o.defaultSelected).map(o=>o.value).sort();
     const available=new Set([...select.options].map(o=>o.value));
+    // Restore available choices even when a concurrent update blocks saving.
+    [...select.options].forEach(o=>o.selected=draft.selected.includes(o.value));
     if(JSON.stringify(current)!==JSON.stringify(draft.original)||draft.selected.some(v=>!available.has(v))){
       button.disabled=true;
       select._assignmentDraftOriginal=draft.original;
       const warning=document.createElement("p");
       warning.className="task-notes";
-      warning.textContent="Phân công đã thay đổi trên hệ thống. Bản nháp được giữ; hãy đối chiếu trước khi tải dữ liệu mới.";
+      warning.textContent=draft.selected.some(v=>!available.has(v))?"Một số kỹ thuật viên trong bản nháp không còn khả dụng. Không thể lưu; hãy bỏ bản nháp và tải lại.":"Phân công đã thay đổi trên hệ thống. Lựa chọn bản nháp được giữ để đối chiếu; không thể lưu cho đến khi bỏ bản nháp và tải lại.";
       button.parentElement.appendChild(warning);
       const discard=document.createElement("button");
       discard.type="button";
