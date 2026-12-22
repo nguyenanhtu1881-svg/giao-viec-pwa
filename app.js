@@ -152,6 +152,7 @@ $("signupForm").addEventListener("submit", async e => {
       if(signOutError)console.warn("Could not end the temporary signup session",signOutError);
     }
     form.reset();
+    signupUsernameManuallyEdited=false;
     msg("signupMessage","Đăng ký thành công. Vị trí đã chọn sẽ được gửi quản lý duyệt. Bạn có thể đăng nhập sau khi tài khoản và vị trí được kích hoạt.",false);
   }catch(error){
     console.error("Signup failed",error);
