@@ -289,7 +289,7 @@ async function enterApp(user){
   if(profile.work_role==="parts_clerk"){
     await loadPartsRequests();
     if(partsRequestRefreshInterval)clearInterval(partsRequestRefreshInterval);
-    partsRequestRefreshInterval=setInterval(loadPartsRequests,30000);
+    partsRequestRefreshInterval=setInterval(loadPartsRequests,12000);
   }
   if(profile.work_role==="intake"){activeIntakeScreen="queue";await loadAdvisorTechnicians();await loadAdvisorNotifications();const {data:station}=await supabaseClient.from("intake_station_users").select("station_no").eq("profile_id",user.id).maybeSingle();stationNo=station?.station_no||null; $("stationBadge").textContent=stationNo?`VỊ TRÍ ${stationNo}`:"Chưa được gán vị trí"; $("intakeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);}
   if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager"||profile.work_role==="warehouse"){
@@ -1330,12 +1330,12 @@ async function loadPartsRequests(){
       const parts=(row.external_parts||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
       return {...row,visibleParts:parts.filter(part=>{
         if(activePartsTab==="purchased")return purchased.includes(part);
-        if(activePartsTab==="ordered")return !purchased.includes(part)&&ordered.includes(part);
+        if(activePartsTab==="awaiting")return !purchased.includes(part)&&ordered.includes(part);
         return !purchased.includes(part)&&!ordered.includes(part);
       })};
     }).filter(row=>row.visibleParts.length);
     if(!visibleRequests.length){
-      host.innerHTML='<div class="empty">'+(activePartsTab==="purchased"?"Chưa có phụ tùng đã mua.":activePartsTab==="ordered"?"Chưa có phụ tùng đã đặt hàng.":"Không còn phụ tùng chờ mua.")+'</div>';
+      host.innerHTML='<div class="empty">'+(activePartsTab==="purchased"?"Chưa có phụ tùng đã mua.":activePartsTab==="awaiting"?"Chưa có phụ tùng chờ khách duyệt.":"Không còn phụ tùng cần mua.")+'</div>';
       return;
     }
     host.innerHTML=visibleRequests.map(row=>{
@@ -1348,15 +1348,22 @@ async function loadPartsRequests(){
         const eventLabel=latestEvent
           ? (latestEvent.action==="purchased"?"Đã mua lúc: ":"Hoàn tác lúc: ")+fmtDate(latestEvent.created_at)+" · "+(latestEvent.actor_name||"Không rõ người cập nhật")
           : "Chưa có lịch sử mua hàng";
+        const advisorConfirmed=Boolean(order?.advisor_ordered_at);
         const orderLabel=order
-          ? "Đã đặt: "+fmtDate(order.ordered_at)+" · "+Number(order.order_price).toLocaleString("vi-VN")+" đ · "+(order.ordered_by_name||"Không rõ người đặt")
-          : "Chưa đặt hàng";
-        return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+
-          (done
-            ? '<span class="pill done">Đã mua hàng</span><button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="false">Hoàn tác</button>'
-            : order
-              ? '<span class="pill doing">Đã đặt hàng</span><button class="btn btn-light" type="button" data-part-order-undo="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'">Hủy đặt hàng</button><button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="true">Đã mua hàng</button>'
-              : '<button class="btn btn-light" type="button" data-part-order="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'">Đặt hàng</button><button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="true">Đã mua hàng</button>')+
+          ? "Đã gửi: "+fmtDate(order.ordered_at)+" · "+Number(order.order_price).toLocaleString("vi-VN")+" đ · "+(order.ordered_by_name||"Không rõ người gửi")
+          : "Chưa gửi yêu cầu đặt hàng";
+        const partControls=done
+          ? '<span class="pill done">Đã mua hàng</span>'
+          : order
+            ? advisorConfirmed
+              ? '<span class="pill done">CVDV đã xác nhận đặt hàng</span><button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="true">Đã mua hàng</button>'
+              : '<span class="pill paused">Chờ CVDV xác nhận</span>'
+            : '<button class="btn btn-light" type="button" data-part-order-open="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'">Đặt hàng</button><button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="true">Đã mua hàng</button>'+
+              '<form class="part-order-form hidden" data-part-order-form="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'">'+
+              '<label>Giá đặt hàng (VNĐ)<input type="text" inputmode="numeric" name="price" placeholder="Ví dụ: 150.000" required></label>'+
+              '<label>Thời gian đặt hàng<input type="datetime-local" name="ordered_at" required></label>'+
+              '<button class="btn btn-primary" type="submit">Gửi thông tin</button></form>';
+        return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+partControls+
           '<div class="task-meta"><span>'+esc(orderLabel)+'</span></div><div class="task-meta"><span>'+esc(eventLabel)+'</span></div></div>';
       }).join("");
       return '<article class="task-card parts-request-card">'+
@@ -1366,34 +1373,41 @@ async function loadPartsRequests(){
         '<div class="task-meta"><span>CVDV phụ trách: <strong>'+esc(row.advisor_name||"Chưa rõ")+'</strong></span></div>'+
       '</article>';
     }).join("");
-    host.querySelectorAll("[data-part-order],[data-part-order-undo]").forEach(button=>button.addEventListener("click",async()=>{
-      const vehicleId=button.dataset.partOrder||button.dataset.partOrderUndo,partName=button.dataset.partName;
-      const ordering=!!button.dataset.partOrder;
-      let price=null;
-      if(ordering){
-        const raw=window.prompt("Nhập giá đặt hàng (chỉ nhập số VNĐ):");
-        if(raw===null)return;
-        price=parsePartsOrderPrice(raw);
-        if(price===null){toast("Giá không hợp lệ. Nhập số nguyên VNĐ, ví dụ 150000 hoặc 150.000.");return;}
-        if(!confirm("Xác nhận đặt hàng phụ tùng: "+partName+"\nGiá đặt hàng: "+price.toLocaleString("vi-VN")+" đ?"))return;
+    host.querySelectorAll("[data-part-order-open]").forEach(button=>button.addEventListener("click",()=>{
+      const form=button.parentElement.querySelector("[data-part-order-form]");
+      if(!form)return;
+      form.classList.toggle("hidden");
+      if(!form.classList.contains("hidden")){
+        const dateField=form.querySelector('[name="ordered_at"]');
+        if(dateField&&!dateField.value)dateField.value=toLocalDateTimeInput(new Date().toISOString());
+        form.querySelector('[name="price"]')?.focus();
       }
+    }));
+    host.querySelectorAll("[data-part-order-form]").forEach(form=>form.addEventListener("submit",async event=>{
+      event.preventDefault();
+      const vehicleId=form.dataset.partOrderForm,partName=form.dataset.partName;
+      const price=parsePartsOrderPrice(form.querySelector('[name="price"]')?.value);
+      const orderedAt=form.querySelector('[name="ordered_at"]')?.value;
+      if(price===null){toast("Giá không hợp lệ. Nhập số VNĐ lớn hơn 0, ví dụ 150.000.");return;}
+      if(!orderedAt){toast("Vui lòng chọn thời gian đặt hàng.");return;}
       if(loadPartsRequests.mutating||!sameSession())return;
       loadPartsRequests.mutating=true;
       ++loadPartsRequests.sequence;
-      host.querySelectorAll("button").forEach(b=>b.disabled=true);
+      host.querySelectorAll("button,input").forEach(control=>control.disabled=true);
       try{
         const {error}=await supabaseClient.rpc("set_external_part_ordered",{
-          p_vehicle_intake_id:vehicleId,p_part_name:partName,p_ordered:ordering,p_order_price:price
+          p_vehicle_intake_id:vehicleId,p_part_name:partName,p_ordered:true,
+          p_order_price:price,p_ordered_at:new Date(orderedAt).toISOString()
         });
         if(error)throw error;
         loadPartsRequests.mutating=false;
-        if(sameSession()){await loadPartsRequests();toast(ordering?"Đã lưu thông tin đặt hàng.":"Đã hủy trạng thái đặt hàng.");}
+        if(sameSession()){activePartsTab="awaiting";await loadPartsRequests();toast("Đã gửi thông tin đặt hàng đến CVDV.");}
       }catch(error){
         loadPartsRequests.mutating=false;
         if(!sameSession())return;
-        console.error("External part order update failed",error);
-        toast(error?.message||"Không cập nhật được trạng thái đặt hàng.");
-        host.querySelectorAll("button").forEach(b=>b.disabled=false);
+        console.error("External part order submission failed",error);
+        toast(error?.message||"Không gửi được thông tin đặt hàng.");
+        host.querySelectorAll("button,input").forEach(control=>control.disabled=false);
       }
     }));
     host.querySelectorAll("[data-part-purchase-toggle]").forEach(button=>button.addEventListener("click",async()=>{
@@ -1863,9 +1877,10 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
           part=part.trim();if(!part)return "";
           const purchased=(r.external_parts_purchased||[]).includes(part);
           const order=(r.external_part_order_records||[]).find(item=>item.part_name===part);
-          const status=purchased?'<span class="pill done">Đã mua hàng</span>':r.external_part_order_status_unavailable?'<span class="pill paused">Chưa tải được trạng thái đặt hàng</span>':order?'<span class="pill doing">Đã đặt hàng</span>':'<span class="pill paused">Chờ mua</span>';
+          const advisorConfirmed=Boolean(order?.advisor_ordered_at);
+          const status=purchased?'<span class="pill done">Đã mua hàng</span>':r.external_part_order_status_unavailable?'<span class="pill paused">Chưa tải được trạng thái đặt hàng</span>':order?(advisorConfirmed?'<span class="pill done">CVDV đã đặt hàng</span>':'<span class="pill paused">Chờ CVDV đặt hàng</span>'):'<span class="pill paused">Chờ mua</span>';
           const orderInfo=order
-            ? '<div class="task-meta small">Đặt lúc: '+esc(fmtDate(order.ordered_at))+' · '+Number(order.order_price).toLocaleString("vi-VN")+' đ · '+esc(order.ordered_by_name||"Không rõ người đặt")+'</div>'
+            ? '<div class="task-meta small">Giá: '+Number(order.order_price).toLocaleString("vi-VN")+' đ · Thời gian: '+esc(fmtDate(order.ordered_at))+' · Người gửi: '+esc(order.ordered_by_name||"Không rõ")+'</div>'+(!purchased&&!advisorConfirmed?'<button class="btn btn-primary" type="button" data-advisor-confirm-part-order="'+esc(r.id)+'" data-part-name="'+esc(part)+'">Đặt hàng</button>':"")
             : "";
           return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+status+'</div>'+orderInfo;
         }).join("")
@@ -2173,6 +2188,24 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       toast(error?.message||"Không thể lưu phân công do lỗi kết nối. Vui lòng tải lại và kiểm tra trước khi thử lại.");
     }finally{
       picker.disabled=false;
+      btn.disabled=false;
+    }
+  }));
+
+  host.querySelectorAll("[data-advisor-confirm-part-order]").forEach(btn=>btn.addEventListener("click",async()=>{
+    if(btn.disabled)return;
+    btn.disabled=true;
+    try{
+      const {error}=await supabaseClient.rpc("confirm_external_part_order_by_advisor",{
+        p_vehicle_intake_id:btn.dataset.advisorConfirmPartOrder,
+        p_part_name:btn.dataset.partName
+      });
+      if(error)throw error;
+      toast("Đã xác nhận đặt hàng. Nhân viên phụ tùng sẽ nhận được cập nhật.");
+      await loadIntakes();
+    }catch(error){
+      console.error("Advisor external part order confirmation failed",error);
+      toast(error?.message||"Không xác nhận được yêu cầu đặt hàng.");
       btn.disabled=false;
     }
   }));
