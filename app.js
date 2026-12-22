@@ -1828,7 +1828,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
         '<label>Loại ảnh cần bổ sung<select data-attachment-type="'+r.id+'"><option value="plate">Ảnh biển số</option><option value="quotation">Báo giá</option><option value="repair_order">Phiếu sửa chữa</option><option value="inspection">Phiếu kiểm tra</option></select></label>'+
         '<label>Chụp ảnh trực tiếp<input type="file" accept="image/*" capture="environment" data-attachment-camera="'+r.id+'"><small class="muted">Trên điện thoại có thể mở camera; trên máy tính tùy trình duyệt.</small></label>'+
         '<label>Chèn ảnh từ thiết bị<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-attachment-files="'+r.id+'"><small class="muted">Mỗi ảnh tối đa 8 MB; JPG, PNG hoặc WebP.</small></label>'+
-        '<button class="btn btn-light" type="button" data-upload-attachments="'+r.id+'">Tải ảnh lên hồ sơ xe</button></div>'
+        '<button class="btn btn-light" type="button" data-upload-attachments="'+r.id+'" data-intake-version="'+esc(r.updated_at)+'">Tải ảnh lên hồ sơ xe</button></div>'
       :"";
 
     const deliveryInfo=r.expected_delivery_at
@@ -2017,6 +2017,19 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
             const suggestedPlate=plateMatch?plateMatch[0].replace(/\s/g,"").replace(/(\d{2}[A-Z]{1,2})[-.]?(\d{4,5})/,"$1-$2"):"";
             const suggestedModel=modelMatch?modelMatch[1].trim():"";
             toast("Đã đọc báo giá. Gợi ý: "+[suggestedPlate,suggestedModel].filter(Boolean).join(" · ")+"; vui lòng đối chiếu hồ sơ.");
+            if(suggestedModel){
+              const model=prompt("Đối chiếu dòng xe trên báo giá. Chỉ lưu khi đúng hồ sơ này (biển số không thay đổi):",suggestedModel);
+              if(model!==null&&model.trim()){
+                if(model.trim().length>120)toast("Dòng xe quá dài; chưa cập nhật.");
+                else {
+                  const {error:modelError}=await supabaseClient.rpc("confirm_vehicle_intake_model",{
+                    p_vehicle_intake_id:intakeId,p_expected_updated_at:btn.dataset.intakeVersion,p_model:model.trim()
+                  });
+                  if(modelError)toast("Chưa cập nhật dòng xe: "+modelError.message);
+                  else toast("Đã cập nhật dòng xe sau khi xác nhận.");
+                }
+              }
+            }
           }
         }catch(error){console.warn("Quotation OCR unavailable",error);toast("Đã lưu ảnh; không đọc được báo giá. Vui lòng kiểm tra thủ công.");}
       }
