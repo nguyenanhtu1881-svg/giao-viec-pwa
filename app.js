@@ -45,7 +45,11 @@ const taskProgressUpdates = new Set();
 const statusText = {todo:"Chưa làm", doing:"Đang làm", paused:"Tạm dừng", done:"Hoàn thành"};
 function currentTaskAssignment(task){return (task.assignments||[]).find(a=>a.employee_id===currentUser?.id)}
 function taskStatusForViewer(task){return profile?.role==="admin"?task.status:(currentTaskAssignment(task)?.status||task.status)}
-function isLate(t){return taskStatusForViewer(t)!=="done" && new Date(t.due_at).getTime()<Date.now()}
+function isLate(t){
+  if(taskStatusForViewer(t)==="done"||!t.due_at)return false;
+  const deadline=new Date(t.due_at).getTime();
+  return Number.isFinite(deadline)&&deadline<Date.now();
+}
 function fmtDate(v){if(!v)return "Chưa có thời gian";const date=new Date(v);if(!Number.isFinite(date.getTime()))return "Thời gian không hợp lệ";return new Intl.DateTimeFormat("vi-VN",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(date)}
 function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 let toastTimeout=null;
