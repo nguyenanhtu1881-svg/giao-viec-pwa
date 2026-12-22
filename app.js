@@ -954,6 +954,7 @@ async function loadTechVehicles(){
     const status=assignment?.status||"assigned";
     return activeTechTab==="waiting" ? status==="assigned" : status==="in_progress"||status==="paused";
   });
+  if(!visibleTechVehicles.length){host.innerHTML=activeTechTab==="waiting"?'<div class="empty">Chưa có xe chờ làm.</div>':'<div class="empty">Không có xe đang làm hoặc tạm dừng.</div>';return}
   host.innerHTML=visibleTechVehicles.map((r,i)=>{
     const assignment=(r.assignments||[]).find(a=>a.technician_id===currentUser.id);
     const status=assignment?.status||"assigned";
