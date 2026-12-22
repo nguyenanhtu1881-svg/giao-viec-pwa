@@ -2016,10 +2016,23 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       }
       if(documentType==="quotation"&&window.Tesseract){
         try{
-          const {data:ocr}=await window.Tesseract.recognize(files[files.length-1],"eng");
-          const raw=(ocr.text||"").toUpperCase();
-          const plateMatch=extractOcrPlate(raw);
-          const modelMatch=raw.match(/(?:MODEL|DONG XE|DÒNG XE|LOAI XE|LOẠI XE)\s*[:\-]\s*([^\n\r]{2,80})/);
+          // Check every quotation image, not just the last page. Never infer a
+          // model when different pages disagree about the vehicle.
+          const readings=[];
+          for(const file of files){
+            const {data:ocr}=await window.Tesseract.recognize(file,"eng");
+            const raw=(ocr.text||"").toUpperCase();
+            const plate=extractOcrPlate(raw);
+            const model=raw.match(/(?:MODEL|DONG XE|DÒNG XE|LOAI XE|LOẠI XE)\s*[:\-]\s*([^\n\r]{2,80})/)?.[1]?.trim()||"";
+            readings.push({plate,model});
+          }
+          const plates=[...new Set(readings.map(x=>x.plate).filter(Boolean))];
+          const models=[...new Set(readings.map(x=>x.model).filter(Boolean))];
+          if(plates.length>1||models.length>1){
+            alert("Các ảnh báo giá có thông tin xe khác nhau. Ảnh đã lưu; vui lòng kiểm tra từng ảnh. Không cập nhật dòng xe.");
+          }
+          const plateMatch=plates.length>1||models.length>1?"":plates[0]||"";
+          const modelMatch=plates.length>1||models.length>1?null:models[0]?["",models[0]]:null;
           if(plateMatch||modelMatch){
             const suggestedPlate=plateMatch;
             const suggestedModel=modelMatch?modelMatch[1].trim():"";
