@@ -1309,7 +1309,7 @@ function parsePartsOrderPrice(raw){
   return Number.isSafeInteger(amount)&&amount>0?amount:null;
 }
 
-async async function loadPartsRequests(){
+async function loadPartsRequests(){
   if(loadPartsRequests.mutating)return;
   const host=$("partsRequestsList");if(!host||!currentUser||profile?.work_role!=="parts_clerk")return;
   document.querySelectorAll("[data-parts-tab]").forEach(button=>{button.classList.toggle("active",button.dataset.partsTab===activePartsTab);button.onclick=()=>{activePartsTab=button.dataset.partsTab;document.querySelectorAll("[data-parts-tab]").forEach(item=>item.classList.toggle("active",item===button));loadPartsRequests();};});
