@@ -123,6 +123,36 @@ begin
 end
 $parts_clerk_visibility$;
 
+-- The parts clerk records an order; only the owning advisor and
+-- authorized oversight roles may read the price/time/actor summary.
+select public.set_external_part_ordered(
+  '91000000-0000-0000-0000-000000000010','Lọc dầu động cơ',true,125000
+);
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
+do $advisor_order_visibility$
+declare v_rows integer; v_price numeric; v_actor text; v_time timestamptz;
+begin
+  select count(*),max(order_price),max(ordered_by_name),max(ordered_at)
+    into v_rows,v_price,v_actor,v_time
+  from public.get_vehicle_intake_external_part_order_status()
+  where vehicle_intake_id='91000000-0000-0000-0000-000000000010'
+    and part_name='Lọc dầu động cơ';
+  if v_rows<>1 or v_price<>125000 or v_actor<>'Parts Test Clerk' or v_time is null then
+    raise exception 'Owning advisor must see order price, timestamp and actor: %, %, %, %.',v_rows,v_price,v_actor,v_time;
+  end if;
+end
+$advisor_order_visibility$;
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000004',true);
+do $other_advisor_order_visibility$
+declare v_rows integer;
+begin
+  select count(*) into v_rows from public.get_vehicle_intake_external_part_order_status()
+  where vehicle_intake_id='91000000-0000-0000-0000-000000000010';
+  if v_rows<>0 then raise exception 'Unrelated advisor can see another advisor order details.'; end if;
+end
+$other_advisor_order_visibility$;
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000002',true);
+
 -- The warehouse can mark one requested item as purchased without closing
 -- the other items on the same vehicle.
 select public.set_external_part_purchased(
