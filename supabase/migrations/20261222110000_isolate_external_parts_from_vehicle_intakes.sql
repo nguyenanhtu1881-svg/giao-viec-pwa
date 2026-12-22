@@ -214,6 +214,14 @@ begin
     raise exception 'Tên phụ tùng không hợp lệ.';
   end if;
 
+  -- Serialize purchase updates with advisor edits and vehicle closure.
+  perform 1 from public.vehicle_intakes i
+  where i.id = p_vehicle_intake_id and i.status <> 'closed'
+  for update;
+  if not found then
+    raise exception 'Không tìm thấy hồ sơ xe đang mở.';
+  end if;
+
   update public.vehicle_intake_external_parts ep
   set external_parts_purchased = case
     when coalesce(p_purchased, false) then
