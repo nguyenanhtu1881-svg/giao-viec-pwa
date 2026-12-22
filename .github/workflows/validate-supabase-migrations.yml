@@ -729,6 +729,8 @@ jobs:
             # Attachment schema and uploader snapshot must follow the deferred baseline comparison.
             "supabase/migrations/20261219235000_vehicle_intake_attachments.sql"
             "supabase/migrations/20261219240000_attachment_uploader_name_snapshot.sql"
+            # Retail quotes are new schema, not part of the historical production baseline.
+            "supabase/migrations/20261222130000_retail_part_quotes.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
