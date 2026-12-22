@@ -144,6 +144,14 @@
         </div>
         <div class="section-heading"><div><div class="eyebrow">CỐ VẤN DỊCH VỤ</div><h2>Tiếp nhận xe</h2></div><span id="stationBadge" class="pill doing"></span></div>
         <p class="muted small">Chụp hoặc chọn một trong hai loại ảnh hồ sơ. OCR sẽ gợi ý biển số để bạn kiểm tra trước khi lưu.</p>
+        <details class="task-card"><summary>Yêu cầu báo giá phụ tùng bán lẻ</summary>
+          <form id="retailQuoteForm" class="task-form">
+            <label>Nội dung phụ tùng cần báo giá *<textarea id="retailQuoteDescription" required maxlength="2000" rows="3"></textarea></label>
+            <label>Ảnh tham khảo (tối đa 5 ảnh)<input id="retailQuoteImages" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+            <button class="btn btn-primary" type="submit">Gửi yêu cầu báo giá</button>
+            <p id="retailQuoteMessage" class="message" aria-live="polite"></p>
+          </form><div id="retailAdvisorList" class="task-list"></div>
+        </details>
         <form id="intakeForm" class="task-form">
           <label>Loại ảnh hồ sơ *<select id="intakeDocumentType" required><option value="quotation">Báo giá</option><option value="inspection">Phiếu kiểm tra</option></select></label>
           <label>Ảnh hồ sơ *<input id="intakeImage" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required><small class="muted">JPG, PNG hoặc WebP · tối đa 8 MB</small></label>
@@ -190,6 +198,7 @@
 
       <section id="partsClerkSection" class="panel hidden">
         <div class="section-heading"><div><div class="eyebrow">KHO PHỤ TÙNG</div><h2>Yêu cầu mua phụ tùng ngoài</h2></div><button id="refreshPartsRequestsBtn" class="btn btn-light" type="button">↻ Làm mới</button></div>
+        <details class="task-card"><summary>Yêu cầu báo giá phụ tùng bán lẻ</summary><div id="retailClerkList" class="task-list"></div></details>
         <p class="muted small">Chỉ hiển thị xe có phụ tùng cần mua ngoài và CVDV phụ trách.</p>
         <div class="screen-tabs" role="tablist" aria-label="Danh sách phụ tùng"><button class="btn btn-light active" type="button" data-parts-tab="pending">Chưa đặt hàng</button><button class="btn btn-light" type="button" data-parts-tab="ordered">Đã đặt hàng</button><button class="btn btn-light" type="button" data-parts-tab="purchased">Đã mua hàng</button></div>
         <div id="partsRequestsList" class="task-list"><div class="empty">Đang tải yêu cầu mua phụ tùng...</div></div>
@@ -223,5 +232,6 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="./app.js"></script>
   <script src="./warehouse-screen-overrides.js"></script>
+  <script src="./retail-quotes.js"></script>
 </body>
 </html>
