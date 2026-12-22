@@ -15,10 +15,16 @@ values
 on conflict (id) do update set full_name=excluded.full_name,email=excluded.email,active=excluded.active,work_role=excluded.work_role,role=excluded.role;
 
 insert into public.vehicle_intakes
-  (id,plate_number,image_path,station_no,received_by,received_at,external_parts)
+  (id,plate_number,image_path,station_no,received_by,received_at)
 values
   ('92000000-0000-0000-0000-000000000010','50H-92010','order-test/vehicle.jpg',1,
-   '92000000-0000-0000-0000-000000000001',now(),E'Lọc dầu\nDây curoa');
+   '92000000-0000-0000-0000-000000000001',now());
+
+insert into public.vehicle_intake_external_parts(
+  vehicle_intake_id,external_parts,external_parts_purchased
+) values (
+  '92000000-0000-0000-0000-000000000010',E'Lọc dầu\nDây curoa','{}'::text[]
+);
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','92000000-0000-0000-0000-000000000001',true);
@@ -94,9 +100,9 @@ $order_role_guard$;
 reset role;
 
 -- Removing a requested part prunes only its current order state, retaining audit history.
-update public.vehicle_intakes
+update public.vehicle_intake_external_parts
 set external_parts='Dây curoa'
-where id='92000000-0000-0000-0000-000000000010';
+where vehicle_intake_id='92000000-0000-0000-0000-000000000010';
 
 do $removed_part_order_pruned$
 begin
