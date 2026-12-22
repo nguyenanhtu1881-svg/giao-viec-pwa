@@ -1372,10 +1372,10 @@ async function loadPartsRequests(){
           ? "Đã gửi: "+fmtDate(order.ordered_at)+" · "+Number(order.order_price).toLocaleString("vi-VN")+" đ · "+(order.ordered_by_name||"Không rõ người gửi")
           : "Chưa gửi yêu cầu đặt hàng";
         const partControls=done
-          ? '<span class="pill done">Đã mua hàng</span>'
+          ? '<span class="pill done">Đã mua hàng</span><button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="false">Hoàn tác</button>'
           : order
             ? advisorConfirmed
-              ? '<span class="pill done">CVDV đã xác nhận đặt hàng</span><button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="true">Đã mua hàng</button>'
+              ? '<span class="pill done">Đã đặt hàng · CVDV xác nhận</span><button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="true">Đã mua hàng</button>'
               : '<span class="pill paused">Chờ CVDV xác nhận</span>'
             : '<button class="btn btn-light" type="button" data-part-order-open="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'">Đặt hàng</button><button class="btn btn-light" type="button" data-part-purchase-toggle="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'" data-purchased="true">Đã mua hàng</button>'+
               '<form class="part-order-form hidden" data-part-order-form="'+esc(row.vehicle_intake_id)+'" data-part-name="'+esc(part)+'">'+
