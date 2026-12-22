@@ -684,7 +684,9 @@ async function loadPositionSlots(){
   }).join("")||'<div class="empty">Chưa có vị trí mẫu.</div>';
   host.querySelectorAll("[data-save-position]").forEach(button=>button.addEventListener("click",async()=>{
     const key=button.dataset.savePosition,profileId=host.querySelector('[data-position-profile="'+key+'"]').value||null;
-    if(profileId&&!candidates.some(p=>p.id===profileId)){msg("positionMessage","Vui lòng chọn tài khoản hợp lệ hoặc bỏ liên kết.");return}\n    button.disabled=true;button.textContent="Đang lưu...";
+    const slot=(slots||[]).find(s=>s.slot_key===key);
+    const selected=(profiles||[]).find(p=>p.id===profileId);
+    if(!slot||(profileId&&(!selected||!selected.active||selected.role!==slot.account_role||(slot.work_role!=="unassigned"&&selected.work_role!==slot.work_role)))){msg("positionMessage","Vui lòng chọn tài khoản hợp lệ hoặc bỏ liên kết.");return}\n    button.disabled=true;button.textContent="Đang lưu...";
     try{
       const {error}=await supabaseClient.from("staff_position_slots").update({profile_id:profileId}).eq("slot_key",key);
       if(error)throw error;
