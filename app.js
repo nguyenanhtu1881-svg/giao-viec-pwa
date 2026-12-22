@@ -1730,6 +1730,12 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   const statusLabels={assigned:"Chờ bắt đầu",in_progress:"Đang làm",paused:"Tạm dừng",completed:"Hoàn thành",cancelled:"Đã gỡ"};
   const eventLabels={assigned:"Phân công",unassigned:"Gỡ phân công",started:"Bắt đầu",paused:"Tạm dừng",resumed:"Tiếp tục",completed:"Hoàn thành",admin_closed:"Admin đóng ngoại lệ"};
 
+  // File inputs cannot be restored programmatically after a card redraw.
+  // Keep selected images in the DOM during background refreshes.
+  if(hasPendingIntakeImages(host)){
+    return;
+  }
+
   // Capture unsaved advisor fields immediately before replacing the cards.
   // Realtime updates can arrive while an advisor is typing.
   const assignmentDrafts=new Map();
@@ -2288,11 +2294,23 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   }
 }
 
+function hasPendingIntakeImages(host){
+  return [...(host?.querySelectorAll("[data-attachment-files], [data-attachment-camera]")||[])]
+    .some(input=>input.files?.length>0);
+}
 function setIntakeScreen(screen){
   const manager=profile?.role==="admin"||profile?.work_role==="manager";
   const advisor=profile?.work_role==="intake";
   const allowed=manager?["queue","doing","completed","technicians"]:advisor?["queue","doing","completed","technicians"]:[];
   if(!allowed.includes(screen))return;
+  if(screen!==activeIntakeScreen){
+    const host=$("intakeHistory");
+    if(attachmentUploadsInProgress.size){toast("Đang tải ảnh. Vui lòng đợi hoàn tất trước khi chuyển màn hình.");return;}
+    if(hasPendingIntakeImages(host)){
+      if(!confirm("Bạn có ảnh chưa tải lên. Chuyển màn hình sẽ bỏ các ảnh đã chọn. Bạn có muốn tiếp tục?"))return;
+      host.querySelectorAll("[data-attachment-files], [data-attachment-camera]").forEach(input=>input.value="");
+    }
+  }
   // The technician overview replaces the vehicle cards entirely. Do not
   // silently discard unsaved advisor or assignment edits when entering it.
   if(screen!==activeIntakeScreen&&activeIntakeScreen!=="technicians"){
