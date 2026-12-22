@@ -474,6 +474,45 @@ begin
 end
 $technician_parts_isolation$;
 
+-- KTV must not receive direct SELECT privileges on immutable purchase/order histories,
+-- and must not execute the role-specific order-status RPC.
+do $technician_history_isolation$
+declare v_rpc_denied boolean := false;
+begin
+  if has_table_privilege(current_user,'public.vehicle_intake_external_part_events','SELECT')
+     or has_table_privilege(current_user,'public.vehicle_intake_external_part_orders','SELECT')
+     or has_table_privilege(current_user,'public.vehicle_intake_external_part_order_events','SELECT') then
+    raise exception 'Technicians must not have direct SELECT privileges on parts purchase/order history tables.';
+  end if;
+  begin
+    perform * from public.get_vehicle_intake_external_part_order_status();
+  exception when others then
+    v_rpc_denied := true;
+  end;
+  if not v_rpc_denied then
+    raise exception 'Technician unexpectedly executed the external-part order-status RPC.';
+  end if;
+end
+$technician_history_isolation$;
+
+-- Parts clerks receive their own queue RPC, not the advisor/oversight order-status RPC.
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000002',true);
+do $parts_clerk_order_status_isolation$
+declare v_rpc_denied boolean := false;
+begin
+  begin
+    perform * from public.get_vehicle_intake_external_part_order_status();
+  exception when others then
+    v_rpc_denied := true;
+  end;
+  if not v_rpc_denied then
+    raise exception 'Parts clerk unexpectedly executed the advisor/oversight order-status RPC.';
+  end if;
+end
+$parts_clerk_order_status_isolation$;
+
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000003',true);
+
 -- Neither an ordinary employee nor an advisor may mutate warehouse purchase status.
 select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000003',true);
 do $outsider_purchase_write$
