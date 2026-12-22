@@ -1146,6 +1146,8 @@ $("ocrButton").addEventListener("click",async()=>{
     lastOcrText=data.text||"";
     const text=lastOcrText.toUpperCase().replace(/\s+/g," ");
     const match=text.match(/\b\d{2}\s*[A-Z]{1,2}\s*[-.]?\s*\d{4,5}\b/);
+    const modelMatch=text.match(/(?:MODEL|DONG XE|DÒNG XE|LOAI XE|LOẠI XE)\s*[:\-]\s*([^\n\r]{2,80})/);
+    if(modelMatch&&!$("intakeModel").value.trim())$("intakeModel").value=modelMatch[1].trim().slice(0,120);
     if(match){
       lastOcrPlate=match[0].replace(/\s+/g,"").replace(/(\d{2}[A-Z]{1,2})(\d{4,5})/,"$1-$2");
       $("intakePlate").value=lastOcrPlate;
