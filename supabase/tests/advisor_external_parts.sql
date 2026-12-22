@@ -166,7 +166,7 @@ $parts_clerk_table_isolation$;
 -- The parts clerk records an order; only the owning advisor and
 -- authorized oversight roles may read the price/time/actor summary.
 select public.set_external_part_ordered(
-  '91000000-0000-0000-0000-000000000010','Lọc dầu động cơ',true,125000
+  '91000000-0000-0000-0000-000000000010','Lọc dầu động cơ',true,125000,now()
 );
 select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
 do $advisor_order_visibility$
