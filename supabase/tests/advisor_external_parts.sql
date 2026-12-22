@@ -66,6 +66,22 @@ begin
 end
 $advisor_saved$;
 
+-- Direct SELECT on the isolated table follows the same CVDV ownership boundary.
+do $advisor_external_parts_rls$
+declare v_own integer; v_other integer;
+begin
+  select count(*) into v_own
+  from public.vehicle_intake_external_parts
+  where vehicle_intake_id='91000000-0000-0000-0000-000000000010';
+  select count(*) into v_other
+  from public.vehicle_intake_external_parts
+  where vehicle_intake_id='91000000-0000-0000-0000-000000000012';
+  if v_own <> 1 or v_other <> 0 then
+    raise exception 'CVDV external-parts table access must be limited to owned vehicles; own=%, other=%',v_own,v_other;
+  end if;
+end
+$advisor_external_parts_rls$;
+
 -- An advisor cannot modify a vehicle received by another advisor.
 do $advisor_ownership$
 declare v_denied boolean := false;
@@ -419,6 +435,14 @@ begin
   end;
   if not v_rpc_denied then
     raise exception 'Technician unexpectedly executed the parts-clerk queue RPC.';
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname='supabase_realtime' and schemaname='public'
+      and tablename='vehicle_intake_external_parts'
+  ) then
+    raise exception 'External-parts table must be included in the Realtime publication.';
   end if;
 
   if exists (
