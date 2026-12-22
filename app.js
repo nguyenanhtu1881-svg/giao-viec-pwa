@@ -2004,6 +2004,19 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
         uploadedUnrecorded.pop();
         saved++;
       }
+      if(documentType==="quotation"&&window.Tesseract){
+        try{
+          const {data:ocr}=await window.Tesseract.recognize(files[files.length-1],"eng");
+          const raw=(ocr.text||"").toUpperCase();
+          const plateMatch=raw.match(/\\b\\d{2}\\s*[A-Z]{1,2}\\s*[-.]?\\s*\\d{4,5}\\b/);
+          const modelMatch=raw.match(/(?:MODEL|DONG XE|DÒNG XE|LOAI XE|LOẠI XE)\\s*[:\\-]\\s*([^\\n\\r]{2,80})/);
+          if(plateMatch||modelMatch){
+            const suggestedPlate=plateMatch?plateMatch[0].replace(/\\s/g,"").replace(/(\\d{2}[A-Z]{1,2})[-.]?(\\d{4,5})/,"$1-$2"):"";
+            const suggestedModel=modelMatch?modelMatch[1].trim():"";
+            toast("Đã đọc báo giá. Gợi ý: "+[suggestedPlate,suggestedModel].filter(Boolean).join(" · ")+"; vui lòng đối chiếu hồ sơ.");
+          }
+        }catch(error){console.warn("Quotation OCR unavailable",error);toast("Đã lưu ảnh; không đọc được báo giá. Vui lòng kiểm tra thủ công.");}
+      }
       if(fileInput)fileInput.value="";
       if(cameraInput)cameraInput.value="";
       toast("Đã lưu "+saved+" ảnh vào hồ sơ xe.");
