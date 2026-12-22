@@ -34,7 +34,7 @@ values
    '91000000-0000-0000-0000-000000000004',now());
 
 update public.vehicle_intakes
-set status='closed',external_parts='Phụ tùng của xe đã đóng hồ sơ'
+set status='closed'
 where id='91000000-0000-0000-0000-000000000011';
 
 set local role authenticated;
@@ -50,10 +50,13 @@ select public.update_vehicle_intake_advisor_details(
 do $advisor_saved$
 declare v_urgent boolean; v_parts text; v_delivery timestamptz;
 begin
-  select is_urgent,external_parts,expected_delivery_at
-    into v_urgent,v_parts,v_delivery
+  select is_urgent,expected_delivery_at
+    into v_urgent,v_delivery
   from public.vehicle_intakes
   where id='91000000-0000-0000-0000-000000000010';
+  select external_parts into v_parts
+  from public.vehicle_intake_external_parts
+  where vehicle_intake_id='91000000-0000-0000-0000-000000000010';
   if not v_urgent or v_parts <> E'Lọc dầu động cơ\nDây curoa'
      or v_delivery is null then
     raise exception 'Advisor repair details were not saved correctly.';
@@ -198,8 +201,8 @@ select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001'
 do $advisor_sees_fully_purchased_parts$
 begin
   if not exists (
-    select 1 from public.vehicle_intakes
-    where id='91000000-0000-0000-0000-000000000010'
+    select 1 from public.vehicle_intake_external_parts
+    where vehicle_intake_id='91000000-0000-0000-0000-000000000010'
       and 'Lọc dầu động cơ' = any(external_parts_purchased)
       and 'Dây curoa' = any(external_parts_purchased)
   ) then
@@ -222,8 +225,8 @@ select public.update_vehicle_intake_advisor_details(
 do $advisor_edit_parts_preserves_status$
 begin
   if not exists (
-    select 1 from public.vehicle_intakes
-    where id='91000000-0000-0000-0000-000000000010'
+    select 1 from public.vehicle_intake_external_parts
+    where vehicle_intake_id='91000000-0000-0000-0000-000000000010'
       and 'Dây curoa' = any(external_parts_purchased)
       and not ('Lọc dầu động cơ' = any(external_parts_purchased))
       and not ('Lọc gió' = any(external_parts_purchased))
