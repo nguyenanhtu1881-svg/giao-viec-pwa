@@ -317,14 +317,26 @@ async function loadTasks(){
     const nextTasks=data||[];
     let nextHistory=[];
     if(nextTasks.length){
-      let historyQuery=supabaseClient.from("task_status_history")
-        .select("task_id,changed_by,new_status,reason,changed_at,employee:profiles!task_status_history_changed_by_fkey(full_name,email)")
-        .in("task_id",nextTasks.map(task=>task.id)).order("changed_at",{ascending:false});
-      if(profile.role!=="admin")historyQuery=historyQuery.eq("changed_by",userId);
-      const {data:history,error:historyError}=await historyQuery;
-      if(loadSequence!==taskLoadSequence||currentUser?.id!==userId)return;
-      nextHistory=historyError?[]:(history||[]);
-      if(historyError)console.warn("Task history unavailable",historyError);
+      // Fetch all history pages rather than silently stopping at the API row limit.
+      const pageSize=500;
+      for(let offset=0;;offset+=pageSize){
+        let historyQuery=supabaseClient.from("task_status_history")
+          .select("task_id,changed_by,new_status,reason,changed_at,employee:profiles!task_status_history_changed_by_fkey(full_name,email)")
+          .in("task_id",nextTasks.map(task=>task.id))
+          .order("changed_at",{ascending:false}).order("id",{ascending:false})
+          .range(offset,offset+pageSize-1);
+        if(profile.role!=="admin")historyQuery=historyQuery.eq("changed_by",userId);
+        const {data:history,error:historyError}=await historyQuery;
+        if(loadSequence!==taskLoadSequence||currentUser?.id!==userId)return;
+        if(historyError){
+          console.warn("Task history unavailable",historyError);
+          nextHistory=[];
+          toast("Không tải được lịch sử công việc. Vui lòng thử làm mới.");
+          break;
+        }
+        nextHistory.push(...(history||[]));
+        if(!history||history.length<pageSize)break;
+      }
     }
     if(loadSequence!==taskLoadSequence||currentUser?.id!==userId)return;
     tasks=nextTasks;
