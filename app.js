@@ -1735,6 +1735,22 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   }
   const externalPartOrdersByIntake={};
   externalPartOrderRows.forEach(row=>(externalPartOrdersByIntake[row.vehicle_intake_id]??=[]).push(row));
+  if(isAdvisor){
+    const orderSubmissionSnapshot={};
+    externalPartOrderRows.filter(row=>!row.advisor_ordered_at).forEach(row=>{
+      orderSubmissionSnapshot[row.vehicle_intake_id+"|"+row.part_name]=row;
+    });
+    loadIntakes.orderSubmissionSnapshotByUser=loadIntakes.orderSubmissionSnapshotByUser||{};
+    const previousOrderSnapshot=loadIntakes.orderSubmissionSnapshotByUser[userId];
+    if(previousOrderSnapshot){
+      const newOrders=Object.keys(orderSubmissionSnapshot).filter(key=>!previousOrderSnapshot[key]);
+      if(newOrders.length){
+        const first=orderSubmissionSnapshot[newOrders[0]];
+        toastWithAction("Có yêu cầu đặt hàng phụ tùng mới: "+first.part_name,"Xem yêu cầu",async()=>loadIntakes());
+      }
+    }
+    loadIntakes.orderSubmissionSnapshotByUser[userId]=orderSubmissionSnapshot;
+  }
   data.forEach(row=>{row.external_part_order_records=externalPartOrdersByIntake[row.id]||[];row.external_part_order_status_unavailable=Boolean(orderResultError);});
 
 
