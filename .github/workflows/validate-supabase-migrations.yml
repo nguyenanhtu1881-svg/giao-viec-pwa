@@ -61,6 +61,24 @@ jobs:
             ["", ""]
           ]) assert.equal(parse(input), expected, input);
           NODE
+      - name: Verify parts order price validation
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          import { runInNewContext } from "node:vm";
+          import assert from "node:assert/strict";
+          const app = readFileSync("app.js", "utf8");
+          const start = app.indexOf("function parsePartsOrderPrice(");
+          const end = app.indexOf("async function loadPartsRequests(", start);
+          assert.ok(start >= 0 && end > start);
+          const parse = runInNewContext(app.slice(start, end) + "\\nparsePartsOrderPrice;");
+          for (const [input, expected] of [
+            ["150000", 150000], ["150.000", 150000], ["1,250,000", 1250000],
+            [" 1000 ", 1000], ["0", null], ["-100", null], ["1.5", null],
+            ["1,000.000", null], ["abc", null], ["", null],
+            ["9007199254740992", null]
+          ]) assert.equal(parse(input), expected, input);
+          NODE
       - name: Check app.js DOM references
         run: |
           node --input-type=module <<'NODE'
