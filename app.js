@@ -1644,10 +1644,11 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     row.external_parts_purchased=parts?.external_parts_purchased||[];
   });
 
-  let externalPartOrderRows=[];
+  let externalPartOrderRows=[],orderResultError=false;
   if(isAdmin||isManager||isWarehouse||isAdvisor){
     const orderResult=await supabaseClient.rpc("get_vehicle_intake_external_part_order_status");
     if(orderResult.error){
+      orderResultError=true;
       console.warn("External part order status unavailable",orderResult.error);
       toast("Chưa tải được trạng thái đặt hàng phụ tùng; vui lòng tải lại để xem đầy đủ.");
     }else externalPartOrderRows=orderResult.data||[];
@@ -1655,7 +1656,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   }
   const externalPartOrdersByIntake={};
   externalPartOrderRows.forEach(row=>(externalPartOrdersByIntake[row.vehicle_intake_id]??=[]).push(row));
-  data.forEach(row=>{row.external_part_order_records=externalPartOrdersByIntake[row.id]||[];});
+  data.forEach(row=>{row.external_part_order_records=externalPartOrdersByIntake[row.id]||[];row.external_part_order_status_unavailable=Boolean(orderResultError);});
 
 
   const attachmentRows=[];
@@ -1801,7 +1802,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
           part=part.trim();if(!part)return "";
           const purchased=(r.external_parts_purchased||[]).includes(part);
           const order=(r.external_part_order_records||[]).find(item=>item.part_name===part);
-          const status=purchased?'<span class="pill done">Đã mua hàng</span>':order?'<span class="pill doing">Đã đặt hàng</span>':'<span class="pill paused">Chờ mua</span>';
+          const status=purchased?'<span class="pill done">Đã mua hàng</span>':r.external_part_order_status_unavailable?'<span class="pill paused">Chưa tải được trạng thái đặt hàng</span>':order?'<span class="pill doing">Đã đặt hàng</span>':'<span class="pill paused">Chờ mua</span>';
           const orderInfo=order
             ? '<div class="task-meta small">Đặt lúc: '+esc(fmtDate(order.ordered_at))+' · '+Number(order.order_price).toLocaleString("vi-VN")+' đ · '+esc(order.ordered_by_name||"Không rõ người đặt")+'</div>'
             : "";
