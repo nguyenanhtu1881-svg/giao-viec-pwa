@@ -291,7 +291,7 @@ async function enterApp(user){
     if(partsRequestRefreshInterval)clearInterval(partsRequestRefreshInterval);
     partsRequestRefreshInterval=setInterval(loadPartsRequests,12000);
   }
-  if(profile.work_role==="intake"){activeIntakeScreen="queue";await loadAdvisorTechnicians();await loadAdvisorNotifications();const {data:station}=await supabaseClient.from("intake_station_users").select("station_no").eq("profile_id",user.id).maybeSingle();stationNo=station?.station_no||null; $("stationBadge").textContent=stationNo?`VỊ TRÍ ${stationNo}`:"Chưa được gán vị trí"; $("intakeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);}
+  if(profile.work_role==="intake"){activeIntakeScreen="queue";await loadAdvisorTechnicians();await loadAdvisorNotifications();if(partsRequestRefreshInterval)clearInterval(partsRequestRefreshInterval);partsRequestRefreshInterval=setInterval(()=>{if(currentUser?.id===user.id&&profile?.work_role==="intake")loadIntakes();},12000);const {data:station}=await supabaseClient.from("intake_station_users").select("station_no").eq("profile_id",user.id).maybeSingle();stationNo=station?.station_no||null; $("stationBadge").textContent=stationNo?`VỊ TRÍ ${stationNo}`:"Chưa được gán vị trí"; $("intakeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);}
   if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager"||profile.work_role==="warehouse"){
     if(profile.role==="admin"||profile.work_role==="manager"||profile.work_role==="intake")setIntakeScreen("queue");
     else await loadIntakes();
@@ -1880,7 +1880,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
           const advisorConfirmed=Boolean(order?.advisor_ordered_at);
           const status=purchased?'<span class="pill done">Đã mua hàng</span>':r.external_part_order_status_unavailable?'<span class="pill paused">Chưa tải được trạng thái đặt hàng</span>':order?(advisorConfirmed?'<span class="pill done">CVDV đã đặt hàng</span>':'<span class="pill paused">Chờ CVDV đặt hàng</span>'):'<span class="pill paused">Chờ mua</span>';
           const orderInfo=order
-            ? '<div class="task-meta small">Giá: '+Number(order.order_price).toLocaleString("vi-VN")+' đ · Thời gian: '+esc(fmtDate(order.ordered_at))+' · Người gửi: '+esc(order.ordered_by_name||"Không rõ")+'</div>'+(!purchased&&!advisorConfirmed?'<button class="btn btn-primary" type="button" data-advisor-confirm-part-order="'+esc(r.id)+'" data-part-name="'+esc(part)+'">Đặt hàng</button>':"")
+            ? '<div class="task-meta small">Giá: '+Number(order.order_price).toLocaleString("vi-VN")+' đ · Thời gian: '+esc(fmtDate(order.ordered_at))+' · Người gửi: '+esc(order.ordered_by_name||"Không rõ")+'</div>'+(!purchased&&!advisorConfirmed&&isAdvisor?'<button class="btn btn-primary" type="button" data-advisor-confirm-part-order="'+esc(r.id)+'" data-part-name="'+esc(part)+'">Đặt hàng</button>':"")
             : "";
           return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+status+'</div>'+orderInfo;
         }).join("")
