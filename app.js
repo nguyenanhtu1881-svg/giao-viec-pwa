@@ -1323,6 +1323,25 @@ async function loadPartsRequests(){
     const {data,error}=await supabaseClient.rpc("get_parts_clerk_external_parts_requests");
     if(sequence!==loadPartsRequests.sequence||!sameSession())return;
     if(error)throw error;
+    const approvalSnapshot={};
+    (data||[]).forEach(row=>(row.order_records||[]).forEach(order=>{
+      if(order.advisor_ordered_at)approvalSnapshot[row.vehicle_intake_id+"|"+order.part_name]={
+        plate:row.plate_number||"Xe chưa có biển số",part:order.part_name
+      };
+    }));
+    loadPartsRequests.approvalSnapshotByUser=loadPartsRequests.approvalSnapshotByUser||{};
+    const previousApprovalSnapshot=loadPartsRequests.approvalSnapshotByUser[userId];
+    if(previousApprovalSnapshot){
+      const newlyConfirmed=Object.keys(approvalSnapshot).filter(key=>!previousApprovalSnapshot[key]);
+      if(newlyConfirmed.length){
+        const first=approvalSnapshot[newlyConfirmed[0]];
+        toastWithAction("CVDV đã xác nhận đặt hàng "+first.part+" · "+first.plate,"Mở phụ tùng chờ duyệt",async()=>{
+          activePartsTab="awaiting";
+          await loadPartsRequests();
+        });
+      }
+    }
+    loadPartsRequests.approvalSnapshotByUser[userId]=approvalSnapshot;
     if(!data?.length){host.innerHTML='<div class="empty">Hiện không có xe cần mua phụ tùng ngoài.</div>';return}
     const visibleRequests=data.map(row=>{
       const purchased=row.external_parts_purchased||[];
