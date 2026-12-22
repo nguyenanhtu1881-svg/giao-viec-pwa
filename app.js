@@ -1803,7 +1803,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       const value=ev.field_name==="stock_status"?(stockLabels[ev.new_value]||ev.new_value):(quotationLabels[ev.new_value]||ev.new_value);
       return '<div class="task-notes"><strong>'+esc(field)+': '+esc(value)+'</strong> · '+esc(ev.actor_name||"Thủ kho")+' · '+esc(fmtDate(ev.created_at))+
         (ev.note?' — '+esc(ev.note):"")+'</div>';
-    });
+    };
     const warehouseHistory=warehouseEvents.slice(0,6).map(renderWarehouseEvent).join("")+
       (warehouseEvents.length>6?'<details class="task-notes"><summary>Xem '+(warehouseEvents.length-6)+' cập nhật kho trước đó</summary>'+
         warehouseEvents.slice(6).map(renderWarehouseEvent).join("")+'</details>':"");
