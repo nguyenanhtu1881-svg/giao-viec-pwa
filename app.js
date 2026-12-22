@@ -2308,7 +2308,6 @@ function setIntakeScreen(screen){
     if(attachmentUploadsInProgress.size){toast("Đang tải ảnh. Vui lòng đợi hoàn tất trước khi chuyển màn hình.");return;}
     if(hasPendingIntakeImages(host)){
       if(!confirm("Bạn có ảnh chưa tải lên. Chuyển màn hình sẽ bỏ các ảnh đã chọn. Bạn có muốn tiếp tục?"))return;
-      host.querySelectorAll("[data-attachment-files], [data-attachment-camera]").forEach(input=>input.value="");
     }
   }
   // The technician overview replaces the vehicle cards entirely. Do not
@@ -2333,6 +2332,9 @@ function setIntakeScreen(screen){
       host.querySelectorAll("[data-advisor-delivery], [data-advisor-parts]").forEach(el=>el.value=el.defaultValue);
       host.querySelectorAll("[data-tech-choice]").forEach(el=>[...el.options].forEach(o=>o.selected=o.defaultSelected));
     }
+  }
+  if(screen!==activeIntakeScreen&&hasPendingIntakeImages($("intakeHistory"))){
+    $("intakeHistory").querySelectorAll("[data-attachment-files], [data-attachment-camera]").forEach(input=>input.value="");
   }
   activeIntakeScreen=screen;
   const nav=$("vehicleScreenNav");
