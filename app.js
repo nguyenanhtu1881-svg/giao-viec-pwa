@@ -1777,16 +1777,19 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       const name=displayTechnicianName(a.technician_id,a.profile?.full_name);
       return esc(name)+": "+esc(statusLabels[a.status]||a.status)+(a.status==="paused"&&a.pause_reason?" — "+esc(a.pause_reason):"");
     }).join(" · ")||"Chưa phân công";
+    const vehicleEvents=eventsByIntake[r.id]||[];
+    const renderVehicleEvent=ev=>{
+      const actor=ev.actor?.full_name||"Hệ thống";
+      const technician=ev.technician?.full_name;
+      return '<div class="task-notes"><strong>'+esc(eventLabels[ev.event_type]||ev.event_type)+'</strong>'+
+        (technician?' · '+esc(displayTechnicianName(ev.technician_id,technician)):"")+' · '+esc(actor)+' · '+esc(fmtDate(ev.created_at))+
+        (ev.reason?' — '+esc(ev.reason):"")+'</div>';
+    };
     const history=events.error
       ? '<div class="task-notes">Không tải được lịch sử thao tác. Vui lòng tải lại để kiểm tra đầy đủ.</div>'
-      : (eventsByIntake[r.id]||[]).slice(0,5).map(ev=>{
-          const actor=ev.actor?.full_name||"Hệ thống";
-          const technician=ev.technician?.full_name;
-          const technicianId=ev.technician_id;
-          return '<div class="task-notes"><strong>'+esc(eventLabels[ev.event_type]||ev.event_type)+'</strong>'+
-            (technician?' · '+esc(displayTechnicianName(technicianId,technician)):"")+' · '+esc(actor)+' · '+esc(fmtDate(ev.created_at))+
-            (ev.reason?' — '+esc(ev.reason):"")+'</div>';
-        }).join("");
+      : vehicleEvents.slice(0,5).map(renderVehicleEvent).join("")+
+        (vehicleEvents.length>5?'<details class="task-notes"><summary>Xem '+(vehicleEvents.length-5)+' thao tác trước đó</summary>'+
+          vehicleEvents.slice(5).map(renderVehicleEvent).join("")+'</details>':"");
     const intakeLabel=r.status==="closed"?(r.admin_closed_at?"Đóng ngoại lệ bởi Admin":"Đã hoàn thành"):r.status==="assigned"?"Đã phân công":"Mới tiếp nhận";
     const urgencyBadge=r.is_urgent?'<span class="pill priority">XE GẤP</span>':"";
     const warehouseStatus=warehouseStatusByIntake[r.id]||{stock_status:"pending",missing_parts_note:"",quotation_status:"unknown"};
