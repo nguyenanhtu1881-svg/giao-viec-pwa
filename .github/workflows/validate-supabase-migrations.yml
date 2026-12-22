@@ -724,6 +724,8 @@ jobs:
             # This migration adds a new audit table and must run after baseline comparison.
             "supabase/migrations/20261219230000_external_part_purchase_audit.sql"
             "supabase/migrations/20261221110000_external_part_ordering.sql"
+            # Advisor order status RPC depends on the external-part order table.
+            "supabase/migrations/20261222100000_advisor_external_part_order_status.sql"
             # This isolation migration depends on all deferred external-parts schema and RPC migrations above.
             "supabase/migrations/20261222110000_isolate_external_parts_from_vehicle_intakes.sql"
             # Attachment schema and uploader snapshot must follow the deferred baseline comparison.
