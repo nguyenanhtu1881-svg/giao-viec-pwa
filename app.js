@@ -1365,7 +1365,7 @@ async function loadPartsRequests(){
       if(ordering){
         const raw=window.prompt("Nhập giá đặt hàng (chỉ nhập số VNĐ):");
         if(raw===null)return;
-        price=Number(raw.replace(/[^0-9]/g,""));
+        // Accept plain VND integers or correctly grouped thousands; never silently\n        // turn a negative or decimal amount into a different positive price.\n        const normalized=raw.trim();\n        if(!/^(?:\\d+|\\d{1,3}(?:[.,]\\d{3})+)$/.test(normalized)){toast("Giá không hợp lệ. Nhập số nguyên VNĐ, ví dụ 150000 hoặc 150.000.");return;}\n        price=Number(normalized.replace(/[.,]/g,""));
         if(!Number.isSafeInteger(price)||price<=0){toast("Giá đặt hàng phải là số VNĐ lớn hơn 0.");return;}
       }
       if(loadPartsRequests.mutating||!sameSession())return;
