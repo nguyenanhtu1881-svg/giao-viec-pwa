@@ -144,6 +144,25 @@ begin
 end
 $parts_clerk_visibility$;
 
+-- The parts clerk must use the narrow queue RPC, not direct table access;
+-- authenticated clients must not receive INSERT/UPDATE/DELETE privileges.
+do $parts_clerk_table_isolation$
+declare v_direct_visible integer;
+begin
+  select count(*) into v_direct_visible
+  from public.vehicle_intake_external_parts
+  where vehicle_intake_id='91000000-0000-0000-0000-000000000010';
+  if v_direct_visible <> 0 then
+    raise exception 'Parts clerk unexpectedly read the isolated table directly.';
+  end if;
+  if has_table_privilege(current_user,'public.vehicle_intake_external_parts','INSERT')
+     or has_table_privilege(current_user,'public.vehicle_intake_external_parts','UPDATE')
+     or has_table_privilege(current_user,'public.vehicle_intake_external_parts','DELETE') then
+    raise exception 'Authenticated clients must not directly mutate the isolated parts table.';
+  end if;
+end
+$parts_clerk_table_isolation$;
+
 -- The parts clerk records an order; only the owning advisor and
 -- authorized oversight roles may read the price/time/actor summary.
 select public.set_external_part_ordered(
