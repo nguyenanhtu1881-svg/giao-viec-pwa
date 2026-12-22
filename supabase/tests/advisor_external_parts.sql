@@ -10,7 +10,8 @@ insert into auth.users (
   ('91000000-0000-0000-0000-000000000003','authenticated','authenticated','parts-test-outsider@example.invalid','',now(),'{}','{}'),
   ('91000000-0000-0000-0000-000000000004','authenticated','authenticated','parts-test-second-advisor@example.invalid','',now(),'{}','{}'),
   ('91000000-0000-0000-0000-000000000005','authenticated','authenticated','parts-test-disabled-clerk@example.invalid','',now(),'{}','{}'),
-  ('91000000-0000-0000-0000-000000000006','authenticated','authenticated','parts-test-disabled-advisor@example.invalid','',now(),'{}','{}');
+  ('91000000-0000-0000-0000-000000000006','authenticated','authenticated','parts-test-disabled-advisor@example.invalid','',now(),'{}','{}'),
+  ('91000000-0000-0000-0000-000000000007','authenticated','authenticated','parts-test-technician@example.invalid','',now(),'{}','{}');
 
 insert into public.profiles (id,full_name,email,role,active,work_role) values
   ('91000000-0000-0000-0000-000000000001','Parts Test Advisor','parts-test-advisor@example.invalid','employee',true,'intake'),
@@ -18,7 +19,8 @@ insert into public.profiles (id,full_name,email,role,active,work_role) values
   ('91000000-0000-0000-0000-000000000003','Parts Test Outsider','parts-test-outsider@example.invalid','employee',true,'unassigned'),
   ('91000000-0000-0000-0000-000000000004','Parts Test Second Advisor','parts-test-second-advisor@example.invalid','employee',true,'intake'),
   ('91000000-0000-0000-0000-000000000005','Disabled Parts Clerk','parts-test-disabled-clerk@example.invalid','employee',false,'parts_clerk'),
-  ('91000000-0000-0000-0000-000000000006','Disabled Advisor','parts-test-disabled-advisor@example.invalid','employee',false,'intake')
+  ('91000000-0000-0000-0000-000000000006','Disabled Advisor','parts-test-disabled-advisor@example.invalid','employee',false,'intake'),
+  ('91000000-0000-0000-0000-000000000007','Parts Isolation Technician','parts-test-technician@example.invalid','employee',true,'technician')
 on conflict (id) do update set
   full_name=excluded.full_name,email=excluded.email,role=excluded.role,
   active=excluded.active,work_role=excluded.work_role;
@@ -384,6 +386,50 @@ begin
 end
 $outsider_visibility$;
 
+
+-- A technician may read assigned vehicle rows, but must not read the isolated
+-- external-parts table or either role-specific parts RPC.
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000007',true);
+do $technician_parts_isolation$
+declare
+  v_visible integer;
+  v_rpc_denied boolean := false;
+begin
+  select count(*) into v_visible
+  from public.vehicle_intake_external_parts
+  where vehicle_intake_id='91000000-0000-0000-0000-000000000010';
+  if v_visible <> 0 then
+    raise exception 'Technician unexpectedly read isolated external-parts data.';
+  end if;
+
+  begin
+    perform * from public.get_vehicle_intake_external_parts();
+  exception when others then
+    v_rpc_denied := true;
+  end;
+  if not v_rpc_denied then
+    raise exception 'Technician unexpectedly executed the authorized external-parts read RPC.';
+  end if;
+
+  v_rpc_denied := false;
+  begin
+    perform * from public.get_parts_clerk_external_parts_requests();
+  exception when others then
+    v_rpc_denied := true;
+  end;
+  if not v_rpc_denied then
+    raise exception 'Technician unexpectedly executed the parts-clerk queue RPC.';
+  end if;
+
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='vehicle_intakes'
+      and column_name in ('external_parts','external_parts_purchased')
+  ) then
+    raise exception 'Sensitive external-parts columns remain on vehicle_intakes.';
+  end if;
+end
+$technician_parts_isolation$;
 
 -- Neither an ordinary employee nor an advisor may mutate warehouse purchase status.
 select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000003',true);
