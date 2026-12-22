@@ -1400,6 +1400,7 @@ async function loadPartsRequests(){
       const vehicleId=button.dataset.partPurchaseToggle,partName=button.dataset.partName;
       const purchased=button.dataset.purchased==="true";
       if(loadPartsRequests.mutating||!sameSession())return;
+      if(!confirm((purchased?"Xác nhận đã mua hàng: ":"Hoàn tác trạng thái đã mua: ")+partName+"?"))return;
       loadPartsRequests.mutating=true;
       ++loadPartsRequests.sequence;
       host.querySelectorAll("[data-part-purchase-toggle]").forEach(b=>b.disabled=true);
