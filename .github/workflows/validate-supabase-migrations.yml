@@ -541,8 +541,8 @@ jobs:
           const migration = readFileSync("supabase/migrations/20261219200000_parts_clerk_purchased_queue.sql", "utf8");
           const errors = [];
           for (const [label, condition] of [
-            ["KTV screen must expose active repair and completed tabs", html.includes('data-tech-tab="doing"') && html.includes('data-tech-tab="completed"')],
-            ["KTV waiting tab must retain non-completed assignments and completed tab must show completed assignments", app.includes('activeTechTab==="completed" ? status==="completed" : status!=="completed"')],
+            ["KTV screen must expose waiting and doing tabs only", html.includes('data-tech-tab="waiting"') && html.includes('data-tech-tab="doing"') && !html.includes('data-tech-tab="completed"')],
+            ["KTV waiting tab must show assigned vehicles; doing tab must include active and paused vehicles", app.includes('activeTechTab==="waiting" ? status==="assigned" : status==="in_progress"||status==="paused"')],
             ["Parts clerk screen must expose pending and purchased tabs", html.includes('data-parts-tab="pending"') && html.includes('data-parts-tab="purchased"')],
             ["Parts clerk list must separate pending, advisor-review and purchased parts", app.includes('activePartsTab==="purchased")return purchased.includes(part);') && app.includes('activePartsTab==="awaiting")return !purchased.includes(part)&&ordered.includes(part);') && app.includes('return !purchased.includes(part)&&!ordered.includes(part);') && app.includes('const partRows=row.visibleParts;')],
             ["Parts clerk RPC must return purchased as well as pending part requests", migration.includes('external_parts_purchased') && !migration.includes('not (btrim(part) = any(i.external_parts_purchased))')],
