@@ -347,7 +347,7 @@ function renderTasks(){
     const progress=profile.role==="admin"
       ? `<div class="task-progress-list"><strong>Tiến độ từng người</strong>${(t.assignments||[]).map(a=>`<div class="task-progress-item"><span>${esc(a.profile?.full_name||a.profile?.email||"Nhân viên")}</span><span class="pill ${esc(a.status||"todo")}">${esc(statusText[a.status]||"Chưa làm")}</span>${a.status==="paused"&&a.pause_reason?`<small>${esc(a.pause_reason)}</small>`:""}</div>`).join("")||"<small>Chưa có phân công chi tiết.</small>"}${!(t.assignments||[]).length&&t.assignee_id?`<button class="btn btn-light" type="button" data-restore-task-assignee="${esc(t.id)}">Khôi phục phân công cũ cho ${esc(t.assignee?.full_name||t.assignee?.email||"nhân viên")}</button>`:""}</div>`
       : (own?.status==="paused"&&own.pause_reason?`<div class="task-notes"><strong>Lý do tạm dừng:</strong> ${esc(own.pause_reason)}</div>`:"");
-    const history=(taskHistory.filter(event=>event.task_id===t.id).slice(0,6).map(event=>`<div class="task-history-item"><span>${esc(event.employee?.full_name||event.employee?.email||"Nhân viên")} · ${esc(statusText[event.new_status]||event.new_status)}</span><small>${esc(fmtDate(event.changed_at))}${event.reason?" · "+esc(event.reason):""}</small></div>`).join(""));
+    const history=(taskHistory.filter(event=>event.task_id===t.id).map(event=>`<div class="task-history-item"><span>${esc(event.employee?.full_name||event.employee?.email||"Nhân viên")} · ${esc(statusText[event.new_status]||event.new_status)}</span><small>${esc(fmtDate(event.changed_at))}${event.reason?" · "+esc(event.reason):""}</small></div>`).join(""));
     let actions="";
     if(profile.role!=="admin"&&own&&status!=="done"){
       const progressBusy=taskProgressUpdates.has(t.id);
