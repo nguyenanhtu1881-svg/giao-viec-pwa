@@ -397,6 +397,11 @@ begin
 end;
 $publication$;
 
+-- Remove legacy index/constraint dependencies before dropping the sensitive columns.
+drop index if exists public.vehicle_intakes_external_parts_pending_idx;
+alter table public.vehicle_intakes
+  drop constraint if exists vehicle_intakes_external_parts_length_check;
+
 -- After migration and RPC cutover, the sensitive columns no longer exist on
 -- the broadly readable vehicle row and therefore cannot enter its Realtime payload.
 alter table public.vehicle_intakes
