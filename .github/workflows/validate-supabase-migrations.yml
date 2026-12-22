@@ -40,6 +40,27 @@ jobs:
           node-version: 22
       - name: Check browser JavaScript syntax
         run: node --check app.js
+      - name: Verify OCR plate normalization
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          import { runInNewContext } from "node:vm";
+          import assert from "node:assert/strict";
+          const app = readFileSync("app.js", "utf8");
+          const start = app.indexOf("function extractOcrPlate(");
+          const end = app.indexOf("// 1) Dán Project URL", start);
+          assert.ok(start >= 0 && end > start, "OCR plate parser must exist");
+          const parse = runInNewContext(app.slice(start, end) + "\\nextractOcrPlate;");
+          for (const [input, expected] of [
+            ["50H-00123", "50H-00123"],
+            ["50H-001.23", "50H-00123"],
+            ["51D 123.45", "51D-12345"],
+            ["Biển số: 51c-1234", "51C-1234"],
+            ["59LD-123.45", "59LD-12345"],
+            ["Không có biển số", ""],
+            ["", ""]
+          ]) assert.equal(parse(input), expected, input);
+          NODE
       - name: Check app.js DOM references
         run: |
           node --input-type=module <<'NODE'
