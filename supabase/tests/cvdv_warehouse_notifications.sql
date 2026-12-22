@@ -20,6 +20,10 @@ select set_config('request.jwt.claim.sub','95000000-0000-0000-0000-000000000001'
 select public.set_vehicle_intake_warehouse_status_checked(
  '95000000-0000-0000-0000-000000000010',null,null,'missing','pending',null,'unknown'
 );
+-- Saving the same missing state again must not create a duplicate notification.
+select public.set_vehicle_intake_warehouse_status_checked(
+ '95000000-0000-0000-0000-000000000010',null,null,'missing','pending',null,'missing'
+);
 
 do $warehouse$
 declare v_count integer;
