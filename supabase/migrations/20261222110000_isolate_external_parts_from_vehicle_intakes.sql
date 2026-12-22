@@ -37,7 +37,7 @@ using (
   exists (
     select 1
     from public.profiles p
-    join public.vehicle_intakes i on i.id = vehicle_intake_id
+    join public.vehicle_intakes i on i.id = vehicle_intake_external_parts.vehicle_intake_id
     where p.id = auth.uid()
       and p.active = true
       and (
