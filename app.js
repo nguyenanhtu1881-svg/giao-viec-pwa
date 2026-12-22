@@ -676,15 +676,15 @@ async function loadPositionSlots(){
     if(error||profileError)throw error||profileError;
   const used=new Set((slots||[]).map(s=>s.profile_id).filter(Boolean));
   host.innerHTML=(slots||[]).map(slot=>{
-    const candidates=(profiles||[]).filter(p=>p.active&&p.role===slot.account_role&&p.work_role===slot.work_role&&(!used.has(p.id)||p.id===slot.profile_id));
-    const opts='<option value="">Chưa liên kết tài khoản</option>'+candidates.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===slot.profile_id?"selected":"")+'>'+esc(p.full_name||p.email||"Nhân viên")+' · '+esc(p.work_role||"unassigned")+'</option>').join("");
+    const candidates=(profiles||[]).filter(p=>p.active&&p.role===slot.account_role&&(slot.work_role==="unassigned"||p.work_role===slot.work_role)&&(!used.has(p.id)||p.id===slot.profile_id));
+    const opts='<option value="" '+(!slot.profile_id?"selected":"")+'>Chưa liên kết tài khoản</option>'+(slot.profile_id&&!candidates.some(p=>p.id===slot.profile_id)?'<option value="'+esc(slot.profile_id)+'" selected>Liên kết không hợp lệ – chọn lại</option>':"") +candidates.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===slot.profile_id?"selected":"")+'>'+esc(p.full_name||p.email||"Nhân viên")+' · '+esc(p.work_role||"unassigned")+'</option>').join("");
     const linked=(profiles||[]).find(p=>p.id===slot.profile_id);
-    const linkedInactive=Boolean(slot.profile_id&&(!linked||!linked.active));
-    return '<article class="task-card"><div class="task-top"><div><div class="task-title">'+esc(slot.slot_label)+'</div><div class="task-meta">'+esc(slot.account_role==="admin"?"Admin":"Nhân viên")+' · '+esc(slot.work_role)+'</div></div><span class="pill '+(linked&&!linkedInactive?"done":"todo")+'">'+(linkedInactive?"Liên kết không hoạt động":linked?"Đã liên kết":"Còn trống")+'</span></div><div class="two-col"><label>Tài khoản<select data-position-profile="'+esc(slot.slot_key)+'">'+opts+'</select></label><button class="btn btn-light" type="button" data-save-position="'+esc(slot.slot_key)+'">Lưu vị trí</button></div></article>';
+    const linkedInactive=Boolean(slot.profile_id&&(!linked||!linked.active||linked.role!==slot.account_role||(slot.work_role!=="unassigned"&&linked.work_role!==slot.work_role)));
+    return '<article class="task-card"><div class="task-top"><div><div class="task-title">'+esc(slot.slot_label)+'</div><div class="task-meta">'+esc(slot.account_role==="admin"?"Admin":"Nhân viên")+' · '+esc(slot.work_role)+'</div></div><span class="pill '+(linked&&!linkedInactive?"done":"todo")+'">'+(linkedInactive?"Liên kết không hợp lệ":linked?"Đã liên kết":"Còn trống")+'</span></div><div class="two-col"><label>Tài khoản<select data-position-profile="'+esc(slot.slot_key)+'">'+opts+'</select></label><button class="btn btn-light" type="button" data-save-position="'+esc(slot.slot_key)+'">Lưu vị trí</button></div></article>';
   }).join("")||'<div class="empty">Chưa có vị trí mẫu.</div>';
   host.querySelectorAll("[data-save-position]").forEach(button=>button.addEventListener("click",async()=>{
     const key=button.dataset.savePosition,profileId=host.querySelector('[data-position-profile="'+key+'"]').value||null;
-    button.disabled=true;button.textContent="Đang lưu...";
+    if(profileId&&!candidates.some(p=>p.id===profileId)){msg("positionMessage","Vui lòng chọn tài khoản hợp lệ hoặc bỏ liên kết.");return}\n    button.disabled=true;button.textContent="Đang lưu...";
     try{
       const {error}=await supabaseClient.from("staff_position_slots").update({profile_id:profileId}).eq("slot_key",key);
       if(error)throw error;
