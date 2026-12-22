@@ -2291,7 +2291,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
 function setIntakeScreen(screen){
   const manager=profile?.role==="admin"||profile?.work_role==="manager";
   const advisor=profile?.work_role==="intake";
-  const allowed=manager?["queue","doing","completed","technicians"]:advisor?["queue","doing","completed"]:[];
+  const allowed=manager?["queue","doing","completed","technicians"]:advisor?["queue","doing","completed","technicians"]:[];
   if(!allowed.includes(screen))return;
   // The technician overview replaces the vehicle cards entirely. Do not
   // silently discard unsaved advisor or assignment edits when entering it.
@@ -2321,16 +2321,17 @@ function setIntakeScreen(screen){
   if(nav){
     const tabs=manager
       ? [{id:"queue",title:"Tiếp nhận xe",sub:"Chưa nhận / tạm dừng"},{id:"doing",title:"Xe đang sửa",sub:"KTV đang làm"},{id:"completed",title:"Xe hoàn thành",sub:"KTV đã hoàn tất"},{id:"technicians",title:"Danh sách KTV",sub:"Đang làm / đang bận"}]
-      : [{id:"queue",title:"Tiếp nhận xe",sub:"Chụp ảnh / xe chờ"},{id:"doing",title:"Xe đang sửa",sub:"Đã bắt đầu làm"},{id:"completed",title:"Xe hoàn thành",sub:"KTV đã hoàn tất"}];
+      : [{id:"queue",title:"Tiếp nhận xe",sub:"Chụp ảnh / xe chờ"},{id:"doing",title:"Xe đang sửa",sub:"Đã bắt đầu làm"},{id:"completed",title:"Xe hoàn thành",sub:"KTV đã hoàn tất"},{id:"technicians",title:"KTV bận / rảnh",sub:"Tình trạng kỹ thuật viên"}];
     nav.innerHTML=tabs.map(tab=>'<button type="button" class="screen-tab '+(screen===tab.id?"active":"")+'" data-intake-screen="'+tab.id+'">'+tab.title+'<small>'+tab.sub+'</small></button>').join("");
     nav.classList.remove("hidden");
     nav.querySelectorAll("[data-intake-screen]").forEach(button=>button.addEventListener("click",()=>setIntakeScreen(button.dataset.intakeScreen)));
   }
   $("advisorSection")?.classList.toggle("hidden",!advisor||screen!=="queue");
-  $("advisorTechniciansSection")?.classList.toggle("hidden",!advisor||screen!=="queue");
-  $("intakeHistorySection")?.classList.toggle("hidden",!manager&&!advisor);
+  $("advisorTechniciansSection")?.classList.toggle("hidden",!advisor||screen!=="technicians");
+  $("intakeHistorySection")?.classList.toggle("hidden",(!manager&&!advisor)||(advisor&&screen==="technicians"));
   const title=$("intakeHistorySection")?.querySelector("h2");
   if(title)title.textContent=screen==="queue"?"Tiếp nhận xe":screen==="doing"?"Danh sách xe đang sửa":screen==="completed"?"Danh sách xe đã hoàn thành":"Danh sách KTV đang làm và đang bận";
+  if(advisor&&screen==="technicians"){loadAdvisorTechnicians();return;}
   loadIntakes();
 }
 $("refreshIntakesBtn")?.addEventListener("click",()=>loadIntakes());
