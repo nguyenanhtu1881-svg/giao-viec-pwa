@@ -663,7 +663,8 @@ async function setupVehicleIntakeRealtime(userId){
       // Re-fetch authoritative state after reconnection so missed events do not
       // leave technician availability, timers, or intake cards stale.
       if(status==="SUBSCRIBED"){
-        // Also refresh on the first subscription: a change may have occurred\n        // between the initial fetch and the realtime connection.\n        refreshVehicleViews();
+        // Also refresh on the first subscription: a change may have occurred\n        // between the initial fetch and the realtime connection.
+        refreshVehicleViews();
         if(profile?.work_role==="intake")loadAdvisorNotifications();
         hasSubscribed=true;
       }
@@ -690,7 +691,8 @@ async function loadPositionSlots(){
     const key=button.dataset.savePosition,profileId=host.querySelector('[data-position-profile="'+key+'"]').value||null;
     const slot=(slots||[]).find(s=>s.slot_key===key);
     const selected=(profiles||[]).find(p=>p.id===profileId);
-    if(!slot||(profileId&&(!selected||!selected.active||selected.role!==slot.account_role||(slot.work_role!=="unassigned"&&selected.work_role!==slot.work_role)))){msg("positionMessage","Vui lòng chọn tài khoản hợp lệ hoặc bỏ liên kết.");return}\n    button.disabled=true;button.textContent="Đang lưu...";
+    if(!slot||(profileId&&(!selected||!selected.active||selected.role!==slot.account_role||(slot.work_role!=="unassigned"&&selected.work_role!==slot.work_role)))){msg("positionMessage","Vui lòng chọn tài khoản hợp lệ hoặc bỏ liên kết.");return}
+    button.disabled=true;button.textContent="Đang lưu...";
     try{
       const {error}=await supabaseClient.from("staff_position_slots").update({profile_id:profileId}).eq("slot_key",key);
       if(error)throw error;
