@@ -2224,6 +2224,29 @@ function setIntakeScreen(screen){
   const advisor=profile?.work_role==="intake";
   const allowed=manager?["queue","doing","completed","technicians"]:advisor?["queue","doing","completed"]:[];
   if(!allowed.includes(screen))return;
+  // The technician overview replaces the vehicle cards entirely. Do not
+  // silently discard unsaved advisor or assignment edits when entering it.
+  if(screen==="technicians"&&activeIntakeScreen!=="technicians"){
+    const host=$("intakeHistory");
+    const dirtyAdvisor=[...(host?.querySelectorAll("[data-save-advisor-details]")||[])].some(button=>{
+      const id=button.dataset.saveAdvisorDetails;
+      const urgent=host.querySelector('[data-advisor-urgent="'+id+'"]');
+      const delivery=host.querySelector('[data-advisor-delivery="'+id+'"]');
+      const parts=host.querySelector('[data-advisor-parts="'+id+'"]');
+      return urgent&&delivery&&parts&&(urgent.checked!==urgent.defaultChecked||delivery.value!==delivery.defaultValue||parts.value!==parts.defaultValue);
+    });
+    const dirtyAssignment=[...(host?.querySelectorAll("[data-tech-choice]")||[])].some(select=>{
+      const selected=[...select.options].filter(o=>o.selected).map(o=>o.value).sort();
+      const original=[...select.options].filter(o=>o.defaultSelected).map(o=>o.value).sort();
+      return JSON.stringify(selected)!==JSON.stringify(original);
+    });
+    if((dirtyAdvisor||dirtyAssignment)&&!confirm("Bạn có thay đổi chưa lưu trên hồ sơ xe. Chuyển sang danh sách KTV sẽ bỏ các thay đổi này. Bạn có muốn tiếp tục?"))return;
+    if(dirtyAdvisor||dirtyAssignment){
+      host.querySelectorAll("[data-advisor-urgent]").forEach(el=>el.checked=el.defaultChecked);
+      host.querySelectorAll("[data-advisor-delivery], [data-advisor-parts]").forEach(el=>el.value=el.defaultValue);
+      host.querySelectorAll("[data-tech-choice]").forEach(el=>[...el.options].forEach(o=>o.selected=o.defaultSelected));
+    }
+  }
   activeIntakeScreen=screen;
   const nav=$("vehicleScreenNav");
   if(nav){
