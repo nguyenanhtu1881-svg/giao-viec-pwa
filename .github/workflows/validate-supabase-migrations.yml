@@ -50,7 +50,7 @@ jobs:
           const start = app.indexOf("function extractOcrPlate(");
           const end = app.indexOf("// 1) Dán Project URL", start);
           assert.ok(start >= 0 && end > start, "OCR plate parser must exist");
-          const parse = runInNewContext(app.slice(start, end) + "\\nextractOcrPlate;");
+          const parse = runInNewContext(app.slice(start, end) + "\nextractOcrPlate;");
           for (const [input, expected] of [
             ["50H-00123", "50H-00123"],
             ["50H-001.23", "50H-00123"],
