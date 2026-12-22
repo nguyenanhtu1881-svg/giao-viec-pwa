@@ -12,7 +12,7 @@
 - Mỗi kỹ thuật viên có thể nhận nhiều xe nhưng chỉ được chạy đồng hồ làm việc trên một xe tại một thời điểm; xe tạm dừng không tính thời gian.
 - Cố vấn dịch vụ đánh dấu xe gấp, nhập thời gian dự kiến giao xe và ghi phụ tùng còn thiếu cần mua ngoài.
 - Kỹ thuật viên và quản lý nhìn thấy mức độ gấp, giờ giao dự kiến và thời gian thực làm; CVDV theo dõi tình trạng bận/rảnh.
-- Nhân viên kho phụ tùng có màn hình riêng, chỉ xem xe còn phụ tùng cần mua ngoài, tên từng phụ tùng và CVDV phụ trách; kho đánh dấu đã mua theo từng món, CVDV và quản lý thấy trạng thái đã mua/chờ mua.
+- Nhân viên phụ tùng có màn hình riêng gồm Phụ tùng cần mua, Phụ tùng chờ khách duyệt và Đã mua hàng; có thể xác nhận mua trực tiếp hoặc gửi giá và thời gian đặt hàng để CVDV xác nhận trước khi mua. CVDV và Quản lý theo dõi trạng thái cùng lịch sử.
 - Thông báo đẩy trên trình duyệt/thiết bị đã cấp quyền.
 - Lưu trữ hồ sơ tiếp nhận: chỉ xem xét dọn hồ sơ đã đóng đủ điều kiện sau 90 ngày; ảnh Storage được xử lý trước, sau đó mới xóa bản ghi. Hồ sơ còn kỹ thuật viên chưa hoàn thành không đủ điều kiện dọn.
 
@@ -23,8 +23,8 @@
 | Admin | Giao việc, quản lý nhân sự/vị trí, xem toàn bộ công việc và hồ sơ xe, phân công kỹ thuật viên, đóng hồ sơ ngoại lệ |
 | Quản lý xưởng | Xem hồ sơ xe, phân công/điều động KTV, theo dõi tiến độ và lịch sử; không có quyền quản trị tài khoản hoặc đóng ngoại lệ |
 | Cố vấn dịch vụ | Tiếp nhận xe tại vị trí được gán, theo dõi KTV bận/rảnh, đánh dấu xe gấp, nhập giờ giao dự kiến và phụ tùng cần mua ngoài |
-| Kỹ thuật viên | Xem xe được phân công, bắt đầu/tạm dừng/tiếp tục/hoàn thành phần việc; mỗi lần chỉ có một xe đang chạy |
-| Nhân viên phụ tùng | Chỉ xem các xe có yêu cầu mua ngoài, tên từng phụ tùng và CVDV phụ trách; cập nhật trạng thái đã mua theo từng món và có lịch sử thao tác |
+| Kỹ thuật viên | Theo dõi xe trong mục Đang sửa xe; bắt đầu, tạm dừng, tiếp tục hoặc hoàn thành; xe hoàn thành chuyển sang mục riêng; mỗi lần chỉ có một xe đang chạy |
+| Nhân viên phụ tùng | Xem phụ tùng cần mua, gửi giá và thời gian đặt hàng cho CVDV xác nhận hoặc đánh dấu đã mua; theo dõi hàng chờ khách duyệt và lịch sử thao tác |
 | Thủ kho | Xem toàn bộ hồ sơ xe và báo giá; cập nhật độc lập tình trạng phụ tùng trong kho và tình trạng báo giá, có lịch sử người cập nhật/thời gian; không có quyền quản trị hoặc điều hành như Quản lý |
 | Nhân viên | Xem và cập nhật các công việc được giao |
 
