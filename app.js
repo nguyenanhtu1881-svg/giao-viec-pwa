@@ -1797,12 +1797,16 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     const quotationLabels={unknown:"Chưa cập nhật",available:"Đủ chứng từ",missing:"Chưa có báo giá"};
     const warehouseStatusInfo=(isWarehouse||isManager||isAdvisor)?'<div class="task-meta"><span>Phụ tùng: <strong>'+esc(stockLabels[warehouseStatus.stock_status]||warehouseStatus.stock_status)+'</strong></span><span>Báo giá: <strong>'+esc(quotationLabels[warehouseStatus.quotation_status]||warehouseStatus.quotation_status)+'</strong></span></div>'+(warehouseStatus.updated_at?'<div class="task-meta"><span>Cập nhật trạng thái kho: '+esc(fmtDate(warehouseStatus.updated_at))+'</span></div>':"")+
       (warehouseStatus.missing_parts_note?'<div class="task-notes"><strong>Phụ tùng còn thiếu:</strong> '+esc(warehouseStatus.missing_parts_note)+'</div>':""):"";
-    const warehouseHistory=(isWarehouse||isManager||isAdvisor)?(warehouseEventsByIntake[r.id]||[]).slice(0,6).map(ev=>{
+    const warehouseEvents=(isWarehouse||isManager||isAdvisor)?(warehouseEventsByIntake[r.id]||[]):[];
+    const renderWarehouseEvent=ev=>{
       const field=ev.field_name==="stock_status"?"Xuất phụ tùng":"Tình trạng báo giá";
       const value=ev.field_name==="stock_status"?(stockLabels[ev.new_value]||ev.new_value):(quotationLabels[ev.new_value]||ev.new_value);
       return '<div class="task-notes"><strong>'+esc(field)+': '+esc(value)+'</strong> · '+esc(ev.actor_name||"Thủ kho")+' · '+esc(fmtDate(ev.created_at))+
         (ev.note?' — '+esc(ev.note):"")+'</div>';
-    }).join(""):"";
+    });
+    const warehouseHistory=warehouseEvents.slice(0,6).map(renderWarehouseEvent).join("")+
+      (warehouseEvents.length>6?'<details class="task-notes"><summary>Xem '+(warehouseEvents.length-6)+' cập nhật kho trước đó</summary>'+
+        warehouseEvents.slice(6).map(renderWarehouseEvent).join("")+'</details>':"");
     const warehouseControls=isWarehouse&&r.status!=="closed"
       ?'<div class="advisor-repair-fields warehouse-status-fields">'+
         '<label>Tình trạng xuất phụ tùng<select data-warehouse-stock="'+r.id+'" data-original-stock="'+esc(warehouseStatus.stock_status)+'"><option value="pending" '+(warehouseStatus.stock_status==="pending"?"selected":"")+' disabled>Chưa kiểm tra</option><option value="full" '+(warehouseStatus.stock_status==="full"?"selected":"")+'>Xuất kho đủ</option><option value="partial" '+(warehouseStatus.stock_status==="partial"?"selected":"")+'>Chưa xuất kho xong</option></select></label>'+
