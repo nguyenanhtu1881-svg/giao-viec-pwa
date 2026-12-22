@@ -1879,6 +1879,15 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
           warning.className="task-notes";
           warning.textContent="Thông tin xe đã được cập nhật ở nơi khác. Nội dung đang nhập được giữ; vui lòng tải lại và đối chiếu trước khi lưu.";
           button.parentElement.appendChild(warning);
+          const discard=document.createElement("button");
+          discard.type="button";
+          discard.className="secondary";
+          discard.textContent="Bỏ bản nháp và tải thông tin mới";
+          discard.addEventListener("click",()=>{
+            if(!confirm("Bỏ nội dung CVDV đang nhập trên xe này và tải thông tin mới?"))return;
+            loadIntakes(id);
+          });
+          button.parentElement.appendChild(discard);
         }
       }
     }
