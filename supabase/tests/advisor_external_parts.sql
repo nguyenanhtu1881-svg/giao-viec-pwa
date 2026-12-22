@@ -276,8 +276,8 @@ select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001'
 do $advisor_sees_purchase_status$
 begin
   if not exists (
-    select 1 from public.vehicle_intakes
-    where id='91000000-0000-0000-0000-000000000010'
+    select 1 from public.vehicle_intake_external_parts
+    where vehicle_intake_id='91000000-0000-0000-0000-000000000010'
       and 'Dây curoa' = any(external_parts_purchased)
       and not ('Lọc dầu động cơ' = any(external_parts_purchased))
       and not ('Lọc gió' = any(external_parts_purchased))
