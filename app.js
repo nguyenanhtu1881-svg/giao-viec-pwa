@@ -45,7 +45,7 @@ async function createIntakeAttachmentUrls(rows){
   return rows.map(row=>signedUrls.get(row.storage_path)||null);
 }
 const attachmentUploadsInProgress=new Set();
-let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], taskHistory = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", lastOcrPlate = "", intakeImageRevision = 0, taskAssignmentChannel = null, vehicleIntakeChannel = null, taskLoadSequence = 0, intakeLoadSequence = 0, techVehicleLoadSequence = 0, partsRequestRefreshInterval = null, vehicleIntakeRefreshTimeout = null, activeIntakeScreen = "queue", activeTechTab = "queue", activePartsTab = "pending", activeWarehouseTab = "pending";
+let supabaseClient = null, currentUser = null, profile = null, employees = [], tasks = [], taskHistory = [], activeFilter = "all", installPrompt = null, stationNo = null, lastOcrText = "", lastOcrPlate = "", intakeImageRevision = 0, taskAssignmentChannel = null, vehicleIntakeChannel = null, taskLoadSequence = 0, intakeLoadSequence = 0, techVehicleLoadSequence = 0, partsRequestRefreshInterval = null, vehicleIntakeRefreshTimeout = null, activeIntakeScreen = "queue", activeTechTab = "doing", activePartsTab = "pending", activeWarehouseTab = "pending";
 const vehicleProgressUpdates = new Set();
 const taskProgressUpdates = new Set();
 
@@ -952,7 +952,7 @@ async function loadTechVehicles(){
   const visibleTechVehicles=data.filter(r=>{
     const assignment=(r.assignments||[]).find(a=>a.technician_id===currentUser.id);
     const status=assignment?.status||"assigned";
-    return activeTechTab==="completed" ? status==="completed" : activeTechTab==="doing" ? (status==="in_progress"||status==="paused") : status==="assigned";
+    return activeTechTab==="completed" ? status==="completed" : status!=="completed";
   });
   host.innerHTML=visibleTechVehicles.map((r,i)=>{
     const assignment=(r.assignments||[]).find(a=>a.technician_id===currentUser.id);
