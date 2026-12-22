@@ -1138,6 +1138,7 @@ $("ocrButton").addEventListener("click",async()=>{
   if(validationError){msg("intakeMessage",validationError);return}
   if(!window.Tesseract){msg("intakeMessage","Không tải được công cụ OCR. Bạn có thể nhập biển số thủ công.");return}
   const imageRevision=intakeImageRevision;
+  const originalPlate=$("intakePlate").value, originalModel=$("intakeModel").value;
   $("ocrButton").disabled=true;$("ocrButton").textContent="Đang nhận dạng...";
   try{
     const {data}=await window.Tesseract.recognize(file,"eng");
@@ -1146,12 +1147,12 @@ $("ocrButton").addEventListener("click",async()=>{
     lastOcrText=data.text||"";
     const text=lastOcrText.toUpperCase().replace(/\s+/g," ");
     const match=text.match(/\b\d{2}\s*[A-Z]{1,2}\s*[-.]?\s*\d{4,5}\b/);
-    const modelMatch=text.match(/(?:MODEL|DONG XE|DÒNG XE|LOAI XE|LOẠI XE)\s*[:\-]\s*([^\n\r]{2,80})/);
-    if(modelMatch&&!$("intakeModel").value.trim())$("intakeModel").value=modelMatch[1].trim().slice(0,120);
+    const modelMatch=lastOcrText.toUpperCase().match(/(?:MODEL|DONG XE|DÒNG XE|LOAI XE|LOẠI XE)\s*[:\-]\s*([^\n\r]{2,80})/);
+    if(modelMatch&&$("intakeModel").value===originalModel&&!originalModel.trim())$("intakeModel").value=modelMatch[1].trim().slice(0,120);
     if(match){
       lastOcrPlate=match[0].replace(/\s+/g,"").replace(/(\d{2}[A-Z]{1,2})(\d{4,5})/,"$1-$2");
-      $("intakePlate").value=lastOcrPlate;
-      msg("intakeMessage","OCR đã gợi ý biển số. Vui lòng kiểm tra lại trước khi lưu.",false);
+      $("intakePlate").value===originalPlate&&($("intakePlate").value=lastOcrPlate);
+      msg("intakeMessage","OCR đã đọc biển số. Vui lòng đối chiếu biển số và dòng xe trước khi lưu.",false);
     }else{lastOcrPlate="";msg("intakeMessage","Chưa đọc được biển số rõ ràng. Vui lòng nhập thủ công.");}
   }catch(err){
     if(imageRevision===intakeImageRevision){console.error(err);msg("intakeMessage","OCR gặp lỗi. Vui lòng nhập biển số thủ công.");}
