@@ -71,7 +71,7 @@ jobs:
           const start = app.indexOf("function parsePartsOrderPrice(");
           const end = app.indexOf("async function loadPartsRequests(", start);
           assert.ok(start >= 0 && end > start);
-          const parse = runInNewContext(app.slice(start, end) + "\\nparsePartsOrderPrice;");
+          const parse = runInNewContext(app.slice(start, end) + "\nparsePartsOrderPrice;");
           for (const [input, expected] of [
             ["150000", 150000], ["150.000", 150000], ["1,250,000", 1250000],
             [" 1000 ", 1000], ["0", null], ["-100", null], ["1.5", null],
