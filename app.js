@@ -663,7 +663,8 @@ async function setupVehicleIntakeRealtime(userId){
       // Re-fetch authoritative state after reconnection so missed events do not
       // leave technician availability, timers, or intake cards stale.
       if(status==="SUBSCRIBED"){
-        // Also refresh on the first subscription: a change may have occurred\n        // between the initial fetch and the realtime connection.
+        // Also refresh on the first subscription: a change may have occurred
+        // between the initial fetch and the realtime connection.
         refreshVehicleViews();
         if(profile?.work_role==="intake")loadAdvisorNotifications();
         hasSubscribed=true;
