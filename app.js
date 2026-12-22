@@ -1410,7 +1410,8 @@ function toLocalDateTimeInput(value){
   return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
 
-async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null,discardAssignmentId=null){
+async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
+  const discardAssignmentId=arguments[2]??null;
   const loadSequence=++intakeLoadSequence,userId=currentUser?.id;
   const host=$("intakeHistory");if(!host)return;
   // Keep the existing form visible during refresh so edits are not lost.
