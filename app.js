@@ -1823,7 +1823,8 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     const attachmentControls=isAdvisor&&r.status!=="closed"
       ?'<div class="advisor-repair-fields attachment-upload-fields">'+
         '<label>Loại ảnh cần bổ sung<select data-attachment-type="'+r.id+'"><option value="plate">Ảnh biển số</option><option value="quotation">Báo giá</option><option value="repair_order">Phiếu sửa chữa</option><option value="inspection">Phiếu kiểm tra</option></select></label>'+
-        '<label>Chọn ảnh (có thể chọn nhiều ảnh)<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-attachment-files="'+r.id+'"><small class="muted">Mỗi ảnh tối đa 8 MB; JPG, PNG hoặc WebP.</small></label>'+
+        '<label>Chụp ảnh trực tiếp<input type="file" accept="image/*" capture="environment" data-attachment-camera="'+r.id+'"><small class="muted">Trên điện thoại có thể mở camera; trên máy tính tùy trình duyệt.</small></label>'+
+        '<label>Chèn ảnh từ thiết bị<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-attachment-files="'+r.id+'"><small class="muted">Mỗi ảnh tối đa 8 MB; JPG, PNG hoặc WebP.</small></label>'+
         '<button class="btn btn-light" type="button" data-upload-attachments="'+r.id+'">Tải ảnh lên hồ sơ xe</button></div>'
       :"";
 
@@ -1968,7 +1969,8 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     if(attachmentUploadsInProgress.has(intakeId))return;
     const typeInput=host.querySelector('[data-attachment-type="'+intakeId+'"]');
     const fileInput=host.querySelector('[data-attachment-files="'+intakeId+'"]');
-    const files=[...(fileInput?.files||[])];
+    const cameraInput=host.querySelector('[data-attachment-camera="'+intakeId+'"]');
+    const files=[...(fileInput?.files||[]),...(cameraInput?.files||[])];
     const documentType=typeInput?.value;
     if(!files.length){toast("Vui lòng chọn ít nhất một ảnh.");return}
     if(!["plate","quotation","repair_order","inspection"].includes(documentType)){toast("Loại ảnh không hợp lệ.");return}
@@ -1978,6 +1980,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     attachmentUploadsInProgress.add(intakeId);
     btn.disabled=true;
     if(fileInput)fileInput.disabled=true;
+    if(cameraInput)cameraInput.disabled=true;
     if(typeInput)typeInput.disabled=true;
     const uploadedUnrecorded=[];
     let saved=0;
@@ -2002,6 +2005,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
         saved++;
       }
       if(fileInput)fileInput.value="";
+      if(cameraInput)cameraInput.value="";
       toast("Đã lưu "+saved+" ảnh vào hồ sơ xe.");
       await loadIntakes();
     }catch(error){
@@ -2020,6 +2024,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       attachmentUploadsInProgress.delete(intakeId);
       btn.disabled=false;
       if(fileInput)fileInput.disabled=false;
+      if(cameraInput)cameraInput.disabled=false;
       if(typeInput)typeInput.disabled=false;
     }
   }));
