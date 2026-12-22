@@ -1410,7 +1410,7 @@ function toLocalDateTimeInput(value){
   return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
 
-async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
+async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null,discardAssignmentId=null){
   const loadSequence=++intakeLoadSequence,userId=currentUser?.id;
   const host=$("intakeHistory");if(!host)return;
   // Keep the existing form visible during refresh so edits are not lost.
@@ -1691,6 +1691,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   // Realtime updates can arrive while an advisor is typing.
   const assignmentDrafts=new Map();
   host.querySelectorAll("[data-tech-choice]").forEach(select=>{
+    if(select.dataset.techChoice===discardAssignmentId)return;
     const selected=[...select.options].filter(o=>o.selected).map(o=>o.value).sort();
     const original=[...select.options].filter(o=>o.defaultSelected).map(o=>o.value).sort();
     if(JSON.stringify(selected)!==JSON.stringify(original))
@@ -1856,8 +1857,17 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       select._assignmentDraftOriginal=draft.original;
       const warning=document.createElement("p");
       warning.className="task-notes";
-      warning.textContent="Phân công đã thay đổi trên hệ thống. Vui lòng kiểm tra và tải lại trước khi lưu.";
+      warning.textContent="Phân công đã thay đổi trên hệ thống. Bản nháp được giữ; hãy đối chiếu trước khi tải dữ liệu mới.";
       button.parentElement.appendChild(warning);
+      const discard=document.createElement("button");
+      discard.type="button";
+      discard.className="secondary";
+      discard.textContent="Bỏ bản nháp phân công và tải lại";
+      discard.addEventListener("click",()=>{
+        if(!confirm("Bỏ lựa chọn kỹ thuật viên đang nhập trên xe này và tải phân công mới?"))return;
+        loadIntakes(null,null,id);
+      });
+      button.parentElement.appendChild(discard);
       return;
     }
     [...select.options].forEach(o=>o.selected=draft.selected.includes(o.value));
