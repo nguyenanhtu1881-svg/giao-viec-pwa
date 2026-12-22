@@ -952,7 +952,7 @@ async function loadTechVehicles(){
   const visibleTechVehicles=data.filter(r=>{
     const assignment=(r.assignments||[]).find(a=>a.technician_id===currentUser.id);
     const status=assignment?.status||"assigned";
-    return activeTechTab==="completed" ? status==="completed" : status!=="completed";
+    return activeTechTab==="waiting" ? status==="assigned" : status==="in_progress"||status==="paused";
   });
   host.innerHTML=visibleTechVehicles.map((r,i)=>{
     const assignment=(r.assignments||[]).find(a=>a.technician_id===currentUser.id);
