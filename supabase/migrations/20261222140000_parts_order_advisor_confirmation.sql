@@ -194,4 +194,67 @@ $function$;
 revoke all on function public.get_vehicle_intake_external_part_order_status() from public,anon,authenticated;
 grant execute on function public.get_vehicle_intake_external_part_order_status() to authenticated;
 
+-- Do not allow the clerk to mark an advisor-submitted order as purchased
+-- until the responsible advisor has confirmed the order.
+create or replace function public.set_external_part_purchased(
+  p_vehicle_intake_id uuid,
+  p_part_name text,
+  p_purchased boolean
+)
+returns void language plpgsql security definer set search_path = ''
+as $function$
+declare
+  v_actor uuid := auth.uid();
+  v_part text := btrim(coalesce(p_part_name, ''));
+  v_action text := case when coalesce(p_purchased, false) then 'purchased' else 'purchase_undone' end;
+begin
+  if v_actor is null or not exists (
+    select 1 from public.profiles p
+    where p.id=v_actor and p.role='employee' and p.active=true and p.work_role='parts_clerk'
+  ) then
+    raise exception 'Chỉ nhân viên phụ tùng đang hoạt động mới được cập nhật trạng thái mua hàng.';
+  end if;
+  if v_part='' or char_length(v_part)>200 then raise exception 'Tên phụ tùng không hợp lệ.'; end if;
+
+  perform 1 from public.vehicle_intakes i
+  where i.id=p_vehicle_intake_id and i.status<>'closed'
+  for update;
+  if not found then raise exception 'Không tìm thấy hồ sơ xe đang mở.'; end if;
+
+  if coalesce(p_purchased,false) and exists (
+    select 1 from public.vehicle_intake_external_part_orders o
+    where o.vehicle_intake_id=p_vehicle_intake_id and o.part_name=v_part
+      and o.is_ordered=true and o.advisor_ordered_at is null
+  ) then
+    raise exception 'Đơn đặt hàng đang chờ CVDV xác nhận. Chưa thể xác nhận đã mua.';
+  end if;
+
+  update public.vehicle_intake_external_parts ep
+  set external_parts_purchased=case
+    when coalesce(p_purchased,false) then
+      case when v_part=any(ep.external_parts_purchased)
+        then ep.external_parts_purchased else array_append(ep.external_parts_purchased,v_part) end
+    else array_remove(ep.external_parts_purchased,v_part)
+  end,
+  updated_at=clock_timestamp()
+  from public.vehicle_intakes i
+  where ep.vehicle_intake_id=p_vehicle_intake_id and i.id=ep.vehicle_intake_id
+    and i.status<>'closed'
+    and exists (
+      select 1 from unnest(string_to_array(replace(coalesce(ep.external_parts,''),E'\r',''),E'\n')) part
+      where btrim(part)=v_part
+    )
+    and (coalesce(p_purchased,false) is distinct from (v_part=any(ep.external_parts_purchased)));
+
+  if not found then
+    raise exception 'Không tìm thấy phụ tùng cần cập nhật hoặc trạng thái đã được thay đổi ở thao tác khác.';
+  end if;
+
+  insert into public.vehicle_intake_external_part_events(vehicle_intake_id,part_name,action,actor_id)
+  values(p_vehicle_intake_id,v_part,v_action,v_actor);
+end;
+$function$;
+revoke all on function public.set_external_part_purchased(uuid,text,boolean) from public,anon,authenticated;
+grant execute on function public.set_external_part_purchased(uuid,text,boolean) to authenticated;
+
 commit;
