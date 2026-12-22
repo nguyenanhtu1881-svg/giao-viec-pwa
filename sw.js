@@ -1,5 +1,5 @@
-const CACHE="giao-viec-pwa-v22";
-const CORE=["./","./index.html","./styles.css","./app.js","./warehouse-screen-overrides.js","./manifest.webmanifest","./icon.svg"];
+const CACHE="giao-viec-pwa-v23";
+const CORE=["./","./index.html","./styles.css","./app.js","./warehouse-screen-overrides.js","./retail-quotes.js","./manifest.webmanifest","./icon.svg"];
 
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));
