@@ -760,6 +760,13 @@ jobs:
           # including the Phase 1 progress schema and manager dispatch permissions.
           supabase migration up --local --include-all
 
+      - name: Verify retail quotation permissions and replies
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
+          docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/retail_part_quotes.sql
+
       - name: Verify vehicle intake progress, permissions, and retention behavior
         shell: bash
         run: |
