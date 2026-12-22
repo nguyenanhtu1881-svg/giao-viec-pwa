@@ -25,7 +25,7 @@ set external_parts = excluded.external_parts,
     updated_at = excluded.updated_at;
 
 alter table public.vehicle_intake_external_parts enable row level security;
-revoke all on public.vehicle_intake_external_parts from public, anon;
+revoke all on public.vehicle_intake_external_parts from public, anon, authenticated;
 grant select on public.vehicle_intake_external_parts to authenticated;
 
 drop policy if exists vehicle_intake_external_parts_authorized_read
