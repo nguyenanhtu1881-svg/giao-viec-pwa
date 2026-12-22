@@ -644,6 +644,7 @@ async function setupVehicleIntakeRealtime(userId){
   };
   vehicleIntakeChannel=supabaseClient.channel("vehicle-intake-progress-"+userId)
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intakes"},refreshVehicleViews)
+    .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intake_external_parts"},refreshVehicleViews)
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intake_technicians"},refreshVehicleViews)
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"vehicle_intake_technician_events"},refreshVehicleViews)
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intake_warehouse_status"},refreshVehicleViews)
@@ -1416,7 +1417,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   if(!host.querySelector("[data-save-advisor-details], [data-save-warehouse-status]"))host.innerHTML='<div class="empty">Đang tải lịch sử...</div>';
   try{
   let q=supabaseClient.from("vehicle_intakes")
-    .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by,closed_at,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,external_parts,external_parts_purchased,updated_at")
+    .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by,closed_at,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,updated_at")
     .order("received_at",{ascending:false})
     .order("id",{ascending:false});
   if(profile.role==="employee"&&profile.work_role==="intake")q=q.eq("received_by",currentUser.id);
@@ -1624,6 +1625,25 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   const warehouseStatusByIntake=Object.fromEntries(warehouseStatusRows.map(row=>[row.vehicle_intake_id,row]));
   const warehouseEventsByIntake={};
   warehouseAuditRows.forEach(ev=>(warehouseEventsByIntake[ev.vehicle_intake_id]??=[]).push(ev));
+  const externalPartsRows=[];
+  if(isAdmin||isManager||isWarehouse||isAdvisor){
+    for(let batchStart=0;batchStart<data.length;batchStart+=100){
+      const batchIds=data.slice(batchStart,batchStart+100).map(row=>row.id);
+      const partsPage=await supabaseClient.from("vehicle_intake_external_parts")
+        .select("vehicle_intake_id,external_parts,external_parts_purchased")
+        .in("vehicle_intake_id",batchIds);
+      if(partsPage.error)throw partsPage.error;
+      externalPartsRows.push(...(partsPage.data||[]));
+      if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
+    }
+  }
+  const externalPartsByIntake=Object.fromEntries(externalPartsRows.map(row=>[row.vehicle_intake_id,row]));
+  data.forEach(row=>{
+    const parts=externalPartsByIntake[row.id];
+    row.external_parts=parts?.external_parts||"";
+    row.external_parts_purchased=parts?.external_parts_purchased||[];
+  });
+
   let externalPartOrderRows=[];
   if(isAdmin||isManager||isWarehouse||isAdvisor){
     const orderResult=await supabaseClient.rpc("get_vehicle_intake_external_part_order_status");
