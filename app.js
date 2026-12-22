@@ -1311,7 +1311,7 @@ function parsePartsOrderPrice(raw){
 async function loadPartsRequests(){
   if(loadPartsRequests.mutating)return;
   const host=$("partsRequestsList");if(!host||!currentUser||profile?.work_role!=="parts_clerk")return;
-  document.querySelectorAll("[data-parts-tab]").forEach(button=>button.onclick=()=>{activePartsTab=button.dataset.partsTab;document.querySelectorAll("[data-parts-tab]").forEach(item=>item.classList.toggle("active",item===button));loadPartsRequests();});
+  document.querySelectorAll("[data-parts-tab]").forEach(button=>{button.classList.toggle("active",button.dataset.partsTab===activePartsTab);button.onclick=()=>{activePartsTab=button.dataset.partsTab;document.querySelectorAll("[data-parts-tab]").forEach(item=>item.classList.toggle("active",item===button));loadPartsRequests();};});
   const sequence=(loadPartsRequests.sequence||0)+1;loadPartsRequests.sequence=sequence;
   const userId=currentUser.id;
   const sameSession=()=>currentUser?.id===userId&&profile?.work_role==="parts_clerk";
