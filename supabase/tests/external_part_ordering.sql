@@ -6,19 +6,21 @@ insert into auth.users (
   raw_app_meta_data, raw_user_meta_data
 ) values
   ('92000000-0000-0000-0000-000000000001','authenticated','authenticated','order-clerk@example.invalid','',now(),'{}','{}'),
-  ('92000000-0000-0000-0000-000000000002','authenticated','authenticated','order-outsider@example.invalid','',now(),'{}','{}');
+  ('92000000-0000-0000-0000-000000000002','authenticated','authenticated','order-outsider@example.invalid','',now(),'{}','{}'),
+  ('92000000-0000-0000-0000-000000000003','authenticated','authenticated','order-advisor@example.invalid','',now(),'{}','{}');
 
 insert into public.profiles(id,full_name,email,role,active,work_role)
 values
   ('92000000-0000-0000-0000-000000000001','Order Test Clerk','order-clerk@example.invalid','employee',true,'parts_clerk'),
-  ('92000000-0000-0000-0000-000000000002','Order Test Outsider','order-outsider@example.invalid','employee',true,'unassigned')
+  ('92000000-0000-0000-0000-000000000002','Order Test Outsider','order-outsider@example.invalid','employee',true,'unassigned'),
+  ('92000000-0000-0000-0000-000000000003','Order Test Advisor','order-advisor@example.invalid','employee',true,'intake')
 on conflict (id) do update set full_name=excluded.full_name,email=excluded.email,active=excluded.active,work_role=excluded.work_role,role=excluded.role;
 
 insert into public.vehicle_intakes
   (id,plate_number,image_path,station_no,received_by,received_at)
 values
   ('92000000-0000-0000-0000-000000000010','50H-92010','order-test/vehicle.jpg',1,
-   '92000000-0000-0000-0000-000000000001',now());
+   '92000000-0000-0000-0000-000000000003',now());
 
 insert into public.vehicle_intake_external_parts(
   vehicle_intake_id,external_parts,external_parts_purchased
@@ -44,7 +46,7 @@ end
 $order_requires_price$;
 
 select public.set_external_part_ordered(
-  '92000000-0000-0000-0000-000000000010','Lọc dầu',true,125000
+  '92000000-0000-0000-0000-000000000010','Lọc dầu',true,125000,now()-interval '1 hour'
 );
 
 do $order_saved$
@@ -64,7 +66,39 @@ begin
 end
 $order_saved$;
 
--- A part can then transition from ordered to purchased independently.
+-- The clerk cannot purchase an order until the responsible advisor confirms it.
+do $purchase_waits_for_advisor$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.set_external_part_purchased(
+      '92000000-0000-0000-0000-000000000010','Lọc dầu',true
+    );
+  exception when others then v_denied := true;
+  end;
+  if not v_denied then raise exception 'An unconfirmed order must not be marked purchased.'; end if;
+end
+$purchase_waits_for_advisor$;
+
+-- Only the advisor responsible for this vehicle can confirm the submitted order.
+select set_config('request.jwt.claim.sub','92000000-0000-0000-0000-000000000003',true);
+select public.confirm_external_part_order_by_advisor(
+  '92000000-0000-0000-0000-000000000010','Lọc dầu'
+);
+do $advisor_confirmation_saved$
+begin
+  if not exists (
+    select 1 from public.get_vehicle_intake_external_part_order_status()
+    where vehicle_intake_id='92000000-0000-0000-0000-000000000010'
+      and part_name='Lọc dầu'
+      and advisor_ordered_at is not null
+      and advisor_ordered_by_name='Order Test Advisor'
+  ) then raise exception 'Advisor confirmation must be visible to the responsible advisor.'; end if;
+end
+$advisor_confirmation_saved$;
+
+-- After the advisor confirmation, the clerk can record the actual purchase.
+select set_config('request.jwt.claim.sub','92000000-0000-0000-0000-000000000001',true);
 select public.set_external_part_purchased(
   '92000000-0000-0000-0000-000000000010','Lọc dầu',true
 );
