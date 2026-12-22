@@ -1,4 +1,4 @@
-const CACHE="giao-viec-pwa-v23";
+const CACHE="giao-viec-pwa-v24";
 const CORE=["./","./index.html","./styles.css","./app.js","./warehouse-screen-overrides.js","./retail-quotes.js","./manifest.webmanifest","./icon.svg"];
 
 self.addEventListener("install",event=>{
