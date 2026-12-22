@@ -6,12 +6,15 @@
   const message=document.getElementById("retailQuoteMessage"), bucket="retail-part-quotes";
   const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const session=()=>currentUser?.id;
+  const loadVersions=new WeakMap();
   async function load(host,isClerk){
     const uid=session();if(!uid)return;
+    const version=(loadVersions.get(host)||0)+1;loadVersions.set(host,version);
+    const isCurrent=()=>session()===uid&&loadVersions.get(host)===version;
     host.textContent="Đang tải...";
     try{
       const {data,error}=await supabaseClient.from("retail_part_quotes").select("*").order("created_at",{ascending:false});
-      if(error)throw error;if(session()!==uid)return;
+      if(error)throw error;if(!isCurrent())return;
       host.innerHTML="";if(!data?.length){host.textContent="Chưa có yêu cầu báo giá.";return;}
       for(const q of data){
         const card=document.createElement("article");card.className="task-card";
@@ -20,10 +23,12 @@
         const photos=document.createElement("div");card.append(photos);host.append(card);
         const path=q.advisor_id+"/"+q.id;
         const {data:files,error:fe}=await supabaseClient.storage.from(bucket).list(path,{limit:100});
+        if(!isCurrent())return;
         if(!fe&&files?.length){
           for(const f of files){
             if(!f.id)continue;
             const {data:signed}=await supabaseClient.storage.from(bucket).createSignedUrl(path+"/"+f.name,300);
+            if(!isCurrent())return;
             if(signed?.signedUrl){const a=document.createElement("a");a.href=signed.signedUrl;a.target="_blank";a.rel="noopener";a.textContent="Xem ảnh "+f.name;photos.append(a,document.createTextNode(" "));}
           }
         }else if(fe)photos.textContent="Không tải được ảnh tham khảo.";
@@ -38,7 +43,7 @@
           };card.append(f);
         }
       }
-    }catch(err){if(session()===uid)host.textContent=err.message||"Không tải được yêu cầu.";}
+    }catch(err){if(isCurrent())host.textContent=err.message||"Không tải được yêu cầu.";}
   }
   form.addEventListener("submit",async e=>{
     e.preventDefault();const uid=session(),desc=document.getElementById("retailQuoteDescription").value.trim();
