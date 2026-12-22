@@ -1647,6 +1647,9 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   let externalPartOrderRows=[],orderResultError=false;
   if(isAdmin||isManager||isWarehouse||isAdvisor){
     const orderResult=await supabaseClient.rpc("get_vehicle_intake_external_part_order_status");
+    // A newer refresh or a sign-out may have happened while the RPC was pending.
+    // Do not show an obsolete error notification in the next workspace.
+    if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
     if(orderResult.error){
       orderResultError=true;
       console.warn("External part order status unavailable",orderResult.error);
