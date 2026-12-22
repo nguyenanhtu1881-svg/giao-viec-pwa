@@ -61,6 +61,30 @@ begin
 end
 $owner$;
 
+-- Repeated "missing" saves do not spam; a later transition back to missing
+-- after the advisor has corrected the quotation must create a fresh alert.
+select set_config('request.jwt.claim.sub','95000000-0000-0000-0000-000000000001',true);
+select public.set_vehicle_intake_warehouse_status_checked(
+ '95000000-0000-0000-0000-000000000010',null,null,'available','pending',null,'missing'
+);
+select public.set_vehicle_intake_warehouse_status_checked(
+ '95000000-0000-0000-0000-000000000010',null,null,'missing','pending',null,'available'
+);
+
+select set_config('request.jwt.claim.sub','95000000-0000-0000-0000-000000000002',true);
+do $realert$
+declare v_total integer; v_unread integer;
+begin
+  select count(*),count(*) filter(where read_at is null)
+    into v_total,v_unread
+  from public.profile_notifications
+  where vehicle_intake_id='95000000-0000-0000-0000-000000000010';
+  if v_total<>2 or v_unread<>1 then
+    raise exception 'A new missing-quotation transition must create one fresh unread alert: total %, unread %.',v_total,v_unread;
+  end if;
+end
+$realert$;
+
 select set_config('request.jwt.claim.sub','95000000-0000-0000-0000-000000000003',true);
 do $other$
 declare v_count integer;
