@@ -329,7 +329,7 @@ jobs:
             ["Warehouse screen must expose only the two approved stock states and two quotation states",
               app.includes('>Xuất kho đủ</option>') && app.includes('>Chưa xuất kho xong</option>') && app.includes('>Đủ chứng từ</option>') && app.includes('>Chưa có báo giá</option>')],
             ["Warehouse must require a missing-parts note before saving incomplete stock",
-              app.includes('nextStock==="partial"&&!noteValue') && app.includes('Bắt buộc ghi rõ các mục chưa xuất.')],
+              app.includes('nextStock==="partial"&&!noteValue') && app.includes('Chưa xuất kho xong: bắt buộc ghi rõ các mục chưa xuất.')],
             ["Warehouse updates must use the checked RPC with expected values to prevent stale overwrites",
               app.includes('rpc("set_vehicle_intake_warehouse_status_checked"') && app.includes('p_expected_stock:stock.dataset.originalStock') && app.includes('p_expected_note:note.dataset.originalNote||null') && app.includes('p_expected_quotation:quote.dataset.originalQuote')],
             ["Warehouse screen must show status audit history and CVDV must see quotation-missing notifications",
