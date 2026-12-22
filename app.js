@@ -1624,6 +1624,19 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   const warehouseStatusByIntake=Object.fromEntries(warehouseStatusRows.map(row=>[row.vehicle_intake_id,row]));
   const warehouseEventsByIntake={};
   warehouseAuditRows.forEach(ev=>(warehouseEventsByIntake[ev.vehicle_intake_id]??=[]).push(ev));
+  let externalPartOrderRows=[];
+  if(isAdmin||isManager||isWarehouse||isAdvisor){
+    const orderResult=await supabaseClient.rpc("get_vehicle_intake_external_part_order_status");
+    if(orderResult.error){
+      console.warn("External part order status unavailable",orderResult.error);
+      toast("Chưa tải được trạng thái đặt hàng phụ tùng; vui lòng tải lại để xem đầy đủ.");
+    }else externalPartOrderRows=orderResult.data||[];
+    if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
+  }
+  const externalPartOrdersByIntake={};
+  externalPartOrderRows.forEach(row=>(externalPartOrdersByIntake[row.vehicle_intake_id]??=[]).push(row));
+  data.forEach(row=>{row.external_part_order_records=externalPartOrdersByIntake[row.id]||[];});
+
 
   const attachmentRows=[];
   for(let batchStart=0;batchStart<data.length;batchStart+=100){
@@ -1764,11 +1777,15 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       :"";
     const partsInfo=r.external_parts
       ?'<div class="task-notes"><strong>Phụ tùng mua ngoài:</strong></div>'+
-        r.external_parts.split(/\r?\n/).map(part=>part.trim()).filter(Boolean).map(part=>{
+        r.external_parts.split(/\r?\n/).map(part=>{
+          part=part.trim();if(!part)return "";
           const purchased=(r.external_parts_purchased||[]).includes(part);
-          return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+
-            (purchased?'<span class="pill done">Đã mua hàng</span>':'<span class="pill paused">Chờ mua</span>')+
-            '</div>';
+          const order=(r.external_part_order_records||[]).find(item=>item.part_name===part);
+          const status=purchased?'<span class="pill done">Đã mua hàng</span>':order?'<span class="pill doing">Đã đặt hàng</span>':'<span class="pill paused">Chờ mua</span>';
+          const orderInfo=order
+            ? '<div class="task-meta small">Đặt lúc: '+esc(fmtDate(order.ordered_at))+' · '+Number(order.order_price).toLocaleString("vi-VN")+' đ · '+esc(order.ordered_by_name||"Không rõ người đặt")+'</div>'
+            : "";
+          return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+status+'</div>'+orderInfo;
         }).join("")
       :"";
     const advisorControls=isAdvisor&&r.status!=="closed"
