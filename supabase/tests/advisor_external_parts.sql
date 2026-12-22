@@ -484,6 +484,9 @@ begin
      or has_table_privilege(current_user,'public.vehicle_intake_external_part_order_events','SELECT') then
     raise exception 'Technicians must not have direct SELECT privileges on parts purchase/order history tables.';
   end if;
+  if has_function_privilege(current_user,'public.get_vehicle_intake_external_part_order_status()','EXECUTE') then
+    raise exception 'Technicians must not have EXECUTE privilege on the advisor/oversight order-status RPC.';
+  end if;
   begin
     perform * from public.get_vehicle_intake_external_part_order_status();
   exception when others then
@@ -500,6 +503,9 @@ select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000002'
 do $parts_clerk_order_status_isolation$
 declare v_rpc_denied boolean := false;
 begin
+  if has_function_privilege(current_user,'public.get_vehicle_intake_external_part_order_status()','EXECUTE') then
+    raise exception 'Parts clerk must not have EXECUTE privilege on the advisor/oversight order-status RPC.';
+  end if;
   begin
     perform * from public.get_vehicle_intake_external_part_order_status();
   exception when others then
