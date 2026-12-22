@@ -1300,6 +1300,14 @@ $("technicianForm").addEventListener("submit",async e=>{
   }
 });
 
+// VND amounts must be positive safe integers; separators must be consistent.
+function parsePartsOrderPrice(raw){
+  const value=String(raw??"").trim();
+  if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+)$/.test(value))return null;
+  const amount=Number(value.replace(/[.,]/g,""));
+  return Number.isSafeInteger(amount)&&amount>0?amount:null;
+}
+
 async function loadPartsRequests(){
   if(loadPartsRequests.mutating)return;
   const host=$("partsRequestsList");if(!host||!currentUser||profile?.work_role!=="parts_clerk")return;
@@ -1365,8 +1373,8 @@ async function loadPartsRequests(){
       if(ordering){
         const raw=window.prompt("Nhập giá đặt hàng (chỉ nhập số VNĐ):");
         if(raw===null)return;
-        // Accept plain VND integers or correctly grouped thousands; never silently\n        // turn a negative or decimal amount into a different positive price.\n        const normalized=raw.trim();\n        if(!/^(?:\\d+|\\d{1,3}(?:[.,]\\d{3})+)$/.test(normalized)){toast("Giá không hợp lệ. Nhập số nguyên VNĐ, ví dụ 150000 hoặc 150.000.");return;}\n        price=Number(normalized.replace(/[.,]/g,""));
-        if(!Number.isSafeInteger(price)||price<=0){toast("Giá đặt hàng phải là số VNĐ lớn hơn 0.");return;}
+        price=parsePartsOrderPrice(raw);
+        if(price===null){toast("Giá không hợp lệ. Nhập số nguyên VNĐ, ví dụ 150000 hoặc 150.000.");return;}
         if(!confirm("Xác nhận đặt hàng phụ tùng: "+partName+"\nGiá đặt hàng: "+price.toLocaleString("vi-VN")+" đ?"))return;
       }
       if(loadPartsRequests.mutating||!sameSession())return;
