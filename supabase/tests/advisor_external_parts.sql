@@ -194,7 +194,13 @@ $other_advisor_order_visibility$;
 select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000002',true);
 
 -- The warehouse can mark one requested item as purchased without closing
--- the other items on the same vehicle.
+-- the other items on the same vehicle. A parts-clerk order must first be
+-- explicitly approved by the owning advisor.
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
+select public.confirm_external_part_order_by_advisor(
+  '91000000-0000-0000-0000-000000000010','Lọc dầu động cơ'
+);
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000002',true);
 select public.set_external_part_purchased(
   '91000000-0000-0000-0000-000000000010','Lọc dầu động cơ',true
 );
@@ -216,6 +222,15 @@ begin
 end
 $parts_clerk_partial_purchase$;
 
+-- The second requested part follows the same order-and-approval gate.
+select public.set_external_part_ordered(
+  '91000000-0000-0000-0000-000000000010','Dây curoa',true,95000,now()
+);
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
+select public.confirm_external_part_order_by_advisor(
+  '91000000-0000-0000-0000-000000000010','Dây curoa'
+);
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000002',true);
 select public.set_external_part_purchased(
   '91000000-0000-0000-0000-000000000010','Dây curoa',true
 );
