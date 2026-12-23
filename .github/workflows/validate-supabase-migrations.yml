@@ -541,6 +541,9 @@ jobs:
           const app = readFileSync("app.js", "utf8");
           const html = readFileSync("index.html", "utf8");
           const migration = readFileSync("supabase/migrations/20261219200000_parts_clerk_purchased_queue.sql", "utf8");
+          const intakeQueryStart = app.indexOf('let q=supabaseClient.from("vehicle_intakes")');
+          const intakeQueryEnd = app.indexOf('const isAdmin=profile.role==="admin"', intakeQueryStart);
+          const intakeQuery = intakeQueryStart >= 0 && intakeQueryEnd > intakeQueryStart ? app.slice(intakeQueryStart, intakeQueryEnd) : "";
           const errors = [];
           for (const [label, condition] of [
             ["KTV screen must expose waiting and doing tabs only", html.includes('data-tech-tab="waiting"') && html.includes('data-tech-tab="doing"') && !html.includes('data-tech-tab="completed"')],
@@ -549,6 +552,7 @@ jobs:
             ["Parts clerk screen must expose pending and purchased tabs", html.includes('data-parts-tab="pending"') && html.includes('data-parts-tab="purchased"')],
             ["Parts clerk list must separate pending, advisor-review and purchased parts", app.includes('activePartsTab==="purchased")return purchased.includes(part);') && app.includes('activePartsTab==="awaiting")return !purchased.includes(part)&&ordered.includes(part);') && app.includes('return !purchased.includes(part)&&!ordered.includes(part);') && app.includes('const partRows=row.visibleParts;')],
             ["Parts clerk RPC must return purchased as well as pending part requests", migration.includes('external_parts_purchased') && !migration.includes('not (btrim(part) = any(i.external_parts_purchased))')],
+            ["Warehouse vehicle query must not require technician assignment; only advisors are scoped to their own intake", intakeQuery.includes('.order("received_at",{ascending:false})') && intakeQuery.includes('if(profile.role==="employee"&&profile.work_role==="intake")q=q.eq("received_by",currentUser.id);') && !intakeQuery.includes("vehicle_intake_technicians") && !intakeQuery.includes("technician_assignments") && !intakeQuery.includes("assigned_to")],
             ["Warehouse screen must expose both stock and quotation tabs", html.includes('data-warehouse-tab="pending"') && html.includes('data-warehouse-tab="completed"')],
             ["Warehouse completed tab must require both fully issued stock and available quotation", app.includes('status.stock_status==="full"&&status.quotation_status==="available"')],
             ["Warehouse queue must include vehicles even before technician assignment", app.includes('return warehouseDrafts.has(r.id) || (activeWarehouseTab==="completed" ? completed : !completed);')],
