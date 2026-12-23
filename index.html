@@ -201,6 +201,11 @@
         <p class="muted small">Mỗi phụ tùng có hai cách xử lý: xác nhận đã mua hoặc gửi giá và thời gian đặt hàng để CVDV xác nhận.</p>
         <div class="screen-tabs" role="tablist" aria-label="Danh sách phụ tùng"><button class="btn btn-light active" type="button" data-parts-tab="pending">Phụ tùng cần mua</button><button class="btn btn-light" type="button" data-parts-tab="awaiting">Phụ tùng chờ khách duyệt</button><button class="btn btn-light" type="button" data-parts-tab="purchased">Đã mua hàng</button></div>
         <div id="partsRequestsList" class="task-list"><div class="empty">Đang tải yêu cầu mua phụ tùng...</div></div>
+        <details id="retailClerkDetails" class="task-card">
+          <summary>Yêu cầu báo giá phụ tùng bán lẻ</summary>
+          <p class="muted small">Các yêu cầu không cần biển số xe. Kiểm tra mô tả và ảnh tham khảo, sau đó gửi nội dung báo giá cho CVDV.</p>
+          <div id="retailClerkList" class="task-list"><div class="empty">Mở mục này để tải yêu cầu báo giá.</div></div>
+        </details>
       </section>
 
       <section id="advisorSetupSection" class="panel hidden">
