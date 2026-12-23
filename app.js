@@ -1579,6 +1579,22 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     return;
   }
 
+  const plateChangesByVehicle={};
+  if(isManager||isAdvisor){
+    for(let batchStart=0;batchStart<data.length;batchStart+=100){
+      const batchIds=data.slice(batchStart,batchStart+100).map(row=>row.id);
+      const page=await supabaseClient.from("vehicle_intake_plate_changes")
+        .select("vehicle_intake_id,old_plate_number,new_plate_number,changed_by_name,changed_at")
+        .in("vehicle_intake_id",batchIds)
+        .order("changed_at",{ascending:false});
+      if(page.error){
+        console.warn("Vehicle plate correction history unavailable",page.error);
+        break;
+      }
+      (page.data||[]).forEach(change=>(plateChangesByVehicle[change.vehicle_intake_id]??=[]).push(change));
+      if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
+    }
+  }
   const managerNicknameByTech=Object.fromEntries((nicknameRes.data||[]).map(row=>[row.technician_id,row.nickname]));
   const displayTechnicianName=(technicianId,fullName)=>managerNicknameByTech[technicianId]||fullName||"Kỹ thuật viên";
   const nicknamePanel=$("managerNicknamePanel");
@@ -1892,6 +1908,9 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       :"";
 
     const attachmentTypeLabels={plate:"Ảnh biển số",quotation:"Báo giá",repair_order:"Phiếu sửa chữa",inspection:"Phiếu kiểm tra"};
+    const plateCorrectionHistory=(plateChangesByVehicle[r.id]||[]).map(change=>
+      '<div class="task-meta small">Lịch sử biển số: '+esc(change.old_plate_number)+' → '+esc(change.new_plate_number)+' · '+esc(change.changed_by_name||"Nhân viên")+' · '+esc(fmtDate(change.changed_at))+'</div>'
+    ).join("");
     const vehicleAttachments=(attachmentsByIntake[r.id]||[]).map(file=>
       '<div class="task-meta attachment-row"><span>'+esc(attachmentTypeLabels[file.document_type]||file.document_type)+' · '+esc(file.file_name)+' · '+esc(fmtDate(file.created_at))+' · Người tải: '+esc(file.uploaderName)+'</span>'+
       (file.signedUrl?'<a href="'+esc(file.signedUrl)+'" target="_blank" rel="noopener">Xem ảnh</a>':'<small>Ảnh không khả dụng</small>')+'</div>'
@@ -1942,7 +1961,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(r.plate_number||"Chưa có biển số")+'</div><div class="task-actions">'+urgencyBadge+'<span class="pill '+esc(r.status)+'">'+esc(intakeLabel)+'</span></div></div>'+
       '<div class="task-meta"><span>Vị trí '+r.station_no+'</span><span>'+esc(fmtDate(r.received_at))+'</span><span>'+esc(r.document_type==="quotation"?"Báo giá":"Phiếu kiểm tra")+'</span></div>'+
       '<div class="task-meta"><span>'+esc(r.customer_name||"")+'</span><span>'+esc(r.vehicle_model||"")+'</span></div>'+
-      deliveryInfo+partsInfo+warehouseStatusInfo+warehouseHistory+warehouseControls+vehicleAttachments+attachmentControls+
+      deliveryInfo+partsInfo+warehouseStatusInfo+warehouseHistory+warehouseControls+plateCorrectionHistory+vehicleAttachments+attachmentControls+
       (signed[i]?'<a href="'+esc(signed[i])+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':'<small>Ảnh tạm thời không khả dụng.</small>')+
       '<div class="task-meta">Tiến độ kỹ thuật viên: '+techLine+'</div>'+
       (isAdmin&&r.admin_close_reason?'<div class="task-notes"><strong>Lý do Admin đóng:</strong> '+esc(r.admin_close_reason)+'</div>':"")+
