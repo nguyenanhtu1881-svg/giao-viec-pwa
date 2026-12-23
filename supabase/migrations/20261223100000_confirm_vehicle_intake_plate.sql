@@ -92,7 +92,7 @@ begin
     into v_actor_name from public.profiles p where p.id=v_actor;
 
   update public.vehicle_intakes
-  set plate_number=v_new_plate, updated_at=now()
+  set plate_number=v_new_plate, updated_at=clock_timestamp()
   where id=p_vehicle_intake_id;
 
   insert into public.vehicle_intake_plate_changes(
