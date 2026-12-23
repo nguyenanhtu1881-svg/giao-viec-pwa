@@ -3,7 +3,7 @@ begin;
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data) values
  ('97000000-0000-0000-0000-000000000001','authenticated','authenticated','plate-advisor@example.invalid','',now(),'{}','{}'),
- ('97000000-0000-0000-0000/000000000002','authenticated','authenticated','plate-other@example.invalid','',now(),'{}','{}'),
+ ('97000000-0000-0000-0000-000000000002','authenticated','authenticated','plate-other@example.invalid','',now(),'{}','{}'),
  ('97000000-0000-0000-0000-000000000003','authenticated','authenticated','plate-tech@example.invalid','',now(),'{}','{}');
 
 insert into public.profiles(id,full_name,email,role,active,work_role) values
