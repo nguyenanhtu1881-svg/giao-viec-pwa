@@ -551,6 +551,7 @@ jobs:
             ["Parts clerk RPC must return purchased as well as pending part requests", migration.includes('external_parts_purchased') && !migration.includes('not (btrim(part) = any(i.external_parts_purchased))')],
             ["Warehouse screen must expose both stock and quotation tabs", html.includes('data-warehouse-tab="pending"') && html.includes('data-warehouse-tab="completed"')],
             ["Warehouse completed tab must require both fully issued stock and available quotation", app.includes('status.stock_status==="full"&&status.quotation_status==="available"')],
+            ["Warehouse queue must include vehicles even before technician assignment", app.includes('return warehouseDrafts.has(r.id) || (activeWarehouseTab==="completed" ? completed : !completed);')],
             ["Warehouse tabs must only appear for the warehouse role", app.includes('show("warehouseScreenTabs",profile.work_role==="warehouse")')]
           ]) if (!condition) errors.push(label);
           if (errors.length) {
