@@ -12,7 +12,7 @@ as $$
     select 1
     from public.profiles
     where id = auth.uid()
-      and lower(email) = 'nguyenanhtu1881@gmail.com'
+      and username = 'nguyenanhtu1881'
       and role = 'admin'
       and active = true
   );
@@ -46,7 +46,7 @@ language plpgsql
 set search_path = ''
 as $$
 begin
-  if lower(old.email) = 'nguyenanhtu1881@gmail.com'
+  if old.username = 'nguyenanhtu1881'
      and (new.role <> 'admin' or new.active = false) then
     raise exception 'Không thể hạ quyền hoặc khóa tài khoản Admin chính.';
   end if;
