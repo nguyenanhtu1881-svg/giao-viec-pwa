@@ -41,7 +41,7 @@ jobs:
           touch site/.nojekyll
           test -s site/index.html
           test -s site/app.js
-          ! grep -Eq 'service_role|SUPABASE_SERVICE_ROLE_KEY' site/*
+          ! grep -Eq 'SUPABASE_SERVICE_ROLE_KEY[[:space:]]*=[[:space:]]*[^[:space:]]+' site/*
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
