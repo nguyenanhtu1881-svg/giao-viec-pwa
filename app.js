@@ -2064,7 +2064,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
 
   host.querySelectorAll("[data-upload-attachments]").forEach(btn=>btn.addEventListener("click",async()=>{
     const intakeId=btn.dataset.uploadAttachments;
-    if(attachmentUploadsInProgress.has(intakeId))return;
+    if(attachmentUploadsInProgress.size){toast("Đang tải ảnh hồ sơ khác. Vui lòng đợi hoàn tất.");return;}
     const typeInput=host.querySelector('[data-attachment-type="'+intakeId+'"]');
     const fileInput=host.querySelector('[data-attachment-files="'+intakeId+'"]');
     const cameraInput=host.querySelector('[data-attachment-camera="'+intakeId+'"]');
