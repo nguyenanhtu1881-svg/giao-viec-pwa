@@ -735,6 +735,8 @@ jobs:
             "supabase/migrations/20261222130000_retail_part_quotes.sql"
             # Two-step external-parts ordering depends on the order table and isolated parts source.
             "supabase/migrations/20261222140000_parts_order_advisor_confirmation.sql"
+            # Plate correction audit schema is new and must be excluded from the historical Production baseline comparison.
+            "supabase/migrations/20261223100000_confirm_vehicle_intake_plate.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
@@ -1040,12 +1042,13 @@ jobs:
             20261222120000
             20261222130000
             20261222140000
+            20261223100000
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
           done
           ACTUAL_COUNT="$(grep -Eo '[0-9]{14}' /tmp/supabase-migration-list.txt | sort -u | wc -l)"
-          test "$ACTUAL_COUNT" -eq 50
+          test "$ACTUAL_COUNT" -eq 51
 
       - name: Stop local Supabase database
         if: always() && steps.setup_cli.outcome == 'success'
