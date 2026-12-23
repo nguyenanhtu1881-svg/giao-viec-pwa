@@ -102,6 +102,7 @@ async function init(){
   if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
   if(!configured){show("configNotice");return}
   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  await refreshSignupCaptcha();
   const {data:{session}}=await supabaseClient.auth.getSession();
   if(session) await enterApp(session.user);
   // Supabase invokes this callback while holding its auth lock. Defer profile
@@ -132,6 +133,26 @@ async function init(){
     }
   });
 }
+let signupCaptchaChallengeId="";
+async function refreshSignupCaptcha(){
+  const image=$("signupCaptchaImage"),button=$("refreshSignupCaptchaBtn");
+  if(!supabaseClient||!image)return;
+  if(button)button.disabled=true;
+  try{
+    const {data,error}=await supabaseClient.functions.invoke("signup-by-username",{body:{action:"captcha"}});
+    if(error||!data?.challenge_id||!data?.image_svg)throw new Error(data?.error||"Không tải được mã xác nhận.");
+    signupCaptchaChallengeId=data.challenge_id;
+    image.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(data.image_svg);
+    image.alt="Mã xác nhận đã tải";
+    $("signupCaptchaAnswer").value="";
+  }catch(error){
+    signupCaptchaChallengeId="";
+    image.removeAttribute("src");
+    msg("signupMessage",error?.message||"Không tải được mã xác nhận. Vui lòng thử lại.");
+  }finally{if(button)button.disabled=false}
+}
+$("refreshSignupCaptchaBtn").addEventListener("click",refreshSignupCaptcha);
+$("signupCaptchaAnswer").addEventListener("input",()=>{$("signupCaptchaAnswer").value=$("signupCaptchaAnswer").value.toUpperCase().replace(/[^2-9A-HJ-NP-Z]/g,"").slice(0,5)});
 let signupUsernameManuallyEdited=false;
 $("signupUsername").addEventListener("input",()=>{signupUsernameManuallyEdited=true;});
 $("signupName").addEventListener("input",()=>{
@@ -144,30 +165,37 @@ $("signupName").addEventListener("input",()=>{
     .slice(0,32);
   $("signupUsername").value=generated;
 });
-$("signupForm").addEventListener("submit", async e => {
+$("signupForm").addEventListener("submit",async e=>{
   e.preventDefault();
-  if (!supabaseClient) return;
+  if(!supabaseClient)return;
   const form=$("signupForm"),button=form.querySelector('button[type="submit"]');
-  const full_name=$("signupName").value.trim(),username=$("signupUsername").value.trim().toLowerCase(),email=$("signupEmail").value.trim(),password=$("signupPassword").value;
+  const full_name=$("signupName").value.trim();
+  const username=$("signupUsername").value.trim().toLowerCase();
+  const password=$("signupPassword").value;
   const requested_work_role=$("signupWorkRole").value;
+  const captcha_answer=$("signupCaptchaAnswer").value.trim().toUpperCase();
   if(!full_name){msg("signupMessage","Vui lòng nhập họ và tên.");return}
   if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)){msg("signupMessage","Tên tài khoản gồm 3–32 ký tự: chữ thường, số, dấu chấm, gạch dưới hoặc gạch ngang.");return}
   if(!["intake","technician","parts_clerk","manager","warehouse"].includes(requested_work_role)){msg("signupMessage","Vui lòng chọn vị trí công việc.");return}
+  if(password.length<6){msg("signupMessage","Mật khẩu cần ít nhất 6 ký tự.");return}
+  if(!signupCaptchaChallengeId||!/^[2-9A-HJ-NP-Z]{5}$/.test(captcha_answer)){msg("signupMessage","Vui lòng nhập đúng 5 ký tự trong hình xác nhận.");return}
   button.disabled=true;
   msg("signupMessage","Đang tạo tài khoản...",false);
   try{
-    const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name,username,requested_work_role}}});
-    if(error)throw error;
-    if(data.session){
-      const {error:signOutError}=await supabaseClient.auth.signOut();
-      if(signOutError)console.warn("Could not end the temporary signup session",signOutError);
-    }
+    const {data,error}=await supabaseClient.functions.invoke("signup-by-username",{body:{
+      action:"register",full_name,username,password,requested_work_role,
+      challenge_id:signupCaptchaChallengeId,captcha_answer
+    }});
+    if(error||!data?.success)throw new Error(data?.error||"Đăng ký chưa thành công. Vui lòng thử lại.");
     form.reset();
     signupUsernameManuallyEdited=false;
-    msg("signupMessage","Đăng ký thành công. Vị trí đã chọn sẽ được gửi quản lý duyệt. Bạn có thể đăng nhập sau khi tài khoản và vị trí được kích hoạt.",false);
+    signupCaptchaChallengeId="";
+    msg("signupMessage","Đăng ký thành công. Tài khoản đang chờ quản lý kích hoạt.",false);
+    await refreshSignupCaptcha();
   }catch(error){
     console.error("Signup failed",error);
-    msg("signupMessage","Đăng ký chưa thành công: "+(error?.message||"Lỗi kết nối. Vui lòng thử lại."));
+    msg("signupMessage",error?.message||"Đăng ký chưa thành công. Vui lòng thử lại.");
+    await refreshSignupCaptcha();
   }finally{button.disabled=false}
 });
 $("loginForm").addEventListener("submit",async e=>{
