@@ -5,16 +5,16 @@ insert into auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data
 ) values
-  ('93000000-0000-0000-0000-000000000001','authenticated','authenticated','nguyenanhtu1881@gmail.com','',now(),'{}','{}'),
+  ('93000000-0000-0000-0000-000000000001','authenticated','authenticated','nguyenanhtu1881@accounts.hdmn.invalid','',now(),'{}','{}'),
   ('93000000-0000-0000-0000-000000000002','authenticated','authenticated','other-admin@example.invalid','',now(),'{}','{}'),
   ('93000000-0000-0000-0000-000000000003','authenticated','authenticated','staff-primary-test@example.invalid','',now(),'{}','{}');
 
-insert into public.profiles (id,full_name,email,role,active,work_role) values
+insert into public.profiles (id,full_name,email,username,role,active,work_role) values
   ('93000000-0000-0000-0000-000000000001','HDMN Primary Admin','nguyenanhtu1881@gmail.com','admin',true,'unassigned'),
-  ('93000000-0000-0000-0000-000000000002','Other Admin','other-admin@example.invalid','admin',true,'unassigned'),
-  ('93000000-0000-0000-0000-000000000003','Pending Staff','staff-primary-test@example.invalid','employee',false,'unassigned')
+  ('93000000-0000-0000-0000-000000000002','Other Admin','other-admin@example.invalid','otheradmin','admin',true,'unassigned'),
+  ('93000000-0000-0000-0000-000000000003','Pending Staff','staff-primary-test@example.invalid','staffprimarytest','employee',false,'unassigned')
 on conflict (id) do update set
-  full_name=excluded.full_name,email=excluded.email,role=excluded.role,
+  full_name=excluded.full_name,email=excluded.email,username=excluded.username,role=excluded.role,
   active=excluded.active,work_role=excluded.work_role;
 
 set local role authenticated;
