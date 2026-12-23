@@ -43,6 +43,30 @@ values
   ('10000000-0000-0000-0000-000000000008','50H-00008','phase1/test-8.jpg',1,'00000000-0000-0000-0000-000000000001',now() - interval '96 days'),
   ('10000000-0000-0000-0000-000000000009','50H-00009','phase1/test-9.jpg',1,'00000000-0000-0000-0000-000000000005',now());
 
+-- First plate confirmation must work for a previously blank intake and retain an audit row.
+update public.vehicle_intakes set plate_number=null
+where id='10000000-0000-0000-0000-000000000009';
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000005',true);
+do $
+declare v_version timestamptz;
+begin
+  select updated_at into v_version from public.vehicle_intakes
+  where id='10000000-0000-0000-0000-000000000009';
+  perform public.confirm_vehicle_intake_plate('10000000-0000-0000-0000-000000000009',v_version,'51H-12345');
+  if not exists (
+    select 1 from public.vehicle_intake_plate_changes
+    where vehicle_intake_id='10000000-0000-0000-0000-000000000009'
+      and old_plate_number is null and new_plate_number='51H-12345'
+      and changed_by='00000000-0000-0000-0000-000000000005'
+  ) then raise exception 'First plate confirmation audit missing'; end if;
+  if not exists (select 1 from public.vehicle_intakes
+    where id='10000000-0000-0000-0000-000000000009' and plate_number='51H-12345'
+  ) then raise exception 'First plate confirmation not saved'; end if;
+end;
+$;
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
 
