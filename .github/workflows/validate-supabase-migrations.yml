@@ -541,6 +541,8 @@ jobs:
           const app = readFileSync("app.js", "utf8");
           const html = readFileSync("index.html", "utf8");
           const migration = readFileSync("supabase/migrations/20261219200000_parts_clerk_purchased_queue.sql", "utf8");
+          const plateMigration = readFileSync("supabase/migrations/20261223100000_confirm_vehicle_intake_plate.sql", "utf8");
+          const firstPlateMigration = readFileSync("supabase/migrations/20261223110000_allow_first_confirmed_intake_plate.sql", "utf8");
           const intakeQueryStart = app.indexOf('let q=supabaseClient.from("vehicle_intakes")');
           const intakeQueryEnd = app.indexOf('const isAdmin=profile.role==="admin"', intakeQueryStart);
           const intakeQuery = intakeQueryStart >= 0 && intakeQueryEnd > intakeQueryStart ? app.slice(intakeQueryStart, intakeQueryEnd) : "";
@@ -553,6 +555,9 @@ jobs:
             ["Parts clerk list must separate pending, advisor-review and purchased parts", app.includes('activePartsTab==="purchased")return purchased.includes(part);') && app.includes('activePartsTab==="awaiting")return !purchased.includes(part)&&ordered.includes(part);') && app.includes('return !purchased.includes(part)&&!ordered.includes(part);') && app.includes('const partRows=row.visibleParts;')],
             ["Parts clerk RPC must return purchased as well as pending part requests", migration.includes('external_parts_purchased') && !migration.includes('not (btrim(part) = any(i.external_parts_purchased))')],
             ["Warehouse vehicle query must not require technician assignment; only advisors are scoped to their own intake", intakeQuery.includes('.order("received_at",{ascending:false})') && intakeQuery.includes('if(profile.role==="employee"&&profile.work_role==="intake")q=q.eq("received_by",currentUser.id);') && !intakeQuery.includes("vehicle_intake_technicians") && !intakeQuery.includes("technician_assignments") && !intakeQuery.includes("assigned_to")],
+            ["CVDV quotation OCR must offer confirmation when the intake plate is blank or differs from the quotation", app.includes("if(readPlate&&readPlate!==recordedPlate){") && app.includes("Hồ sơ xe hiện chưa có biển số.") && app.includes("confirm_vehicle_intake_plate")],
+            ["First confirmed OCR plate must be auditable even when the previous plate was blank", plateMigration.includes("old_plate_number text not null") && firstPlateMigration.includes("alter column old_plate_number drop not null") && plateMigration.includes("insert into public.vehicle_intake_plate_changes(")],
+            ["CVDV quotation OCR must reject conflicting plate/model readings across multiple images", app.includes("if(plates.length>1||models.length>1)") && app.includes("Không cập nhật dòng xe.")],
             ["Warehouse screen must expose both stock and quotation tabs", html.includes('data-warehouse-tab="pending"') && html.includes('data-warehouse-tab="completed"')],
             ["Warehouse completed tab must require both fully issued stock and available quotation", app.includes('status.stock_status==="full"&&status.quotation_status==="available"')],
             ["Warehouse queue must include vehicles even before technician assignment", app.includes('return warehouseDrafts.has(r.id) || (activeWarehouseTab==="completed" ? completed : !completed);')],
