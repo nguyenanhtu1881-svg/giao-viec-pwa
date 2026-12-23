@@ -48,7 +48,7 @@ begin
  begin
   perform public.confirm_vehicle_intake_plate(
    '97000000-0000-0000-0000-000000000010',
-   (select received_at from public.vehicle_intakes where id='97000000-0000-0000-0000-000000000010'),
+   now() - interval '1 day',
    '51H 11111'
   );
  exception when others then v_denied:=true;
