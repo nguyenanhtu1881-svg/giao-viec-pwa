@@ -1909,7 +1909,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
 
     const attachmentTypeLabels={plate:"Ảnh biển số",quotation:"Báo giá",repair_order:"Phiếu sửa chữa",inspection:"Phiếu kiểm tra"};
     const plateCorrectionHistory=(plateChangesByVehicle[r.id]||[]).map(change=>
-      '<div class="task-meta small">Lịch sử biển số: '+esc(change.old_plate_number)+' → '+esc(change.new_plate_number)+' · '+esc(change.changed_by_name||"Nhân viên")+' · '+esc(fmtDate(change.changed_at))+'</div>'
+      '<div class="task-meta small">Lịch sử biển số: '+esc(change.old_plate_number||"Chưa có biển số")+' → '+esc(change.new_plate_number)+' · '+esc(change.changed_by_name||"Nhân viên")+' · '+esc(fmtDate(change.changed_at))+'</div>'
     ).join("");
     const vehicleAttachments=(attachmentsByIntake[r.id]||[]).map(file=>
       '<div class="task-meta attachment-row"><span>'+esc(attachmentTypeLabels[file.document_type]||file.document_type)+' · '+esc(file.file_name)+' · '+esc(fmtDate(file.created_at))+' · Người tải: '+esc(file.uploaderName)+'</span>'+
@@ -2127,8 +2127,11 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
             const recordedPlate=normalizePlate(btn.dataset.intakePlate);
             const readPlate=normalizePlate(suggestedPlate);
             let correctionVersion=btn.dataset.intakeVersion;
-            if(readPlate&&recordedPlate&&readPlate!==recordedPlate){
-              const approved=confirm("Biển số trên báo giá là "+suggestedPlate+", khác biển số hồ sơ "+btn.dataset.intakePlate+".\n\nBạn đã kiểm tra đúng xe và muốn cập nhật biển số hồ sơ không?");
+            if(readPlate&&readPlate!==recordedPlate){
+              const plateDifferenceMessage=recordedPlate
+                ?"Biển số trên báo giá là "+suggestedPlate+", khác biển số hồ sơ "+btn.dataset.intakePlate+"."
+                :"Hồ sơ xe hiện chưa có biển số. Báo giá đọc được biển số "+suggestedPlate+".";
+              const approved=confirm(plateDifferenceMessage+"\n\nBạn đã kiểm tra đúng xe và muốn cập nhật biển số hồ sơ không?");
               if(approved){
                 const {error:plateError}=await supabaseClient.rpc("confirm_vehicle_intake_plate",{
                   p_vehicle_intake_id:intakeId,
