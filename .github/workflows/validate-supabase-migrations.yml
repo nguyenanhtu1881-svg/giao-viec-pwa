@@ -810,6 +810,13 @@ jobs:
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
           docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/signup_requested_work_role.sql
 
+      - name: Verify signup CAPTCHA privacy and Auth profile trigger
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
+          docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/signup_captcha_and_auth_trigger.sql
+
       - name: Verify persistent manager-only technician nicknames
         shell: bash
         run: |
@@ -1003,7 +1010,7 @@ jobs:
           end $$;
           SQL
 
-      - name: Verify local migration history has exactly the 52 tracked versions
+      - name: Verify local migration history has exactly the 53 tracked versions
         shell: bash
         run: |
           set -euo pipefail
@@ -1061,12 +1068,13 @@ jobs:
             20261222140000
             20261223100000
             20261223110000
+            20261223120000
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
           done
           ACTUAL_COUNT="$(grep -Eo '[0-9]{14}' /tmp/supabase-migration-list.txt | sort -u | wc -l)"
-          test "$ACTUAL_COUNT" -eq 52
+          test "$ACTUAL_COUNT" -eq 53
 
       - name: Stop local Supabase database
         if: always() && steps.setup_cli.outcome == 'success'
