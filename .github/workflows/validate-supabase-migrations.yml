@@ -879,7 +879,8 @@ jobs:
             ["Parts clerk UI must call the role-guarded ordering RPC", app.includes('rpc("set_external_part_ordered"')],
             ["Order RPC must send part, entered price and selected time", app.includes("p_part_name:partName,p_ordered:true") && app.includes("p_order_price:price") && app.includes("p_ordered_at:new Date(orderedAt).toISOString()")],
             ["Advisor-review and purchased queues must be separate", app.includes('activePartsTab==="awaiting"') && app.includes('activePartsTab==="purchased"')],
-            ["The UI must expose the customer-review queue tab", html.includes('data-parts-tab="awaiting"')],
+            ["The UI must expose the CVDV-confirmed order queue tab", html.includes('data-parts-tab="awaiting"')],
+            ["New CVDV confirmations must offer a correctly named action to open confirmed orders", app.includes('"Mở đơn hàng đã được CVDV xác nhận"') && app.includes('activePartsTab="awaiting"')],
             ["The UI must retain a separate purchased action", app.includes('data-part-purchase-toggle=')],
             ["The UI must display order price/time and provide advisor confirmation", app.includes('order.order_price') && app.includes('order.ordered_at') && app.includes('rpc("confirm_external_part_order_by_advisor"') && app.includes('advisor_ordered_at')]
           ]) if (!condition) errors.push(label);
