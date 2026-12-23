@@ -2177,7 +2177,13 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
         if(cleanupError)console.error("Could not clean unrecorded vehicle attachment objects",cleanupError);
       }
       if(saved){
-        toast("Đã lưu "+saved+" ảnh; ảnh còn lại tải chưa hoàn tất. Vui lòng kiểm tra hồ sơ và thử lại.");
+        // The saved files must not be uploaded again on retry. Reloading
+        // replaces the file inputs, so explicitly clear them and explain
+        // which files still need to be selected.
+        if(fileInput)fileInput.value="";
+        if(cameraInput)cameraInput.value="";
+        const remaining=files.slice(saved).map(file=>file.name||"ảnh chưa đặt tên");
+        alert("Đã lưu "+saved+" ảnh. Các ảnh chưa lưu:\\n"+remaining.join("\\n")+"\\n\\nVui lòng chọn lại chỉ các ảnh chưa lưu để tránh trùng hồ sơ.");
         await loadIntakes();
       }else{
         toast(error?.message||"Không tải được ảnh. Vui lòng thử lại.");
