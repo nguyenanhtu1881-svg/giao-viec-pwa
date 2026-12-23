@@ -1,0 +1,63 @@
+name: Deploy Staging PWA to GitHub Pages
+
+on:
+  push:
+    branches:
+      - codex/giao-viec-technical-fixes
+    paths:
+      - "index.html"
+      - "app.js"
+      - "styles.css"
+      - "sw.js"
+      - "manifest.webmanifest"
+      - "icon.svg"
+      - "warehouse-screen-overrides.js"
+      - "retail-quotes.js"
+      - ".github/workflows/deploy-staging-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: staging-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+
+      - name: Assemble static PWA only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p site
+          cp index.html app.js styles.css sw.js manifest.webmanifest icon.svg warehouse-screen-overrides.js retail-quotes.js site/
+          touch site/.nojekyll
+          test -s site/index.html
+          test -s site/app.js
+          ! grep -Eq 'service_role|SUPABASE_SERVICE_ROLE_KEY' site/*
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Staging PWA artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy HTTPS Staging PWA
+        id: deployment
+        uses: actions/deploy-pages@v4
