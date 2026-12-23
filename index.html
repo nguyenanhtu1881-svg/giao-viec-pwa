@@ -53,10 +53,17 @@
              autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="VD: nguyenvana">
     </label>
 
-    <label>Email (dùng nội bộ cho xác thực tài khoản)
-      <input id="signupEmail" type="email" required
-             autocomplete="email" placeholder="ten@email.com">
-    </label>
+    <div class="signup-captcha">
+      <div class="signup-captcha-image">
+        <img id="signupCaptchaImage" alt="Mã xác nhận hình ảnh">
+        <button id="refreshSignupCaptchaBtn" class="btn btn-light" type="button">Đổi mã</button>
+      </div>
+      <label>Mã xác nhận trong hình
+        <input id="signupCaptchaAnswer" type="text" required minlength="5" maxlength="5"
+               autocomplete="off" autocapitalize="characters" spellcheck="false"
+               placeholder="Nhập 5 ký tự">
+      </label>
+    </div>
 
     <label>Vị trí công việc hiện tại
       <select id="signupWorkRole" required>
