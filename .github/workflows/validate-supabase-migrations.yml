@@ -752,6 +752,7 @@ jobs:
             "supabase/migrations/20261222140000_parts_order_advisor_confirmation.sql"
             # Plate correction audit schema is new and must be excluded from the historical Production baseline comparison.
             "supabase/migrations/20261223100000_confirm_vehicle_intake_plate.sql"
+            "supabase/migrations/20261223110000_allow_first_confirmed_intake_plate.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
@@ -1002,7 +1003,7 @@ jobs:
           end $$;
           SQL
 
-      - name: Verify local migration history has exactly the 50 tracked versions
+      - name: Verify local migration history has exactly the 52 tracked versions
         shell: bash
         run: |
           set -euo pipefail
@@ -1059,12 +1060,13 @@ jobs:
             20261222130000
             20261222140000
             20261223100000
+            20261223110000
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
           done
           ACTUAL_COUNT="$(grep -Eo '[0-9]{14}' /tmp/supabase-migration-list.txt | sort -u | wc -l)"
-          test "$ACTUAL_COUNT" -eq 51
+          test "$ACTUAL_COUNT" -eq 52
 
       - name: Stop local Supabase database
         if: always() && steps.setup_cli.outcome == 'success'
