@@ -910,6 +910,13 @@ jobs:
           console.log("External parts ordering UI checks passed.");
           NODE
 
+      - name: Verify primary Admin can activate staff and other Admins cannot
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
+          docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/primary_admin_access.sql
+
       - name: Verify workshop manager access boundaries
         shell: bash
         run: |
@@ -1071,12 +1078,13 @@ jobs:
             20261223100000
             20261223110000
             20261223120000
+            20261223130000
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
           done
           ACTUAL_COUNT="$(grep -Eo '[0-9]{14}' /tmp/supabase-migration-list.txt | sort -u | wc -l)"
-          test "$ACTUAL_COUNT" -eq 53
+          test "$ACTUAL_COUNT" -eq 54
 
       - name: Stop local Supabase database
         if: always() && steps.setup_cli.outcome == 'success'
