@@ -66,6 +66,6 @@
     }catch(err){message.textContent=created?"Yêu cầu đã tạo; kiểm tra lại ảnh đính kèm.":err.message||"Không gửi được yêu cầu.";}
     finally{btn.disabled=false;}
   });
-  advisor.closest("details").addEventListener("toggle",e=>{if(e.target.open&&profile?.work_role==="intake")load(advisor,false);});
-  clerk.closest("details").addEventListener("toggle",e=>{if(e.target.open&&profile?.work_role==="parts_clerk")load(clerk,true);});
+  advisor?.closest("details")?.addEventListener("toggle",e=>{if(e.target.open&&profile?.work_role==="intake")load(advisor,false);});
+  clerk?.closest("details")?.addEventListener("toggle",e=>{if(e.target.open&&profile?.work_role==="parts_clerk")load(clerk,true);});
 })();
