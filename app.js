@@ -2107,15 +2107,34 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
             const normalizePlate=value=>String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
             const recordedPlate=normalizePlate(btn.dataset.intakePlate);
             const readPlate=normalizePlate(suggestedPlate);
+            let correctionVersion=btn.dataset.intakeVersion;
             if(readPlate&&recordedPlate&&readPlate!==recordedPlate){
-              alert("Cảnh báo: Biển số đọc từ báo giá ("+suggestedPlate+") khác hồ sơ ("+btn.dataset.intakePlate+"). Ảnh đã lưu; vui lòng kiểm tra đúng xe. Không tự cập nhật dòng xe.");
-            }else if(suggestedModel){
-              const model=prompt("Đối chiếu dòng xe trên báo giá. Chỉ lưu khi đúng hồ sơ này (biển số không thay đổi):",suggestedModel);
+              const approved=confirm("Biển số trên báo giá là "+suggestedPlate+", khác biển số hồ sơ "+btn.dataset.intakePlate+".\n\nBạn đã kiểm tra đúng xe và muốn cập nhật biển số hồ sơ không?");
+              if(approved){
+                const {error:plateError}=await supabaseClient.rpc("confirm_vehicle_intake_plate",{
+                  p_vehicle_intake_id:intakeId,
+                  p_expected_updated_at:correctionVersion,
+                  p_plate_number:suggestedPlate
+                });
+                if(plateError){
+                  toast("Chưa cập nhật biển số: "+plateError.message);
+                }else{
+                  toast("Đã cập nhật biển số sau khi CVDV xác nhận; lịch sử thay đổi đã được lưu.");
+                  const {data:latestVersion,error:versionError}=await supabaseClient
+                    .from("vehicle_intakes").select("updated_at").eq("id",intakeId).maybeSingle();
+                  if(!versionError&&latestVersion?.updated_at)correctionVersion=latestVersion.updated_at;
+                  else correctionVersion=null;
+                }
+              }
+            }
+            if(suggestedModel){
+              const model=prompt("Đối chiếu dòng xe trên báo giá. Chỉ lưu khi đúng hồ sơ này:",suggestedModel);
               if(model!==null&&model.trim()){
                 if(model.trim().length>120)toast("Dòng xe quá dài; chưa cập nhật.");
+                else if(!correctionVersion)toast("Không xác minh được phiên bản hồ sơ mới; vui lòng tải lại trước khi cập nhật dòng xe.");
                 else {
                   const {error:modelError}=await supabaseClient.rpc("confirm_vehicle_intake_model",{
-                    p_vehicle_intake_id:intakeId,p_expected_updated_at:btn.dataset.intakeVersion,p_model:model.trim()
+                    p_vehicle_intake_id:intakeId,p_expected_updated_at:correctionVersion,p_model:model.trim()
                   });
                   if(modelError)toast("Chưa cập nhật dòng xe: "+modelError.message);
                   else toast("Đã cập nhật dòng xe sau khi xác nhận.");
