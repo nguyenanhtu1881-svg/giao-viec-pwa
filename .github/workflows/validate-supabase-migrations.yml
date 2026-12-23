@@ -755,6 +755,8 @@ jobs:
             "supabase/migrations/20261223110000_allow_first_confirmed_intake_plate.sql"
             # CAPTCHA challenge storage and Auth signup trigger are new Staging-only schema.
             "supabase/migrations/20261223120000_signup_captcha_and_auth_trigger.sql"
+            # Primary-admin matching uses username, added by the deferred username-login foundation.
+            "supabase/migrations/20261223130000_set_hdmn_primary_admin_account.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
