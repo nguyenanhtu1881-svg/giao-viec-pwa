@@ -1492,6 +1492,8 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   const discardAssignmentId=arguments[2]??null;
   const loadSequence=++intakeLoadSequence,userId=currentUser?.id;
   const host=$("intakeHistory");if(!host)return;
+  // Preserve selected files when a background refresh would replace the inputs.
+  if(!arguments[3]&&[...host.querySelectorAll("[data-attachment-files], [data-attachment-camera]")].some(input=>input.files?.length))return;
   // Keep the existing form visible during refresh so edits are not lost.
   if(!host.querySelector("[data-save-advisor-details], [data-save-warehouse-status]"))host.innerHTML='<div class="empty">Đang tải lịch sử...</div>';
   try{
