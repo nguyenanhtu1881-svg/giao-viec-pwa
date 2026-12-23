@@ -548,8 +548,8 @@ jobs:
           const intakeQuery = intakeQueryStart >= 0 && intakeQueryEnd > intakeQueryStart ? app.slice(intakeQueryStart, intakeQueryEnd) : "";
           const errors = [];
           for (const [label, condition] of [
-            ["KTV screen must expose waiting and doing tabs only", html.includes('data-tech-tab="waiting"') && html.includes('data-tech-tab="doing"') && !html.includes('data-tech-tab="completed"')],
-            ["KTV waiting tab must show assigned vehicles; doing tab must include active and paused vehicles", app.includes('activeTechTab==="waiting" ? status==="assigned" : status==="in_progress"||status==="paused"')],
+            ["KTV screen must expose repair and completed tabs only", html.includes('data-tech-tab="doing"') && html.includes('data-tech-tab="completed"') && !html.includes('data-tech-tab="waiting"')],
+            ["KTV repair tab must include assigned, active and paused vehicles; completed tab must show completed vehicles", app.includes('activeTechTab==="completed" ? status==="completed" : status==="assigned"||status==="in_progress"||status==="paused"')],
             ["Paused KTV vehicles must stay in doing, show their pause reason and offer Continue", app.includes('status==="paused"&&assignment?.pause_reason?') && app.includes('if(status==="paused")actions=') && app.includes('>Tiếp tục</button>')],
             ["Parts clerk screen must expose pending and purchased tabs", html.includes('data-parts-tab="pending"') && html.includes('data-parts-tab="purchased"')],
             ["Parts clerk list must separate pending, advisor-review and purchased parts", app.includes('activePartsTab==="purchased")return purchased.includes(part);') && app.includes('activePartsTab==="awaiting")return !purchased.includes(part)&&ordered.includes(part);') && app.includes('return !purchased.includes(part)&&!ordered.includes(part);') && app.includes('const partRows=row.visibleParts;')],
