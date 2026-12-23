@@ -1355,7 +1355,7 @@ async function loadPartsRequests(){
       })};
     }).filter(row=>row.visibleParts.length);
     if(!visibleRequests.length){
-      host.innerHTML='<div class="empty">'+(activePartsTab==="purchased"?"Chưa có phụ tùng đã mua.":activePartsTab==="awaiting"?"Chưa có phụ tùng chờ khách duyệt.":"Không còn phụ tùng cần mua.")+'</div>';
+      host.innerHTML='<div class="empty">'+(activePartsTab==="purchased"?"Chưa có phụ tùng đã mua.":activePartsTab==="awaiting"?"Chưa có phụ tùng chờ CVDV xác nhận.":"Không còn phụ tùng cần mua.")+'</div>';
       return;
     }
     host.innerHTML=visibleRequests.map(row=>{
