@@ -1336,7 +1336,7 @@ async function loadPartsRequests(){
       const newlyConfirmed=Object.keys(approvalSnapshot).filter(key=>!previousApprovalSnapshot[key]);
       if(newlyConfirmed.length){
         const first=approvalSnapshot[newlyConfirmed[0]];
-        toastWithAction("CVDV đã xác nhận đặt hàng "+first.part+" · "+first.plate,"Mở phụ tùng chờ CVDV xác nhận",async()=>{
+        toastWithAction("CVDV đã xác nhận đặt hàng "+first.part+" · "+first.plate,"Mở đơn hàng đã được CVDV xác nhận",async()=>{
           activePartsTab="awaiting";
           await loadPartsRequests();
         });
