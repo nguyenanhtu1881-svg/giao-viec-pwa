@@ -1487,6 +1487,8 @@ function toLocalDateTimeInput(value){
 }
 
 async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
+  // Do not replace upload controls while files are being saved or reviewed.
+  if(attachmentUploadsInProgress.size && !arguments[3])return;
   const discardAssignmentId=arguments[2]??null;
   const loadSequence=++intakeLoadSequence,userId=currentUser?.id;
   const host=$("intakeHistory");if(!host)return;
@@ -2074,6 +2076,8 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     const invalid=files.find(file=>validateIntakeImage(file));
     if(invalid){toast(validateIntakeImage(invalid));return}
     attachmentUploadsInProgress.add(intakeId);
+    // Invalidate any refresh already in flight before the upload started.
+    ++intakeLoadSequence;
     btn.disabled=true;
     if(fileInput)fileInput.disabled=true;
     if(cameraInput)cameraInput.disabled=true;
@@ -2169,7 +2173,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       if(fileInput)fileInput.value="";
       if(cameraInput)cameraInput.value="";
       toast("Đã lưu "+saved+" ảnh vào hồ sơ xe.");
-      await loadIntakes();
+      await loadIntakes(null,null,null,true);
     }catch(error){
       console.error("Vehicle attachment upload failed",error);
       if(uploadedUnrecorded.length){
@@ -2184,7 +2188,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
         if(cameraInput)cameraInput.value="";
         const remaining=files.slice(saved).map(file=>file.name||"ảnh chưa đặt tên");
         alert("Đã lưu "+saved+" ảnh. Các ảnh chưa lưu:\n"+remaining.join("\n")+"\n\nVui lòng chọn lại chỉ các ảnh chưa lưu để tránh trùng hồ sơ.");
-        await loadIntakes();
+        await loadIntakes(null,null,null,true);
       }else{
         toast(error?.message||"Không tải được ảnh. Vui lòng thử lại.");
       }
