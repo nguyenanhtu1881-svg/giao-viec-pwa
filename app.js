@@ -2183,7 +2183,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
         if(fileInput)fileInput.value="";
         if(cameraInput)cameraInput.value="";
         const remaining=files.slice(saved).map(file=>file.name||"ảnh chưa đặt tên");
-        alert("Đã lưu "+saved+" ảnh. Các ảnh chưa lưu:\\n"+remaining.join("\\n")+"\\n\\nVui lòng chọn lại chỉ các ảnh chưa lưu để tránh trùng hồ sơ.");
+        alert("Đã lưu "+saved+" ảnh. Các ảnh chưa lưu:\n"+remaining.join("\n")+"\n\nVui lòng chọn lại chỉ các ảnh chưa lưu để tránh trùng hồ sơ.");
         await loadIntakes();
       }else{
         toast(error?.message||"Không tải được ảnh. Vui lòng thử lại.");
