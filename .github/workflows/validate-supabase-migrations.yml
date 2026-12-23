@@ -359,6 +359,8 @@ jobs:
               app.includes('rpc("get_parts_clerk_external_parts_requests"') && app.includes('work_role==="parts_clerk"')],
             ["Parts clerk screen must remain minimal",
               html.includes('id="partsClerkSection"') && html.includes('id="partsRequestsList"') && html.includes('id="taskBoardSection"')],
+            ["Parts clerk approval queue must clearly identify CVDV as the approver, not the customer",
+              html.includes("Chờ CVDV xác nhận") && app.includes("Chưa có phụ tùng chờ CVDV xác nhận.") && !html.includes("Phụ tùng chờ khách duyệt") && !app.includes("Chưa có phụ tùng chờ khách duyệt.")],
             ["Parts clerk must render each requested part with its own purchase status",
               app.includes('data-part-purchase-toggle') && app.includes('set_external_part_purchased') && app.includes('external_parts_purchased')],
             ["CVDV and Admin vehicle cards must show each outside part as purchased or still pending",
