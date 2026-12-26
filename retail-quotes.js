@@ -31,7 +31,7 @@
             if(!isCurrent())return;
             if(signed?.signedUrl){const a=document.createElement("a");a.href=signed.signedUrl;a.target="_blank";a.rel="noopener";a.textContent="Xem ảnh "+f.name;photos.append(a,document.createTextNode(" "));}
           }
-        }else if(fe)photos.textContent="Không tải được ảnh tham khảo.";
+        else if(fe)photos.textContent="Không tải được ảnh tham khảo.";
         if(isClerk&&q.status==="pending"){
           const f=document.createElement("form");f.className="task-form";
           f.innerHTML='<label>Nội dung báo giá *<textarea required maxlength="2000" rows="3"></textarea></label><button class="btn btn-primary" type="submit">Gửi báo giá</button>';
