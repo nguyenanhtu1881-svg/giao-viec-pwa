@@ -4,6 +4,14 @@
   if(!form)return;
   const advisor=document.getElementById("retailAdvisorList"), clerk=document.getElementById("retailClerkList");
   const message=document.getElementById("retailQuoteMessage"), bucket="retail-part-quotes";
+  const camera=document.getElementById("retailQuoteCamera"), gallery=document.getElementById("retailQuoteImages"), preview=document.getElementById("retailQuoteImagePreview");
+  const selectedFiles=()=>[...(camera?.files||[]),...(gallery?.files||[])];
+  function renderPhotoPreview(){
+    if(!preview)return;
+    preview.replaceChildren();
+    selectedFiles().slice(0,5).forEach(file=>{const img=document.createElement("img");img.alt=file.name;img.src=URL.createObjectURL(file);preview.append(img);});
+  }
+  [camera,gallery].forEach(input=>input?.addEventListener("change",renderPhotoPreview));
   const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const session=()=>currentUser?.id;
   const loadVersions=new WeakMap();
@@ -47,7 +55,7 @@
   }
   form.addEventListener("submit",async e=>{
     e.preventDefault();const uid=session(),desc=document.getElementById("retailQuoteDescription").value.trim();
-    const files=[...document.getElementById("retailQuoteImages").files];
+    const files=selectedFiles();
     if(!uid||!desc)return;
     if(files.length>5||files.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>8388608)){message.textContent="Tối đa 5 ảnh JPG, PNG hoặc WebP, mỗi ảnh không quá 8 MB.";return;}
     const btn=form.querySelector("button[type=submit]");btn.disabled=true;
@@ -61,7 +69,7 @@
         const {error:uploadError}=await supabaseClient.storage.from(bucket).upload(uid+"/"+id+"/"+(i+1)+"."+ext,f,{contentType:f.type,upsert:false});
         if(uploadError)failed++;
       }
-      form.reset();message.textContent=failed?"Đã gửi yêu cầu nhưng có "+failed+" ảnh tải lỗi. Vui lòng tạo yêu cầu mới nếu cần gửi lại ảnh.":"Đã gửi yêu cầu báo giá.";
+      form.reset();renderPhotoPreview();message.textContent=failed?"Đã gửi yêu cầu nhưng có "+failed+" ảnh tải lỗi. Vui lòng tạo yêu cầu mới nếu cần gửi lại ảnh.":"Đã gửi yêu cầu báo giá.";
       await load(advisor,false);
     }catch(err){message.textContent=created?"Yêu cầu đã tạo; kiểm tra lại ảnh đính kèm.":err.message||"Không gửi được yêu cầu.";}
     finally{btn.disabled=false;}
