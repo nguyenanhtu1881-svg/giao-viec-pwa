@@ -1605,6 +1605,15 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   ]);
   if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
 
+  // Advisor vehicle cards must remain visible even if the optional progress
+  // relation is temporarily unavailable. Manager assignment editing remains
+  // fail-closed because saving an empty picker could remove assignments.
+  if(isAdvisor && assignments.error){
+    console.warn("Advisor vehicle progress unavailable; rendering intake records",assignments.error);
+    assignments.data=[];
+    assignments.error=null;
+    toast("Danh sách xe vẫn được tải; tạm thời chưa tải được tiến độ kỹ thuật viên.");
+  }
   // Never render an empty technician picker when its source query failed:
   // saving that empty picker could unintentionally remove every assignment.
   if(assignments.error || (isManager && (techRes.error || nicknameRes.error))){
@@ -1773,7 +1782,12 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       const partsPage=await supabaseClient.from("vehicle_intake_external_parts")
         .select("vehicle_intake_id,external_parts,external_parts_purchased")
         .in("vehicle_intake_id",batchIds);
-      if(partsPage.error)throw partsPage.error;
+      if(partsPage.error){
+        if(!isAdvisor)throw partsPage.error;
+        console.warn("Advisor external-parts details unavailable; continuing vehicle list",partsPage.error);
+        toast("Danh sách xe vẫn được tải; thông tin phụ tùng mua ngoài tạm thời chưa hiển thị.");
+        break;
+      }
       externalPartsRows.push(...(partsPage.data||[]));
       if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
     }
