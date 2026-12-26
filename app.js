@@ -1868,6 +1868,14 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     if(stock.value!==original.stock||note.value!==original.note||quote.value!==original.quote)
       warehouseDrafts.set(id,{stock:stock.value,note:note.value,quote:quote.value,original});
   });
+  if(isAdvisor && typeof window.updateAdvisorDashboard==="function"){
+    const done=r=>r.status==="closed"||((byIntake[r.id]||[]).length>0&&(byIntake[r.id]||[]).every(a=>a.status==="completed"));
+    const doing=r=>!done(r)&&(byIntake[r.id]||[]).some(a=>a.status==="in_progress");
+    const today=new Date().toDateString();
+    const received=data.filter(r=>new Date(r.received_at).toDateString()===today).length;
+    const completed=data.filter(r=>done(r)&&new Date(r.closed_at||r.updated_at).toDateString()===today).length;
+    window.updateAdvisorDashboard({queue:data.filter(r=>!done(r)&&!doing(r)).length,doing:data.filter(doing).length,completed:data.filter(done).length,received,completedToday:completed});
+  }
   const visibleData=isWarehouse
     ? data.filter(r=>{
         const status=warehouseStatusByIntake[r.id]||{stock_status:"pending",quotation_status:"unknown"};
