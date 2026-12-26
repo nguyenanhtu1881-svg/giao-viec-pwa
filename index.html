@@ -116,6 +116,20 @@ body.advisor-future.advisor-workspace[data-advisor-page="notifications"] #adviso
 body.advisor-future.advisor-workspace[data-advisor-page="parts"] #advisorSection details{display:block!important}
 body.advisor-future.advisor-workspace[data-advisor-page="notifications"] #advisorSection > :not(:first-child){display:none!important}
 body.advisor-future.advisor-workspace:not(.home-dash) #advisorDash .dash-bottom{display:grid!important}
+</style><style id="advisor-page-visibility-fix">
+/* The advisor page isolation rule hides direct app sections with two IDs.
+   Restore each active page using equally specific selectors. */
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="queue"] #appView > #advisorSection,
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="queue"] #appView > #intakeHistorySection,
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="doing"] #appView > #intakeHistorySection,
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="completed"] #appView > #intakeHistorySection,
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="vehicles"] #appView > #intakeHistorySection,
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="photos"] #appView > #intakeHistorySection,
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="technicians"] #appView > #advisorTechniciansSection,
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="notifications"] #appView > #advisorSection,
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="profile"] #appView > #passwordSection {
+  display: block !important;
+}
 </style><style id="advisor-final-isolation">
 body.advisor-future.advisor-workspace #futureHero{display:none!important}
 body.advisor-future.advisor-workspace #appView > #advisorRetailSection{display:none!important}
