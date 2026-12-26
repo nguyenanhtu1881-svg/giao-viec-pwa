@@ -392,7 +392,6 @@ body.advisor-future.advisor-workspace[data-advisor-page="profile"] #appView > #p
  const screens=['queue','doing','completed','technicians','photos','vehicles'];
  const tab=dest==='photos'?'queue':dest==='vehicles'?'doing':dest;
  if(screens.includes(dest)){
-   // Use the existing role-aware navigation and its unsaved-change checks.
    setIntakeScreen(tab);
    if(activeIntakeScreen!==tab)return;
  }
@@ -400,8 +399,12 @@ body.advisor-future.advisor-workspace[data-advisor-page="profile"] #appView > #p
  document.body.classList.toggle('home-dash',home);
  document.body.dataset.advisorPage=dest;
  dash.querySelectorAll('.dash-bottom button').forEach(b=>b.classList.toggle('active',b.dataset.dest===dest));
- const retailSection=document.getElementById('advisorRetailSection');
- if(retailSection)retailSection.classList.toggle('hidden',dest!=='parts');
+ const toggle=(id,visible)=>{const el=document.getElementById(id);if(el)el.classList.toggle('hidden',!visible);};
+ toggle('advisorRetailSection',dest==='parts');
+ toggle('advisorSection',dest==='queue'||dest==='notifications');
+ toggle('advisorTechniciansSection',dest==='technicians');
+ toggle('intakeHistorySection',['queue','doing','completed','photos','vehicles'].includes(dest));
+ toggle('passwordSection',dest==='profile');
  if(dest==='parts')document.dispatchEvent(new Event('advisor-retail-open'));
  if(dest==='notifications')loadAdvisorNotifications();
  if(dest==='photos'){
@@ -443,5 +446,18 @@ const colors={queue:'#75e4ff',doing:'#78d9ff',completed:'#31edbb',photos:'#6bdcf
 function apply(){const d=document.getElementById('advisorDash');if(!d)return;d.querySelectorAll('[data-dest]').forEach(b=>{const k=b.dataset.dest,el=b.querySelector('b');if(!el||!paths[k])return;el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+paths[k]+'</svg>';if(colors[k])el.style.color=colors[k];});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();
 })();
-</script></body>
+</script><style id="advisor-navigation-repair">
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="parts"] #appView > #advisorRetailSection,
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="profile"] #appView > #passwordSection,
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="technicians"] #appView > #advisorTechniciansSection,
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="notifications"] #appView > #advisorSection,
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="queue"] #appView > #advisorSection,
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="queue"] #appView > #intakeHistorySection,
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="doing"] #appView > #intakeHistorySection,
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="completed"] #appView > #intakeHistorySection,
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="photos"] #appView > #intakeHistorySection,
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="vehicles"] #appView > #intakeHistorySection {display:block!important}
+body.advisor-future.advisor-workspace[data-advisor-page="notifications"] #advisorSection > .task-card {display:block!important}
+</style>
+</body>
 </html>
