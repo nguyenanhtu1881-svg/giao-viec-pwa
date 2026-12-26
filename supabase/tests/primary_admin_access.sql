@@ -10,7 +10,7 @@ insert into auth.users (
   ('93000000-0000-0000-0000-000000000003','authenticated','authenticated','staff-primary-test@example.invalid','',now(),'{}','{}');
 
 insert into public.profiles (id,full_name,email,username,role,active,work_role) values
-  ('93000000-0000-0000-0000-000000000001','HDMN Primary Admin','nguyenanhtu1881@gmail.com','admin',true,'unassigned'),
+  ('93000000-0000-0000-0000-000000000001','HDMN Primary Admin','nguyenanhtu1881@gmail.com','nguyenanhtu1881','admin',true,'unassigned'),
   ('93000000-0000-0000-0000-000000000002','Other Admin','other-admin@example.invalid','otheradmin','admin',true,'unassigned'),
   ('93000000-0000-0000-0000-000000000003','Pending Staff','staff-primary-test@example.invalid','staffprimarytest','employee',false,'unassigned')
 on conflict (id) do update set
