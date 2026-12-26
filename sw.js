@@ -1,5 +1,5 @@
-const CACHE="giao-viec-pwa-v29";
-const CORE=["./","./index.html","./styles.css","./app.js","./warehouse-screen-overrides.js","./retail-quotes.js","./manifest.webmanifest","./icon.svg","./assets/hd1000-showroom.webp"];
+const CACHE="giao-viec-pwa-v30";
+const CORE=["./","./index.html","./styles.css","./app.js","./warehouse-screen-overrides.js","./retail-quotes.js","./manifest.webmanifest","./icon.svg"];
 
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));
