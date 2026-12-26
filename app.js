@@ -1148,13 +1148,15 @@ $("stationForm").addEventListener("submit",async e=>{
 });
 const INTAKE_IMAGE_TYPES=["image/jpeg","image/png","image/webp"];
 const INTAKE_IMAGE_MAX_BYTES=8*1024*1024;
+function selectedIntakeImage(){return $("intakeGallery").files[0]||$("intakeImage").files[0];}
 function validateIntakeImage(file){
   if(!file)return "Chọn ảnh hồ sơ trước khi tiếp tục."; 
   if(!INTAKE_IMAGE_TYPES.includes(file.type))return "Định dạng ảnh không hợp lệ. Chỉ hỗ trợ JPG, PNG hoặc WebP."; 
   if(file.size>INTAKE_IMAGE_MAX_BYTES)return "Ảnh vượt quá giới hạn 8 MB."; 
   return "";
 }
-$("intakeImage").addEventListener("change",()=>{
+function onIntakeImageChange(source){
+  $(source==="intakeImage"?"intakeGallery":"intakeImage").value="";
   // Invalidate any OCR still running for the previous image and restore the
   // control so the newly selected image can be processed immediately.
   intakeImageRevision++;
@@ -1163,14 +1165,16 @@ $("intakeImage").addEventListener("change",()=>{
   if(lastOcrPlate && $("intakePlate").value===lastOcrPlate)$("intakePlate").value="";
   lastOcrPlate="";
   lastOcrText="";
-  const file=$("intakeImage").files[0];
+  const file=selectedIntakeImage();
   if(!file)return;
   const validationError=validateIntakeImage(file);
-  if(validationError){$("intakeImage").value="";msg("intakeMessage",validationError);return;}
+  if(validationError){$(source).value="";msg("intakeMessage",validationError);return;}
   $("ocrButton").click();
-});
+}
+$("intakeImage").addEventListener("change",()=>onIntakeImageChange("intakeImage"));
+$("intakeGallery").addEventListener("change",()=>onIntakeImageChange("intakeGallery"));
 $("ocrButton").addEventListener("click",async()=>{
-  const file=$("intakeImage").files[0];
+  const file=selectedIntakeImage();
   const validationError=validateIntakeImage(file);
   if(validationError){msg("intakeMessage",validationError);return}
   if(!window.Tesseract){msg("intakeMessage","Không tải được công cụ OCR. Bạn có thể nhập biển số thủ công.");return}
@@ -1199,7 +1203,7 @@ $("ocrButton").addEventListener("click",async()=>{
 });
 $("intakeForm").addEventListener("submit",async e=>{
   e.preventDefault();
-  const form=$("intakeForm"),submitButton=form.querySelector('button[type="submit"]'),file=$("intakeImage").files[0];
+  const form=$("intakeForm"),submitButton=form.querySelector('button[type="submit"]'),file=selectedIntakeImage();
   if(submitButton.disabled)return;
   if($("ocrButton").disabled){msg("intakeMessage","Vui lòng đợi OCR hoàn tất hoặc nhập biển số thủ công trước khi lưu.");return}
   const imageValidationError=validateIntakeImage(file);
@@ -1261,7 +1265,7 @@ $("intakeForm").addEventListener("submit",async e=>{
     }
 
     uploadedPath=null;
-    form.reset();lastOcrText="";lastOcrPlate="";intakeImageRevision++;toast("Đã lưu tiếp nhận xe.");msg("intakeMessage","Đã lưu hồ sơ.",false);await loadIntakes();
+    form.reset();lastOcrText="";lastOcrPlate="";intakeImageRevision++;toast("Đã lưu tiếp nhận xe.");msg("intakeMessage","Đã lưu hồ sơ. Xem xe mới trong danh sách Tiếp nhận xe bên dưới.",false);await loadIntakes(null,null,null,true);
   }catch(error){
     console.error("Vehicle intake submission failed",error);
     if(uploadedPath){
