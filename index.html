@@ -154,7 +154,25 @@ body.advisor-future.advisor-workspace[data-advisor-page="parts"] #advisorRetailS
 #intakeForm .two-col:has(>label[hidden]):not(:has(>label:not([hidden]))){display:none}
 .advisor-vehicle-detail>summary{cursor:pointer;color:#80d8ff;padding:10px 0;font-weight:600}
 .advisor-vehicle-detail[open]>summary{border-bottom:1px solid #35658a;margin-bottom:12px}
-</style></head>
+</style><style id="retail-intake-and-account-contrast">
+.retail-intake-camera{display:grid;gap:12px;padding:14px;border:2px dashed #55b7ef;border-radius:14px;background:#103453;color:#eaf6ff}
+.retail-intake-camera>strong{color:#fff}
+.retail-intake-camera small{color:#c7dced}
+.retail-photo-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.retail-photo-button{position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px;border:1px solid #58bce9;border-radius:10px;background:#0b2946;color:#fff!important;text-align:center;cursor:pointer}
+.retail-photo-button input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.retail-photo-preview{display:flex;gap:8px;flex-wrap:wrap}
+.retail-photo-preview img{width:76px;height:76px;object-fit:cover;border-radius:9px;border:1px solid #8bb9d7}
+body.advisor-future.advisor-workspace #passwordSection{background:#fff!important;color:#172b43!important;border-color:#dce4ee!important}
+body.advisor-future.advisor-workspace #passwordSection h2,
+body.advisor-future.advisor-workspace #passwordSection label,
+body.advisor-future.advisor-workspace #passwordSection .muted,
+body.advisor-future.advisor-workspace #passwordSection .eyebrow{color:#172b43!important}
+body.advisor-future.advisor-workspace #passwordSection input{background:#fff!important;color:#172b43!important;border-color:#cbd5e1!important}
+body.advisor-future.advisor-workspace #passwordSection .btn-light{background:#edf4ff!important;color:#0757a8!important;border-color:#c8d8eb!important}
+@media(max-width:560px){.retail-photo-actions{grid-template-columns:1fr}}
+</style>
+</head>
 <body>
   <header class="topbar">
     <div class="brand"><span class="brand-icon">✓</span><div><strong>Giao Việc</strong><small>Đơn giản · Nhanh chóng · Hiệu quả</small></div></div>
@@ -339,7 +357,7 @@ body.advisor-future.advisor-workspace[data-advisor-page="parts"] #advisorRetailS
       <section id="advisorRetailSection" class="panel hidden"><h2>Yêu cầu báo giá phụ tùng bán lẻ</h2>
           <form id="retailQuoteForm" class="task-form">
             <label>Nội dung phụ tùng cần báo giá *<textarea id="retailQuoteDescription" required maxlength="2000" rows="3"></textarea></label>
-            <label>Ảnh tham khảo (tối đa 5 ảnh)<input id="retailQuoteImages" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+            <div class="retail-intake-camera"><strong>Ảnh vật tư tham khảo (không cần biển số xe)</strong><div class="retail-photo-actions"><label class="retail-photo-button">📷 Chụp ảnh<input id="retailQuoteCamera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label><label class="retail-photo-button">▧ Chọn từ thư viện<input id="retailQuoteImages" type="file" accept="image/jpeg,image/png,image/webp" multiple></label></div><small class="muted">Tối đa 5 ảnh JPG, PNG hoặc WebP · mỗi ảnh không quá 8 MB</small><div id="retailQuoteImagePreview" class="retail-photo-preview"></div></div>
             <button class="btn btn-primary" type="submit">Gửi yêu cầu báo giá</button>
             <p id="retailQuoteMessage" class="message" aria-live="polite"></p>
           </form><div id="retailAdvisorList" class="task-list"></div>
