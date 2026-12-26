@@ -90,7 +90,7 @@ body.advisor-future.advisor-workspace #advisorDash .dash-panel{background:linear
 body.advisor-future.advisor-workspace #advisorDash .dash-bottom{background:linear-gradient(90deg,#052344,#04182f)!important;border:1px solid #2a9bdb!important;color:#fff}
 body.advisor-future.advisor-workspace #advisorDash .dash-bottom button.active{background:linear-gradient(#087bd8,#06447f)!important}
 body.advisor-future.advisor-workspace #futureHero{min-height:190px!important;background:linear-gradient(90deg,#031c3d 0%,#07548b 100%)!important;border-color:#39bfff!important}
-body.advisor-future.advisor-workspace #futureHero svg{display:none}
+
 body.advisor-future.advisor-workspace #futureHero .hero-copy{max-width:100%;color:#fff}
 body.advisor-future.advisor-workspace #futureHero .hero-copy strong{color:#fff}
 </style></head>
@@ -375,6 +375,15 @@ body.advisor-future.advisor-workspace #futureHero .hero-copy strong{color:#fff}
  const label=document.getElementById('roleLabel');
  let was=false;function sync(){const active=!!label&&label.textContent.trim()==='CỐ VẤN DỊCH VỤ'&&!app.classList.contains('hidden')&&!document.getElementById('welcomeTitle').textContent.includes('cần đổi mật khẩu');if(active&&!was){document.body.classList.add('home-dash');}if(!active)document.body.classList.remove('home-dash');was=active;}
  new MutationObserver(sync).observe(label,{childList:true,subtree:true,characterData:true});new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:['class']});sync();
+})();
+</script><style>
+body.advisor-future.advisor-workspace #futureHero.photo-ready{background-image:linear-gradient(90deg,rgba(2,23,51,.93),rgba(3,35,75,.45) 42%,transparent 75%),var(--truck-photo)!important;background-size:cover!important;background-position:center!important;min-height:210px!important}
+body.advisor-future.advisor-workspace #futureHero.photo-ready svg{display:none!important}
+body.advisor-future.advisor-workspace #futureHero.photo-ready .hero-copy{max-width:48%}
+</style><script>
+(function(){const hero=document.getElementById('futureHero');if(!hero)return;
+const url='https://hyundaivina.com.vn/images/xe/HD1000-dau-keo/IMG_4112_DL.jpg';
+const photo=new Image();photo.onload=function(){hero.style.setProperty('--truck-photo','url("'+url+'")');hero.classList.add('photo-ready')};photo.src=url;
 })();
 </script></body>
 </html>
