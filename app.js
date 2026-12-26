@@ -321,7 +321,8 @@ async function enterApp(user){
   }
   if(profile.work_role==="intake"){activeIntakeScreen="queue";await loadAdvisorTechnicians();await loadAdvisorNotifications();if(partsRequestRefreshInterval)clearInterval(partsRequestRefreshInterval);partsRequestRefreshInterval=setInterval(()=>{if(currentUser?.id===user.id&&profile?.work_role==="intake")loadIntakes();},12000);const {data:station}=await supabaseClient.from("intake_station_users").select("station_no").eq("profile_id",user.id).maybeSingle();stationNo=station?.station_no||null; $("stationBadge").textContent=stationNo?`VỊ TRÍ ${stationNo}`:"Chưa được gán vị trí"; $("intakeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);}
   if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager"||profile.work_role==="warehouse"){
-    if(profile.role==="admin"||profile.work_role==="manager"||profile.work_role==="intake")setIntakeScreen("queue");
+    if(profile.role==="admin"||profile.work_role==="manager")setIntakeScreen("queue");
+    else if(profile.work_role==="intake")setIntakeScreen("vehicles");
     else await loadIntakes();
   }
   $("listHeading").textContent=profile.role==="admin"?"Tất cả công việc":"Công việc của tôi";
