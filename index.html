@@ -9,6 +9,33 @@
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <title>Giao Việc</title>
+<style>
+body.advisor-future{background:#07172c;color:#e7f3ff;--ink:#e7f3ff;--muted:#a9bfd6;--line:#244767;--blue:#37bfff;--blue2:#0874d0;--bg:#07172c}
+.advisor-future .topbar{background:#081e39;border-color:#1b486b;color:#fff;height:62px}
+.advisor-future .brand-icon{background:#1268ad;box-shadow:0 0 16px #12baff55}
+.advisor-future .container{max-width:1080px;margin:18px auto}
+.advisor-future .welcome-row{padding:12px 0;color:#fff}
+.advisor-future .eyebrow{color:#62d5ff}
+.advisor-future .panel,.advisor-future .task-card,.advisor-future .summary-card{background:#102942;color:#eaf6ff;border-color:#245375;box-shadow:0 4px 20px #0002}
+.advisor-future input,.advisor-future select,.advisor-future textarea{background:#0b2036;color:#eef7ff;border-color:#365b78}
+.advisor-future .btn-light,.advisor-future .screen-tab{background:#102d49;color:#e2f5ff;border:1px solid #28577a}
+.advisor-future .screen-tab.active,.advisor-future .btn-primary{background:#0876c9;color:white;border-color:#42c9ff}
+.advisor-future .vehicle-screen-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.advisor-future .screen-tab{border-radius:14px;padding:14px 8px;min-height:68px;font-weight:700;cursor:pointer;box-shadow:inset 0 1px #ffffff15}
+.advisor-future .screen-tab small{display:block;color:#a8c7e2;margin-top:4px;font-weight:400}
+.advisor-future .screen-tab.active small{color:white}
+.advisor-future .vehicle-screen-nav.hidden{display:none}
+.advisor-future .pill{color:#b7eaff}
+.advisor-future .footer-note{color:#9cb8d0}
+#futureHero{display:none}
+.advisor-future #futureHero{display:flex;position:relative;overflow:hidden;align-items:center;min-height:170px;border:1px solid #2377a7;border-radius:20px;background:radial-gradient(ellipse at 78% 40%,#175c90,#09213e 65%,#07182e);box-shadow:0 0 24px #008dce22;margin:8px 0 16px;padding:20px}
+#futureHero .hero-copy{position:relative;z-index:1;max-width:50%;pointer-events:none}
+#futureHero .hero-copy strong{display:block;font-size:clamp(18px,3vw,32px);color:#fff;line-height:1.15}
+#futureHero .hero-copy small{color:#7bdbff;letter-spacing:2px;font-size:11px;font-weight:700}
+#futureHero svg{position:absolute;right:0;bottom:0;width:56%;height:100%;max-height:220px}
+.advisor-future .panel h2,.advisor-future .task-card h3{color:#f1f8ff}
+@media(max-width:600px){.advisor-future .vehicle-screen-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.advisor-future .screen-tab{min-height:58px;padding:9px 5px}.advisor-future .container{padding:0 10px 24px}#futureHero{min-height:130px!important;padding:12px!important}#futureHero svg{width:58%}}
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -143,6 +170,11 @@
         </div>
         <div id="taskList" class="task-list"><div class="empty">Đang tải công việc...</div></div>
       </section>
+      <div id="futureHero" aria-label="Minh họa xe tải Hyundai HD1000"><div class="hero-copy"><small>HDMN TM · SERVICE</small><strong>Hyundai HD1000</strong><span style="color:#b7dcf6;font-size:12px">Trung tâm điều hành dịch vụ</span></div>
+<svg viewBox="0 0 420 180" role="img" aria-label="Minh họa xe tải đầu kéo Hyundai HD1000" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="cab" x2=".7" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#9db6cc"/></linearGradient><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#1e5375"/><stop offset="1" stop-color="#071525"/></linearGradient></defs>
+<path d="M0 158 Q180 135 420 153" fill="none" stroke="#36caff" stroke-width="2" opacity=".7"/>
+<g transform="translate(8 10)"><path d="M124 117 L350 115 384 130 380 143 126 146Z" fill="#273c52" stroke="#6d91aa"/><path d="M196 109 L350 107 380 117 225 123Z" fill="#5b7186"/><path d="M64 34 Q67 23 84 22 L165 23 193 39 202 112 188 135 70 138 43 122 44 61Z" fill="url(#cab)" stroke="#d7e9f6" stroke-width="2"/><path d="M65 39 L145 38 153 76 53 79Z" fill="url(#glass)" stroke="#56758e" stroke-width="3"/><path d="M157 39 L181 47 189 78 163 74Z" fill="url(#glass)" stroke="#56758e" stroke-width="3"/><path d="M48 88 L151 86 153 119 46 120Z" fill="#233b50"/><path d="M55 94 L143 92 M54 101 L144 99 M53 109 L145 107" stroke="#90a5b5" stroke-width="3"/><path d="M48 123 L154 122 161 135 53 138Z" fill="#a8bdcc"/><path d="M53 123 L75 122 75 130 54 131 M123 121 L149 120 150 128 124 129" fill="#eaf8ff"/><path d="M161 81 L190 84 194 108 166 108Z" fill="#b8ccdc"/><path d="M184 55 L199 53 201 70 194 71" fill="#263d50"/><g fill="#101d2c" stroke="#49677e" stroke-width="4"><circle cx="111" cy="138" r="20"/><circle cx="275" cy="137" r="19"/><circle cx="330" cy="137" r="19"/></g><g fill="#9cb3c5"><circle cx="111" cy="138" r="9"/><circle cx="275" cy="137" r="8"/><circle cx="330" cy="137" r="8"/></g><text x="166" y="94" font-size="9" font-weight="bold" fill="#12334b">HD1000</text></g></svg></div>
       <nav id="vehicleScreenNav" class="vehicle-screen-nav hidden" aria-label="Màn hình điều hành xe"></nav>
       <section id="advisorSection" class="panel hidden">
         <div class="task-card">
@@ -244,5 +276,12 @@
   <script src="./app.js"></script>
   <script src="./warehouse-screen-overrides.js"></script>
   <script src="./retail-quotes.js"></script>
+<script>
+(function(){
+ const label=document.getElementById('roleLabel'), app=document.getElementById('appView'), title=document.getElementById('welcomeTitle');
+ function sync(){document.body.classList.toggle('advisor-future',!!label&&label.textContent.trim()==='CỐ VẤN DỊCH VỤ'&&!app.classList.contains('hidden')&&!title.textContent.includes('cần đổi mật khẩu'));}
+ if(label&&app&&title){const observer=new MutationObserver(sync);observer.observe(label,{childList:true,subtree:true,characterData:true});observer.observe(app,{attributes:true,attributeFilter:['class']});observer.observe(title,{childList:true,subtree:true,characterData:true});sync();}
+})();
+</script>
 </body>
 </html>
