@@ -11,7 +11,6 @@ on:
       - "sw.js"
       - "manifest.webmanifest"
       - "icon.svg"
-      - "assets/hd1000-showroom.webp"
       - "warehouse-screen-overrides.js"
       - "retail-quotes.js"
       - ".github/workflows/deploy-staging-pages.yml"
@@ -39,9 +38,6 @@ jobs:
           set -euo pipefail
           mkdir -p site
           cp index.html app.js styles.css sw.js manifest.webmanifest icon.svg warehouse-screen-overrides.js retail-quotes.js site/
-          mkdir -p site/assets
-          cp assets/hd1000-showroom.webp site/assets/
-          test -s site/assets/hd1000-showroom.webp
           touch site/.nojekyll
           test -s site/index.html
           test -s site/app.js
