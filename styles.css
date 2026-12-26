@@ -38,3 +38,52 @@
 .part-order-form{display:grid;gap:10px;width:100%;padding:12px;margin:8px 0;background:#f7f9fc;border:1px solid var(--line);border-radius:10px}.part-order-form label{display:grid;gap:6px}.part-order-form input{min-width:0}.external-part-row{align-items:center;flex-wrap:wrap}
 
 .signup-captcha{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#f7f9fc}.signup-captcha-image{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.signup-captcha-image img{display:block;width:190px;height:58px;max-width:100%;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff}.signup-captcha label{display:grid;gap:6px}.signup-captcha input{text-transform:uppercase;letter-spacing:.12em;max-width:220px}
+
+/* Service advisor workspace: compact navigation and task-first layout. */
+.advisor-workspace{--blue:#0057a8;--blue2:#004783;--ink:#172b43;--muted:#607187;--line:#dce4ee;--bg:#f3f6fa}
+.advisor-workspace .topbar{height:64px;background:#073765;color:white;border:0;box-shadow:0 2px 10px #12304b16}
+.advisor-workspace .brand-icon{background:#fff;color:#073765;border-radius:10px;width:36px;height:36px;font-size:22px}
+.advisor-workspace .brand strong{font-size:18px}
+.advisor-workspace .brand small{color:#d3e4f6;font-size:11px}
+.advisor-workspace #logoutBtn{color:#fff;border:1px solid #ffffff55}
+.advisor-workspace .container{max-width:1120px;margin:22px auto}
+.advisor-workspace #appView:not(.hidden){display:flex;flex-direction:column}
+.advisor-workspace #appView>.welcome-row{order:0;margin-bottom:16px}
+.advisor-workspace #welcomeTitle{font-size:24px;margin:0}
+.advisor-workspace #vehicleScreenNav{order:1;gap:6px;margin-bottom:14px;background:#e4ebf4;padding:5px;border-radius:14px}
+.advisor-workspace .vehicle-screen-nav .screen-tab{border:0;background:transparent;border-radius:10px;min-height:48px;font-size:14px;color:#42546c}
+.advisor-workspace .vehicle-screen-nav .screen-tab.active{background:white;color:var(--blue);box-shadow:0 2px 6px #1c35551a}
+.advisor-workspace .vehicle-screen-nav .screen-tab small{display:none}
+.advisor-workspace #advisorSection,.advisor-workspace #advisorTechniciansSection,.advisor-workspace #intakeHistorySection{order:2}
+.advisor-workspace #passwordSection{order:8}
+.advisor-workspace .footer-note{order:9}
+.advisor-workspace .panel{border-radius:16px;padding:20px;box-shadow:0 3px 12px #15345a08;margin-bottom:14px}
+.advisor-workspace .section-heading h2{font-size:20px;letter-spacing:-.3px}
+.advisor-workspace .eyebrow{font-size:10px;letter-spacing:1px}
+.advisor-workspace #advisorSection>.task-card{background:#f3f7fc;border:1px solid #dce6f2;padding:12px 14px;margin-bottom:16px;gap:6px}
+.advisor-workspace #advisorSection>.task-card h2{font-size:15px}
+.advisor-workspace #advisorSection>.task-card .eyebrow{display:none}
+.advisor-workspace #advisorSection>details{margin:12px 0;background:#f7f9fc}
+.advisor-workspace details>summary{cursor:pointer;font-weight:700;color:#164a7c}
+.advisor-workspace #intakeForm{gap:14px;margin-top:16px}
+.advisor-workspace #intakeForm>label,.advisor-workspace #intakeForm>.two-col{grid-column:1/-1}
+.advisor-workspace #intakeForm>button{grid-column:auto}
+.advisor-workspace #intakeForm>button[type=submit]{background:#0057a8;color:white}
+.advisor-workspace input,.advisor-workspace select,.advisor-workspace textarea{border-radius:8px;background:#fff}
+.advisor-workspace label{color:#30445e;font-weight:650}
+.advisor-workspace .task-card{border-radius:12px}
+.advisor-workspace .task-list>.task-card{border-left:3px solid #8caed1}
+.advisor-workspace .btn{border-radius:8px}
+.advisor-workspace #passwordSection{background:#f8fafc}
+@media(max-width:640px){
+ .advisor-workspace .topbar{height:58px}
+ .advisor-workspace .container{margin:14px auto;padding:0 10px 24px}
+ .advisor-workspace .welcome-row{flex-wrap:wrap}
+ .advisor-workspace #welcomeTitle{font-size:20px}
+ .advisor-workspace #vehicleScreenNav{gap:4px}
+ .advisor-workspace .vehicle-screen-nav .screen-tab{min-height:40px;font-size:12px;padding:7px 4px}
+ .advisor-workspace .panel{padding:14px 12px}
+ .advisor-workspace .section-heading h2{font-size:17px}
+ .advisor-workspace #intakeForm{gap:12px}
+ .advisor-workspace #intakeForm>button{width:100%}
+}
