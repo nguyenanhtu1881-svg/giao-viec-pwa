@@ -1900,7 +1900,9 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     const completed=data.filter(r=>done(r)&&new Date(r.closed_at||r.updated_at).toDateString()===today).length;
     window.updateAdvisorDashboard({queue:data.filter(r=>!done(r)&&!doing(r)).length,doing:data.filter(doing).length,completed:data.filter(done).length,received,completedToday:completed});
   }
-  const visibleData=isWarehouse
+  const visibleData=isAdvisor&&(activeIntakeScreen==="vehicles"||activeIntakeScreen==="photos")
+    ? data
+    : isWarehouse
     ? data.filter(r=>{
         const status=warehouseStatusByIntake[r.id]||{stock_status:"pending",quotation_status:"unknown"};
         const completed=status.stock_status==="full"&&status.quotation_status==="available";
@@ -2504,7 +2506,7 @@ function hasPendingIntakeImages(host){
 function setIntakeScreen(screen){
   const manager=profile?.role==="admin"||profile?.work_role==="manager";
   const advisor=profile?.work_role==="intake";
-  const allowed=manager?["queue","doing","completed","technicians"]:advisor?["queue","doing","completed","technicians"]:[];
+  const allowed=manager?["queue","doing","completed","technicians"]:advisor?["queue","doing","completed","technicians","vehicles","photos"]:[];
   if(!allowed.includes(screen))return;
   if(screen!==activeIntakeScreen){
     const host=$("intakeHistory");
