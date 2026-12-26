@@ -93,7 +93,30 @@ body.advisor-future.advisor-workspace #futureHero{min-height:190px!important;bac
 
 body.advisor-future.advisor-workspace #futureHero .hero-copy{max-width:100%;color:#fff}
 body.advisor-future.advisor-workspace #futureHero .hero-copy strong{color:#fff}
-</style><style id="no-advisor-hero">#futureHero{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}</style></head>
+</style><style id="no-advisor-hero">#futureHero{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}</style><style id="advisor-isolated-pages">
+body.advisor-future.advisor-workspace #appView > #vehicleScreenNav{display:none!important}
+body.advisor-future.advisor-workspace:not(.home-dash) #appView > :not(.welcome-row):not(#advisorDash):not(#advisorSection):not(#advisorTechniciansSection):not(#intakeHistorySection):not(#passwordSection){display:none!important}
+body.advisor-future.advisor-workspace:not(.home-dash) #appView > #advisorSection,
+body.advisor-future.advisor-workspace:not(.home-dash) #appView > #advisorTechniciansSection,
+body.advisor-future.advisor-workspace:not(.home-dash) #appView > #intakeHistorySection,
+body.advisor-future.advisor-workspace:not(.home-dash) #appView > #passwordSection{display:none!important}
+body.advisor-future.advisor-workspace[data-advisor-page="queue"] #advisorSection,
+body.advisor-future.advisor-workspace[data-advisor-page="queue"] #intakeHistorySection,
+body.advisor-future.advisor-workspace[data-advisor-page="doing"] #intakeHistorySection,
+body.advisor-future.advisor-workspace[data-advisor-page="completed"] #intakeHistorySection,
+body.advisor-future.advisor-workspace[data-advisor-page="vehicles"] #intakeHistorySection,
+body.advisor-future.advisor-workspace[data-advisor-page="photos"] #intakeHistorySection,
+body.advisor-future.advisor-workspace[data-advisor-page="technicians"] #advisorTechniciansSection,
+body.advisor-future.advisor-workspace[data-advisor-page="profile"] #passwordSection,
+body.advisor-future.advisor-workspace[data-advisor-page="parts"] #advisorSection,
+body.advisor-future.advisor-workspace[data-advisor-page="notifications"] #advisorSection{display:block!important}
+body.advisor-future.advisor-workspace[data-advisor-page="queue"] #advisorSection details,
+body.advisor-future.advisor-workspace[data-advisor-page="parts"] #advisorSection > :not(details),
+body.advisor-future.advisor-workspace[data-advisor-page="notifications"] #advisorSection > :not(:first-child){display:none!important}
+body.advisor-future.advisor-workspace[data-advisor-page="parts"] #advisorSection details{display:block!important}
+body.advisor-future.advisor-workspace[data-advisor-page="notifications"] #advisorSection > :not(:first-child){display:none!important}
+body.advisor-future.advisor-workspace:not(.home-dash) #advisorDash .dash-bottom{display:grid!important}
+</style></head>
 <body>
   <header class="topbar">
     <div class="brand"><span class="brand-icon">✓</span><div><strong>Giao Việc</strong><small>Đơn giản · Nhanh chóng · Hiệu quả</small></div></div>
@@ -342,7 +365,7 @@ body.advisor-future.advisor-workspace #futureHero .hero-copy strong{color:#fff}
  if(!app||!nav)return;
  const dash=document.createElement('section');dash.id='advisorDash';
  dash.innerHTML='<div class="dash-grid">'+[
- ['＋','Tiếp nhận xe','queue'],['⚒','Xe đang sửa','doing'],['✓','Xe hoàn thành','completed'],['▣','Chụp ảnh bổ sung','photos'],['▧','Yêu cầu phụ tùng','parts'],['▤','Báo giá & dịch vụ','quotes']
+ ['＋','Tiếp nhận xe','queue'],['⚒','Xe đang sửa','doing'],['✓','Xe hoàn thành','completed'],['▣','Chụp ảnh bổ sung','photos'],['▧','Yêu cầu phụ tùng','parts'],['▤','Trạng thái xưởng','technicians']
  ].map(x=>'<button class="dash-tile" data-dest="'+x[2]+'"><b>'+x[0]+'</b>'+x[1]+'</button>').join('')+'</div>'+
  '<div class="dash-panel"><div class="dash-head">Công việc hôm nay</div><div class="dash-stats"><div class="dash-ring" id="dashRing"><span id="dashPct">—</span></div><div class="dash-lines"><div class="dash-line">Tiếp nhận hôm nay <b id="dashReceived">—</b></div><div class="dash-line">Đang sửa <b id="dashDoing">—</b></div><div class="dash-line">Hoàn thành hôm nay <b id="dashDone">—</b></div></div></div></div>'+
  '<div class="dash-panel"><div class="dash-head">Công việc cần xử lý</div><p id="dashPending">Đang tải dữ liệu…</p><button class="btn btn-light" data-dest="notifications">Xem thông báo</button></div>'+
@@ -357,19 +380,21 @@ body.advisor-future.advisor-workspace #futureHero .hero-copy strong{color:#fff}
  };
  function go(dest){
  if(!document.body.classList.contains('advisor-future'))return;
- const home=dest==='home';document.body.classList.toggle('home-dash',home);
+ const home=dest==='home';
+ document.body.classList.toggle('home-dash',home);
+ document.body.dataset.advisorPage=dest;
  dash.querySelectorAll('.dash-bottom button').forEach(b=>b.classList.toggle('active',b.dataset.dest===dest));
  if(home){window.scrollTo(0,0);return;}
- const tab=dest==='vehicles'?'doing':(['photos','parts','quotes','notifications','profile'].includes(dest)?'queue':dest);
- const button=nav.querySelector('[data-intake-screen="'+tab+'"]');if(button)button.click();
- let target=dest==='notifications'?document.getElementById('advisorNotifications'):dest==='profile'?document.getElementById('passwordSection'):dest==='photos'||dest==='parts'?document.getElementById('intakeHistorySection'):dest==='quotes'?document.getElementById('retailQuoteForm'):nav;
- if(dest==='quotes'){const d=target?.closest('details');if(d)d.open=true;}
- if(dest==='profile'&&target)target.classList.remove('hidden');
- target?.scrollIntoView({behavior:'smooth',block:'start'});
+ const tab=dest==='vehicles'?'doing':(['photos','parts','notifications','profile'].includes(dest)?'queue':dest);
+ const button=nav.querySelector('[data-intake-screen="'+tab+'"]');
+ if(button)button.click();
+ const retail=document.getElementById('retailQuoteForm')?.closest('details');
+ if(retail&&dest==='parts')retail.open=true;
+ window.scrollTo(0,0);
  }
  dash.addEventListener('click',e=>{const b=e.target.closest('[data-dest]');if(b)go(b.dataset.dest)});
  const label=document.getElementById('roleLabel');
- let was=false;function sync(){const active=!!label&&label.textContent.trim()==='CỐ VẤN DỊCH VỤ'&&!app.classList.contains('hidden')&&!document.getElementById('welcomeTitle').textContent.includes('cần đổi mật khẩu');if(active&&!was){document.body.classList.add('home-dash');}if(!active)document.body.classList.remove('home-dash');was=active;}
+ let was=false;function sync(){const active=!!label&&label.textContent.trim()==='CỐ VẤN DỊCH VỤ'&&!app.classList.contains('hidden')&&!document.getElementById('welcomeTitle').textContent.includes('cần đổi mật khẩu');if(active&&!was){document.body.classList.add('home-dash');document.body.dataset.advisorPage='home';}if(!active){document.body.classList.remove('home-dash');delete document.body.dataset.advisorPage;}was=active;}
  new MutationObserver(sync).observe(label,{childList:true,subtree:true,characterData:true});new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:['class']});sync();
 })();
 </script><style>
