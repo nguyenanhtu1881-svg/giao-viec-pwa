@@ -1682,7 +1682,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   (assignments.data||[]).forEach(a=>(byIntake[a.vehicle_intake_id]??=[]).push(a));
 
   let events={data:[],error:null};
-  if(isManager||profile.work_role==="warehouse"){
+  if(isManager||isAdvisor||profile.work_role==="warehouse"){
     // Keep each event query bounded to 100 vehicle IDs. A manager can have
     // 20,000 intake records, which is too large for one PostgREST IN filter.
     // Page each batch independently; events are grouped by vehicle below.
@@ -2009,7 +2009,17 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       advisorControls+history+assignmentControls;
     if(isAdvisor){
       const labels={assigned:"Đã phân công",in_progress:"Đang làm",paused:"Tạm dừng",completed:"Hoàn thành"};
-      const progress=currentAssignments.map(t=>esc(displayTechnicianName(t.technician_id,t.profile?.full_name))+" · "+esc(labels[t.status]||t.status)).join(" | ")||"Chưa phân công";
+      const progress=currentAssignments.map(t=>{
+        let seconds=0, since=null;
+        const list=vehicleEvents.filter(e=>e.technician_id===t.technician_id).slice().reverse();
+        for(const e of list){
+          const at=Date.parse(e.created_at);if(!Number.isFinite(at))continue;
+          if(e.event_type==="started"||e.event_type==="resumed"){if(since===null)since=at;}
+          else if(["paused","completed","admin_closed","unassigned"].includes(e.event_type)&&since!==null){seconds+=Math.max(0,(at-since)/1000);since=null;}
+        }
+        if(since!==null)seconds+=Math.max(0,(Date.now()-since)/1000);
+        return esc(displayTechnicianName(t.technician_id,t.profile?.full_name))+" · "+esc(labels[t.status]||t.status)+(events.error?"": " · "+formatElapsedSeconds(Math.floor(seconds)));
+      }).join(" | ")||"Chưa phân công";
       return cardHead+'<div class="task-meta">KTV: '+progress+'</div>'+
         '<details class="advisor-vehicle-detail" data-vehicle-detail="'+esc(r.id)+'"><summary>Chi tiết / cập nhật xe</summary>'+cardBody+'</details></article>';
     }
