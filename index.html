@@ -406,7 +406,7 @@ body.advisor-future.advisor-workspace[data-advisor-page="parts"] #advisorRetailS
  function go(dest){
  if(!document.body.classList.contains('advisor-future'))return;
  const screens=['queue','doing','completed','technicians','photos','vehicles'];
- const tab=dest==='photos'?'queue':dest==='vehicles'?'doing':dest;
+ const tab=dest;
  if(screens.includes(dest)){
    setIntakeScreen(tab);
    if(activeIntakeScreen!==tab)return;
