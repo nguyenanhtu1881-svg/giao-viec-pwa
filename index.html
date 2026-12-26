@@ -385,5 +385,24 @@ body.advisor-future.advisor-workspace #futureHero.photo-ready .hero-copy{max-wid
 const url='https://hyundaivina.com.vn/images/xe/HD1000-dau-keo/IMG_4112_DL.jpg';
 const photo=new Image();photo.onload=function(){hero.style.setProperty('--truck-photo','url("'+url+'")');hero.classList.add('photo-ready')};photo.src=url;
 })();
+</script><style>
+body.advisor-future.advisor-workspace .topbar{background:linear-gradient(100deg,#03152e,#063568)!important}
+body.advisor-future.advisor-workspace #advisorDash .dash-grid{gap:12px}
+body.advisor-future.advisor-workspace #advisorDash .dash-tile{min-height:108px;border-radius:19px!important;background:linear-gradient(150deg,#0878d3,#073968 45%,#031b3c)!important;box-shadow:inset 0 1px 9px #4bcaff66,0 2px 12px #007bff33!important;font-size:15px;gap:8px}
+body.advisor-future.advisor-workspace #advisorDash .dash-tile:nth-child(3){background:linear-gradient(145deg,#087c9b,#043351)!important}
+body.advisor-future.advisor-workspace #advisorDash .dash-tile:nth-child(5){background:linear-gradient(145deg,#485b94,#14264c)!important}
+#advisorDash .dash-tile svg,#advisorDash .dash-bottom svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#advisorDash .dash-tile b{display:flex;align-items:center;justify-content:center}
+#advisorDash .dash-bottom svg{width:21px;height:21px}
+body.advisor-future.advisor-workspace #advisorDash .dash-bottom{border-radius:20px 20px 0 0;background:linear-gradient(110deg,#062c58,#03162e)!important}
+body.advisor-future.advisor-workspace #advisorDash .dash-panel{border-radius:20px;background:linear-gradient(120deg,#073567,#031b3c)!important}
+@media(max-width:600px){body.advisor-future.advisor-workspace #advisorDash .dash-tile{min-height:84px;font-size:12px;padding:8px 3px}body.advisor-future.advisor-workspace #advisorDash .dash-grid{gap:7px}#advisorDash .dash-tile svg{width:24px;height:24px}}
+</style><script>
+(function(){
+const paths={queue:'<path d="M3 15h18v-5l-3-5H6l-3 5z M3 11h18 M6 15v3 M18 15v3"/><circle cx="7" cy="13" r="1"/><circle cx="17" cy="13" r="1"/>',doing:'<path d="M14 6a5 5 0 0 0-6 6L3 17l4 4 5-6a5 5 0 0 0 6-7l-4 4-3-3z"/>',completed:'<circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/>',photos:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',parts:'<path d="m3 7 9-4 9 4v10l-9 4-9-4z M3 7l9 5 9-5 M12 12v9"/>',quotes:'<path d="M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5"/>',home:'<path d="m3 11 9-8 9 8 M6 10v10h12V10 M10 20v-7h4v7"/>',vehicles:'<path d="M3 15h18v-5l-3-5H6l-3 5z M3 11h18 M6 15v3 M18 15v3"/>',notifications:'<path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4z M10 20h4"/>',profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'};
+const colors={queue:'#75e4ff',doing:'#78d9ff',completed:'#31edbb',photos:'#6bdcff',parts:'#ffc05c',quotes:'#7ee4ff'};
+function apply(){const d=document.getElementById('advisorDash');if(!d)return;d.querySelectorAll('[data-dest]').forEach(b=>{const k=b.dataset.dest,el=b.querySelector('b');if(!el||!paths[k])return;el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+paths[k]+'</svg>';if(colors[k])el.style.color=colors[k];});}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();
+})();
 </script></body>
 </html>
