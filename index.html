@@ -116,6 +116,14 @@ body.advisor-future.advisor-workspace[data-advisor-page="notifications"] #adviso
 body.advisor-future.advisor-workspace[data-advisor-page="parts"] #advisorSection details{display:block!important}
 body.advisor-future.advisor-workspace[data-advisor-page="notifications"] #advisorSection > :not(:first-child){display:none!important}
 body.advisor-future.advisor-workspace:not(.home-dash) #advisorDash .dash-bottom{display:grid!important}
+</style><style id="advisor-final-isolation">
+body.advisor-future.advisor-workspace #futureHero{display:none!important}
+body.advisor-future.advisor-workspace #appView > #advisorRetailSection{display:none!important}
+body.advisor-future.advisor-workspace[data-advisor-page="parts"] #appView > #advisorRetailSection{display:block!important}
+body.advisor-future.advisor-workspace[data-advisor-page="queue"] #advisorSection > .task-card:first-child{display:none!important}
+body.advisor-future.advisor-workspace[data-advisor-page="queue"] #advisorSection > details{display:none!important}
+body.advisor-future.advisor-workspace[data-advisor-page="parts"] #appView > #advisorSection{display:none!important}
+body.advisor-future.advisor-workspace[data-advisor-page="profile"] #appView > #passwordSection{display:block!important}
 </style></head>
 <body>
   <header class="topbar">
@@ -259,14 +267,7 @@ body.advisor-future.advisor-workspace:not(.home-dash) #advisorDash .dash-bottom{
         </div>
         <div class="section-heading"><div><div class="eyebrow">CỐ VẤN DỊCH VỤ</div><h2>Tiếp nhận xe</h2></div><span id="stationBadge" class="pill doing"></span></div>
         <p class="muted small">Chụp hoặc chọn một trong hai loại ảnh hồ sơ. OCR sẽ gợi ý biển số để bạn kiểm tra trước khi lưu.</p>
-        <details class="task-card"><summary>Yêu cầu báo giá phụ tùng bán lẻ</summary>
-          <form id="retailQuoteForm" class="task-form">
-            <label>Nội dung phụ tùng cần báo giá *<textarea id="retailQuoteDescription" required maxlength="2000" rows="3"></textarea></label>
-            <label>Ảnh tham khảo (tối đa 5 ảnh)<input id="retailQuoteImages" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
-            <button class="btn btn-primary" type="submit">Gửi yêu cầu báo giá</button>
-            <p id="retailQuoteMessage" class="message" aria-live="polite"></p>
-          </form><div id="retailAdvisorList" class="task-list"></div>
-        </details>
+        
         <form id="intakeForm" class="task-form">
           <label>Loại ảnh hồ sơ *<select id="intakeDocumentType" required><option value="quotation">Báo giá</option><option value="inspection">Phiếu kiểm tra</option></select></label>
           <label>Ảnh hồ sơ *<input id="intakeImage" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required><small class="muted">JPG, PNG hoặc WebP · tối đa 8 MB</small></label>
@@ -305,6 +306,14 @@ body.advisor-future.advisor-workspace:not(.home-dash) #advisorDash .dash-bottom{
         <div id="technicianVehicles" class="task-list"><div class="empty">Đang tải xe...</div></div>
       </section>
 
+      <section id="advisorRetailSection" class="panel hidden"><h2>Yêu cầu báo giá phụ tùng bán lẻ</h2>
+          <form id="retailQuoteForm" class="task-form">
+            <label>Nội dung phụ tùng cần báo giá *<textarea id="retailQuoteDescription" required maxlength="2000" rows="3"></textarea></label>
+            <label>Ảnh tham khảo (tối đa 5 ảnh)<input id="retailQuoteImages" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+            <button class="btn btn-primary" type="submit">Gửi yêu cầu báo giá</button>
+            <p id="retailQuoteMessage" class="message" aria-live="polite"></p>
+          </form><div id="retailAdvisorList" class="task-list"></div>
+        </section>
       <section id="advisorTechniciansSection" class="panel hidden">
         <div class="section-heading"><div><div class="eyebrow">ĐIỀU PHỐI XƯỞNG</div><h2>Tình trạng kỹ thuật viên</h2></div><button id="refreshAdvisorTechniciansBtn" class="btn btn-light" type="button">↻ Làm mới</button></div>
         <p class="muted small">Cố vấn xem được kỹ thuật viên rảnh, đang làm, tạm dừng hoặc đã nhận việc. Đồng hồ chỉ cộng thời gian thực làm, tự dừng khi KTV tạm dừng và tiếp tục khi KTV làm lại.</p>
@@ -384,10 +393,11 @@ body.advisor-future.advisor-workspace:not(.home-dash) #advisorDash .dash-bottom{
  document.body.classList.toggle('home-dash',home);
  document.body.dataset.advisorPage=dest;
  dash.querySelectorAll('.dash-bottom button').forEach(b=>b.classList.toggle('active',b.dataset.dest===dest));
- if(home){window.scrollTo(0,0);return;}
- const tab=dest==='vehicles'?'doing':(['photos','parts','notifications','profile'].includes(dest)?'queue':dest);
+ if(home){document.getElementById('advisorRetailSection')?.classList.add('hidden');window.scrollTo(0,0);return;}
+ const tab=dest==='vehicles'?'doing':(['photos','notifications'].includes(dest)?'queue':dest);
  const button=nav.querySelector('[data-intake-screen="'+tab+'"]');
  if(button)button.click();
+ const retailSection=document.getElementById('advisorRetailSection');if(retailSection)retailSection.classList.toggle('hidden',dest!=='parts');
  const retail=document.getElementById('retailQuoteForm')?.closest('details');
  if(retail&&dest==='parts')retail.open=true;
  window.scrollTo(0,0);
