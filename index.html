@@ -286,7 +286,7 @@ body.advisor-future.advisor-workspace[data-advisor-page="parts"] #advisorRetailS
         
         <form id="intakeForm" class="task-form">
           <label hidden>Loại ảnh hồ sơ *<select id="intakeDocumentType" required><option value="quotation">Báo giá</option><option value="inspection">Phiếu kiểm tra</option></select></label>
-          <div class="intake-camera">Ảnh hồ sơ *<span class="camera-symbol" aria-hidden="true">📷</span><label style="cursor:pointer">Chụp ảnh<input id="intakeImage" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" style="position:static;opacity:1;width:auto;height:auto"></label><label style="align-self:flex-start;cursor:pointer">Chọn ảnh từ thư viện<input id="intakeGallery" type="file" accept="image/jpeg,image/png,image/webp" style="position:static;opacity:1;width:auto;height:auto"></label><small class="muted">JPG, PNG hoặc WebP · tối đa 8 MB</small></div>
+          <div class="intake-camera">Ảnh hồ sơ *<span class="camera-symbol" aria-hidden="true">📷</span><label style="cursor:pointer;position:relative">Chụp ảnh<input id="intakeImage" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label><label style="align-self:flex-start;cursor:pointer;position:relative">▧ Chọn ảnh từ thư viện<input id="intakeGallery" type="file" accept="image/jpeg,image/png,image/webp"></label><small class="muted">JPG, PNG hoặc WebP · tối đa 8 MB</small></div>
           <div class="two-col">
             <label>Biển số xe *<input id="intakePlate" maxlength="12" placeholder="VD: 50H-00123" required></label>
             <label hidden>Khách hàng<input id="intakeCustomer" maxlength="120" placeholder="Tên khách hàng"></label>
