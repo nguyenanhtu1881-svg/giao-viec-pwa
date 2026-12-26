@@ -1521,6 +1521,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   const discardAssignmentId=arguments[2]??null;
   const loadSequence=++intakeLoadSequence,userId=currentUser?.id;
   const host=$("intakeHistory");if(!host)return;
+  const openVehicleDetails=new Set([...host.querySelectorAll("[data-vehicle-detail][open]")].map(el=>el.dataset.vehicleDetail));
   // Preserve selected files when a background refresh would replace the inputs.
   if(!arguments[3]&&[...host.querySelectorAll("[data-attachment-files], [data-attachment-camera]")].some(input=>input.files?.length))return;
   // Keep the existing form visible during refresh so edits are not lost.
@@ -2027,6 +2028,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   }).join("");
   }
 
+  host.querySelectorAll("[data-vehicle-detail]").forEach(el=>{if(openVehicleDetails.has(el.dataset.vehicleDetail))el.open=true;});
   if(isWarehouse){
     document.querySelectorAll("[data-warehouse-tab]").forEach(button=>button.classList.toggle("active",button.dataset.warehouseTab===activeWarehouseTab));
     document.querySelectorAll("[data-warehouse-tab]").forEach(button=>button.onclick=()=>{activeWarehouseTab=button.dataset.warehouseTab;loadIntakes();});
