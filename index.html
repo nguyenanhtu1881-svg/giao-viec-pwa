@@ -131,6 +131,15 @@ body.advisor-future.advisor-workspace[data-advisor-page="parts"]:not(.home-dash)
 }
 body.advisor-future.advisor-workspace[data-advisor-page="parts"] #advisorRetailSection .task-form {display:grid!important;visibility:visible!important}
 body.advisor-future.advisor-workspace[data-advisor-page="parts"] #advisorRetailSection h2 {color:#142b43!important}
+</style><style>
+#intakeForm label[hidden],#ocrButton{display:none!important}
+#intakeForm .intake-camera{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;position:relative;min-height:130px;border:2px dashed #55b7ef;border-radius:16px;background:#103453;color:#eaf6ff;cursor:pointer;text-align:center;padding:12px}
+#intakeForm .camera-symbol{font-size:36px;line-height:1.2}
+#intakeForm .intake-camera input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#intakeForm .two-col{display:block}
+#intakeForm .two-col:has(>label[hidden]):not(:has(>label:not([hidden]))){display:none}
+.advisor-vehicle-detail>summary{cursor:pointer;color:#80d8ff;padding:10px 0;font-weight:600}
+.advisor-vehicle-detail[open]>summary{border-bottom:1px solid #35658a;margin-bottom:12px}
 </style></head>
 <body>
   <header class="topbar">
@@ -276,15 +285,15 @@ body.advisor-future.advisor-workspace[data-advisor-page="parts"] #advisorRetailS
         <p class="muted small">Chụp hoặc chọn một trong hai loại ảnh hồ sơ. OCR sẽ gợi ý biển số để bạn kiểm tra trước khi lưu.</p>
         
         <form id="intakeForm" class="task-form">
-          <label>Loại ảnh hồ sơ *<select id="intakeDocumentType" required><option value="quotation">Báo giá</option><option value="inspection">Phiếu kiểm tra</option></select></label>
-          <label>Ảnh hồ sơ *<input id="intakeImage" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required><small class="muted">JPG, PNG hoặc WebP · tối đa 8 MB</small></label>
+          <label hidden>Loại ảnh hồ sơ *<select id="intakeDocumentType" required><option value="quotation">Báo giá</option><option value="inspection">Phiếu kiểm tra</option></select></label>
+          <label class="intake-camera">Ảnh hồ sơ *<span class="camera-symbol" aria-hidden="true">📷</span><span>Chụp hoặc chọn ảnh</span><input id="intakeImage" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required><small class="muted">JPG, PNG hoặc WebP · tối đa 8 MB</small></label>
           <div class="two-col">
             <label>Biển số xe *<input id="intakePlate" maxlength="12" placeholder="VD: 50H-00123" required></label>
-            <label>Khách hàng<input id="intakeCustomer" maxlength="120" placeholder="Tên khách hàng"></label>
+            <label hidden>Khách hàng<input id="intakeCustomer" maxlength="120" placeholder="Tên khách hàng"></label>
           </div>
           <div class="two-col">
-            <label>Dòng xe<input id="intakeModel" maxlength="120" placeholder="Hãng và dòng xe"></label>
-            <label>Số khung<input id="intakeChassis" maxlength="80" placeholder="Không bắt buộc"></label>
+            <label hidden>Dòng xe<input id="intakeModel" maxlength="120" placeholder="Hãng và dòng xe"></label>
+            <label hidden>Số khung<input id="intakeChassis" maxlength="80" placeholder="Không bắt buộc"></label>
           </div>
           <label>Ghi chú<textarea id="intakeNotes" rows="2" maxlength="1000"></textarea></label>
           <button id="ocrButton" class="btn btn-light" type="button">Đọc biển số từ ảnh</button>
