@@ -1918,8 +1918,11 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   // "Xe của tôi" is the CVDV's complete intake register. The database
   // query above is scoped only by received_by=currentUser.id; never apply
   // assignment, technician progress, or completion filters to this screen.
+  // The intake query is already scoped by received_by=currentUser.id.
+  // Do not apply a second client-side identity filter here: it can silently
+  // empty the "Xe của tôi" screen if auth/profile state refreshes mid-load.
   const visibleData=isAdvisor&&activeIntakeScreen==="vehicles"
-    ? data.filter(r=>r.received_by===userId)
+    ? data
     : isAdvisor&&activeIntakeScreen==="photos"
       ? data
       : isWarehouse
@@ -1936,6 +1939,11 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       : activeIntakeScreen==="completed"
         ? data.filter(r=>advisorDrafts.has(r.id) || assignmentDrafts.has(r.id) || r.status==="closed" || ((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="completed")))
         : [];
+  if(!visibleData.length && !(isManager && activeIntakeScreen==="technicians")){
+    host.innerHTML='<div class="empty">Chưa có xe nào trong mục này.</div>';
+    return;
+  }
+
   if(isManager && activeIntakeScreen==="technicians"){
     const techRows=(techRes.data||[]).filter(t=>t.active).map(t=>{
       const assigned=(assignments.data||[]).filter(a=>a.technician_id===t.id);
