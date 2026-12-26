@@ -1737,9 +1737,12 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     }
   }
   const warehouseStatusRows=[],warehouseAuditRows=[];
+  let warehouseDetailsUnavailable=false;
   for(let batchStart=0;batchStart<data.length;batchStart+=100){
     const batchIds=data.slice(batchStart,batchStart+100).map(row=>row.id);
-    const [statusPage,auditRows]=await Promise.all([
+    let statusPage,auditRows;
+    try{
+    [statusPage,auditRows]=await Promise.all([
       supabaseClient.from("vehicle_intake_warehouse_status")
         .select("vehicle_intake_id,stock_status,missing_parts_note,quotation_status,updated_at")
         .in("vehicle_intake_id",batchIds),
@@ -1749,6 +1752,12 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
         .order("created_at",{ascending:false}).order("id",{ascending:false}),20000,"Lịch sử kho")
     ]);
     if(statusPage.error)throw statusPage.error;
+    }catch(error){
+      if(!isAdvisor)throw error;
+      console.warn("Warehouse details unavailable",error);
+      warehouseDetailsUnavailable=true;
+      continue;
+    }
     if(!auditRows||loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
     warehouseStatusRows.push(...(statusPage.data||[]));
     warehouseAuditRows.push(...auditRows);
@@ -1811,6 +1820,8 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
 
 
   const attachmentRows=[];
+  let attachmentDetailsUnavailable=false;
+  try{
   for(let batchStart=0;batchStart<data.length;batchStart+=100){
     const batchIds=data.slice(batchStart,batchStart+100).map(row=>row.id);
     const rows=await readVehicleHistoryPages(()=>supabaseClient.from("vehicle_intake_attachments")
@@ -1820,6 +1831,12 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     if(!rows)return;
     attachmentRows.push(...rows);
     if(attachmentRows.length>50000)throw new Error("Số ảnh hồ sơ vượt giới hạn tải an toàn 50.000 tệp.");
+  }
+  }catch(error){
+    if(!isAdvisor)throw error;
+    console.warn("Intake attachments unavailable",error);
+    attachmentDetailsUnavailable=true;
+    attachmentRows.length=0;
   }
   const attachmentUrls=await createIntakeAttachmentUrls(attachmentRows);
   if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
@@ -2033,6 +2050,9 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   }).join("");
   }
 
+  if(isAdvisor&&(warehouseDetailsUnavailable||attachmentDetailsUnavailable)){
+    host.insertAdjacentHTML("afterbegin",'<div class="empty">Một phần thông tin kho hoặc ảnh chưa tải được. Vui lòng làm mới để xem đầy đủ.</div>');
+  }
   host.querySelectorAll("[data-vehicle-detail]").forEach(el=>{if(openVehicleDetails.has(el.dataset.vehicleDetail))el.open=true;});
   if(isWarehouse){
     document.querySelectorAll("[data-warehouse-tab]").forEach(button=>button.classList.toggle("active",button.dataset.warehouseTab===activeWarehouseTab));
