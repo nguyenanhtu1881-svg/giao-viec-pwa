@@ -550,5 +550,66 @@ body.advisor-future.advisor-workspace[data-advisor-page="notifications"] #adviso
  },true);
 })();
 </script>
+
+<style id="role-workspace-unified-v1">
+/* Shared visual system for every operational role; presentation only. */
+body.role-workspace:not(.advisor-workspace){background:radial-gradient(ellipse at 82% 0%,#0a4777 0%,#071f3c 42%,#06162b 86%);color:#edf6ff;min-height:100vh}
+body.role-workspace .topbar{height:64px;background:linear-gradient(105deg,#04172f,#073866);border-bottom:1px solid #1d6695;color:#fff;box-shadow:0 4px 18px #00152d55}
+body.role-workspace .brand-icon{background:linear-gradient(145deg,#1595df,#07549b);box-shadow:0 0 18px #17aaff55}
+body.role-workspace .brand small{color:#a8c9e3}
+body.role-workspace .container{max-width:1120px;margin:20px auto;padding-bottom:88px}
+body.role-workspace .welcome-row{padding:15px 17px;margin:0 0 16px;border:1px solid #2676a6;border-radius:18px;background:linear-gradient(110deg,#0b3b68,#092746 70%,#0b3155);box-shadow:inset 0 1px #ffffff12,0 8px 24px #00142d55}
+body.role-workspace .welcome-row .eyebrow{color:#72d8ff;letter-spacing:1.5px}
+body.role-workspace .welcome-row h1{color:#fff;font-size:clamp(21px,3vw,28px)}
+body.role-workspace .panel,body.role-workspace .summary-card,body.role-workspace .task-card,body.role-workspace details.task-card{background:linear-gradient(145deg,#102f4d,#0b2540)!important;color:#eaf5ff!important;border:1px solid #285779!important;border-radius:17px;box-shadow:0 5px 18px #00152b44}
+body.role-workspace .panel{padding:18px;margin-bottom:15px}
+body.role-workspace h2,body.role-workspace h3,body.role-workspace .task-title{color:#f2f8ff}
+body.role-workspace .eyebrow{color:#72d8ff}
+body.role-workspace .muted,body.role-workspace .small,body.role-workspace .task-meta,body.role-workspace .footer-note{color:#b5cde1}
+body.role-workspace label,body.role-workspace details>summary{color:#d9ebfa}
+body.role-workspace input,body.role-workspace select,body.role-workspace textarea{background:#071f37!important;color:#f5faff!important;border:1px solid #416987!important;border-radius:11px}
+body.role-workspace input::placeholder,body.role-workspace textarea::placeholder{color:#91abc1}
+body.role-workspace input:focus,body.role-workspace select:focus,body.role-workspace textarea:focus{border-color:#42c5ff!important;box-shadow:0 0 0 3px #25a9ed26!important}
+body.role-workspace .btn-light,body.role-workspace .filter{background:#123b5e;color:#dff3ff;border:1px solid #3477a3}
+body.role-workspace .btn-primary{background:linear-gradient(110deg,#0786d4,#075ba5);color:#fff;border:1px solid #48c7ff;box-shadow:0 3px 12px #008de044}
+body.role-workspace .btn-ghost{color:#c4d9ea}
+body.role-workspace .vehicle-screen-nav{gap:10px;margin:0 0 16px}
+body.role-workspace .vehicle-screen-nav .screen-tab,body.role-workspace .screen-tabs .btn{background:linear-gradient(145deg,#123d62,#0b2b49);border:1px solid #2b6c98;color:#d9efff;border-radius:13px;min-height:52px;font-weight:750}
+body.role-workspace .vehicle-screen-nav .screen-tab.active,body.role-workspace .screen-tabs .btn.active{background:linear-gradient(110deg,#087dca,#07518f);border-color:#52caff;color:#fff;box-shadow:0 3px 14px #008bce33}
+body.role-workspace .vehicle-screen-nav .screen-tab small{color:#a9cbe3}
+body.role-workspace .summary-card span{color:#b7d1e5}
+body.role-workspace .summary-card strong{color:#77dcff}
+body.role-workspace .task-list{gap:11px}
+body.role-workspace .task-card{padding:16px}
+body.role-workspace .task-notes,body.role-workspace .task-progress-list,body.role-workspace .tech-status-bar,body.role-workspace .part-order-form,body.role-workspace .manager-nickname-panel{background:#0a2038!important;color:#dceeff!important;border:1px solid #294e6e!important;border-radius:12px}
+body.role-workspace .task-history-item{border-color:#294e6e}
+body.role-workspace .pill{border:1px solid #ffffff16}
+body.role-workspace .empty{color:#a9c4da}
+body.role-workspace .section-heading{gap:12px}
+body.role-workspace .section-heading h2{line-height:1.25}
+body.role-workspace .task-actions{gap:8px}
+body.role-workspace .task-actions .btn{min-height:40px}
+body.role-workspace .message{color:#ffb4b4}
+body.role-workspace .manager-nickname-panel h3{color:#eff8ff}
+body.role-workspace .part-order-form input,body.role-workspace .part-order-form select,body.role-workspace .part-order-form textarea{background:#071a30!important}
+body.role-workspace .tech-status-bar strong{color:#7ce1ff}
+body.role-workspace .offline-notice{background:#473514;color:#ffedc2;border-color:#96712b}
+body.role-workspace .footer-note{padding:12px}
+body.role-workspace #passwordSection{border-color:#3b7094!important}
+body.role-workspace #logoutBtn{color:#d9efff}
+@media(max-width:640px){
+ body.role-workspace .container{margin:12px auto;padding:0 10px 92px}
+ body.role-workspace .welcome-row{padding:13px;border-radius:15px;align-items:flex-start}
+ body.role-workspace .welcome-row h1{font-size:21px}
+ body.role-workspace .panel{padding:14px 11px}
+ body.role-workspace .task-card{padding:13px}
+ body.role-workspace .vehicle-screen-nav{gap:7px}
+ body.role-workspace .vehicle-screen-nav .screen-tab{min-height:58px;padding:8px 5px;font-size:13px}
+ body.role-workspace .screen-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.role-workspace .screen-tabs .btn{min-width:0;flex:auto;font-size:12px;padding:9px 7px}
+ body.role-workspace .task-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.role-workspace .task-actions .btn,body.role-workspace .task-actions select{width:100%;min-width:0}
+}
+</style>
 </body>
 </html>
