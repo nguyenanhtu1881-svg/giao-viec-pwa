@@ -1568,6 +1568,20 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   const isManager=isAdmin||(profile.role==="employee"&&profile.work_role==="manager");
   const isAdvisor=profile.work_role==="intake";
   const isWarehouse=profile.role==="employee"&&profile.work_role==="warehouse";
+
+  // Render the CVDV "Xe của tôi" list immediately from the already-authorized
+  // intake query. This screen must not depend on optional assignment, event,
+  // warehouse or attachment queries succeeding.
+  if(isAdvisor && activeIntakeScreen==="vehicles"){
+    host.innerHTML=data.map(r=>{
+      const plate=esc(r.plate_number||"Chưa có biển số");
+      const model=esc(r.vehicle_model||"Chưa cập nhật dòng xe");
+      const received=esc(fmtDate(r.received_at));
+      const state=r.status==="closed"?"Đã hoàn thành":r.status==="assigned"?"Đã phân công":"Mới tiếp nhận";
+      return '<article class="task-card"><div class="task-top"><div class="task-title">'+plate+'</div><span class="pill">'+state+'</span></div><div class="task-meta">'+model+'</div><div class="task-meta">Tiếp nhận: '+received+'</div></article>';
+    }).join("") || '<div class="empty">Tài khoản này chưa có xe tiếp nhận.</div>';
+    return;
+  }
   const [techRes,assignments,nicknameRes]=await Promise.all([
     isManager
       ? supabaseClient.from("profiles").select("id,full_name,active").eq("work_role","technician").order("full_name")
