@@ -129,7 +129,7 @@ async function init(){
       taskAssignmentChannel=null;
       if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
       vehicleIntakeChannel=null;
-      show("appView",false);show("authView",true);show("logoutBtn",false);
+      document.body.classList.remove("advisor-workspace");show("appView",false);show("authView",true);show("logoutBtn",false);
     }
   });
 }
