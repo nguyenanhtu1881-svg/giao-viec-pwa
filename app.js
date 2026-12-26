@@ -1265,7 +1265,8 @@ $("intakeForm").addEventListener("submit",async e=>{
     }
 
     uploadedPath=null;
-    form.reset();lastOcrText="";lastOcrPlate="";intakeImageRevision++;toast("Đã lưu tiếp nhận xe.");msg("intakeMessage","Đã lưu hồ sơ. Xem xe mới trong danh sách Tiếp nhận xe bên dưới.",false);await loadIntakes(null,null,null,true);
+    form.reset();lastOcrText="";lastOcrPlate="";intakeImageRevision++;toast("Đã lưu tiếp nhận xe.");msg("intakeMessage","Đã lưu hồ sơ: "+plate+". Đang làm mới danh sách xe.",false);await loadIntakes(null,null,null,true);
+    $("intakeHistorySection")?.scrollIntoView({behavior:"smooth",block:"start"});
   }catch(error){
     console.error("Vehicle intake submission failed",error);
     if(uploadedPath){
