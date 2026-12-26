@@ -155,14 +155,19 @@ body.advisor-future.advisor-workspace[data-advisor-page="parts"] #advisorRetailS
 .advisor-vehicle-detail>summary{cursor:pointer;color:#80d8ff;padding:10px 0;font-weight:600}
 .advisor-vehicle-detail[open]>summary{border-bottom:1px solid #35658a;margin-bottom:12px}
 </style><style id="retail-intake-and-account-contrast">
-.retail-intake-camera{display:grid;gap:12px;padding:14px;border:2px dashed #55b7ef;border-radius:14px;background:#103453;color:#eaf6ff}
-.retail-intake-camera>strong{color:#fff}
-.retail-intake-camera small{color:#c7dced}
-.retail-photo-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.retail-photo-button{position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px;border:1px solid #58bce9;border-radius:10px;background:#0b2946;color:#fff!important;text-align:center;cursor:pointer}
-.retail-photo-button input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.retail-photo-preview{display:flex;gap:8px;flex-wrap:wrap}
-.retail-photo-preview img{width:76px;height:76px;object-fit:cover;border-radius:9px;border:1px solid #8bb9d7}
+/* Retail quote intake mirrors the vehicle-intake camera card and form rhythm. */
+body.advisor-future.advisor-workspace #advisorRetailSection .retail-quote-form{display:grid!important;gap:15px;margin-top:18px}
+body.advisor-future.advisor-workspace #advisorRetailSection .retail-intake-camera{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;position:relative;min-height:150px;border:2px dashed #55b7ef;border-radius:16px;background:#103453;color:#eaf6ff;text-align:center;padding:14px}
+body.advisor-future.advisor-workspace #advisorRetailSection .retail-intake-camera>strong{color:#fff;font-size:14px}
+body.advisor-future.advisor-workspace #advisorRetailSection .retail-camera-symbol{font-size:36px;line-height:1.2}
+body.advisor-future.advisor-workspace #advisorRetailSection .retail-intake-camera small{color:#c7dced}
+body.advisor-future.advisor-workspace #advisorRetailSection .retail-photo-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+body.advisor-future.advisor-workspace #advisorRetailSection .retail-photo-button{position:relative;display:flex;align-items:center;justify-content:center;min-height:46px;padding:10px;border:1px solid #58bce9;border-radius:10px;background:#0b2946;color:#fff!important;text-align:center;cursor:pointer}
+body.advisor-future.advisor-workspace #advisorRetailSection .retail-photo-button input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+body.advisor-future.advisor-workspace #advisorRetailSection .retail-photo-preview{display:flex;gap:8px;flex-wrap:wrap;width:100%;justify-content:center}
+body.advisor-future.advisor-workspace #advisorRetailSection .retail-photo-preview img{width:76px;height:76px;object-fit:cover;border-radius:9px;border:1px solid #8bb9d7}
+body.advisor-future.advisor-workspace #advisorRetailSection textarea{min-height:94px}
+@media(max-width:560px){body.advisor-future.advisor-workspace #advisorRetailSection .retail-photo-actions{grid-template-columns:1fr}}
 body.advisor-future.advisor-workspace #passwordSection{background:#fff!important;color:#172b43!important;border-color:#dce4ee!important}
 body.advisor-future.advisor-workspace #passwordSection h2,
 body.advisor-future.advisor-workspace #passwordSection label,
@@ -354,14 +359,28 @@ body.advisor-future.advisor-workspace #passwordSection .btn-light{background:#ed
         <div id="technicianVehicles" class="task-list"><div class="empty">Đang tải xe...</div></div>
       </section>
 
-      <section id="advisorRetailSection" class="panel hidden"><h2>Yêu cầu báo giá phụ tùng bán lẻ</h2>
-          <form id="retailQuoteForm" class="task-form">
-            <label>Nội dung phụ tùng cần báo giá *<textarea id="retailQuoteDescription" required maxlength="2000" rows="3"></textarea></label>
-            <div class="retail-intake-camera"><strong>Ảnh vật tư tham khảo (không cần biển số xe)</strong><div class="retail-photo-actions"><label class="retail-photo-button">📷 Chụp ảnh<input id="retailQuoteCamera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label><label class="retail-photo-button">▧ Chọn từ thư viện<input id="retailQuoteImages" type="file" accept="image/jpeg,image/png,image/webp" multiple></label></div><small class="muted">Tối đa 5 ảnh JPG, PNG hoặc WebP · mỗi ảnh không quá 8 MB</small><div id="retailQuoteImagePreview" class="retail-photo-preview"></div></div>
-            <button class="btn btn-primary" type="submit">Gửi yêu cầu báo giá</button>
-            <p id="retailQuoteMessage" class="message" aria-live="polite"></p>
-          </form><div id="retailAdvisorList" class="task-list"></div>
-        </section>
+      <section id="advisorRetailSection" class="panel hidden">
+        <div class="section-heading">
+          <div><div class="eyebrow">CỐ VẤN DỊCH VỤ</div><h2>Yêu cầu báo giá phụ tùng</h2></div>
+        </div>
+        <p class="muted small">Mô tả phụ tùng cần báo giá và chụp ảnh hoặc chọn ảnh tham khảo. Không cần nhập biển số xe.</p>
+        <form id="retailQuoteForm" class="task-form retail-quote-form">
+          <label>Nội dung phụ tùng cần báo giá *<textarea id="retailQuoteDescription" required maxlength="2000" rows="3" placeholder="Nhập tên phụ tùng, mã phụ tùng hoặc thông tin cần báo giá..."></textarea></label>
+          <div class="retail-intake-camera">
+            <strong>Ảnh phụ tùng tham khảo *</strong>
+            <span class="retail-camera-symbol" aria-hidden="true">📷</span>
+            <div class="retail-photo-actions">
+              <label class="retail-photo-button">Chụp ảnh<input id="retailQuoteCamera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+              <label class="retail-photo-button">▧ Chọn ảnh từ thư viện<input id="retailQuoteImages" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+            </div>
+            <small>Tối đa 5 ảnh JPG, PNG hoặc WebP · mỗi ảnh không quá 8 MB</small>
+            <div id="retailQuoteImagePreview" class="retail-photo-preview"></div>
+          </div>
+          <button class="btn btn-primary" type="submit">Gửi yêu cầu báo giá</button>
+          <p id="retailQuoteMessage" class="message" aria-live="polite"></p>
+        </form>
+        <div id="retailAdvisorList" class="task-list"></div>
+      </section>
       <section id="advisorTechniciansSection" class="panel hidden">
         <div class="section-heading"><div><div class="eyebrow">ĐIỀU PHỐI XƯỞNG</div><h2>Tình trạng kỹ thuật viên</h2></div><button id="refreshAdvisorTechniciansBtn" class="btn btn-light" type="button">↻ Làm mới</button></div>
         <p class="muted small">Cố vấn xem được kỹ thuật viên rảnh, đang làm, tạm dừng hoặc đã nhận việc. Đồng hồ chỉ cộng thời gian thực làm, tự dừng khi KTV tạm dừng và tiếp tục khi KTV làm lại.</p>
