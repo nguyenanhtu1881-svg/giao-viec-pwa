@@ -1536,7 +1536,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by,closed_at,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,updated_at")
     .order("received_at",{ascending:false})
     .order("id",{ascending:false});
-  if(profile.role==="employee"&&profile.work_role==="intake")q=q.eq("received_by",currentUser.id);
+  if(profile.work_role==="intake")q=q.eq("received_by",currentUser.id);
   // The workshop can receive about 200 vehicles per month. Fetch every page
   // so older open repairs are not hidden by an arbitrary 100-row screen limit.
   const data=[];let offset=0,error=null;
@@ -1565,7 +1565,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   }
   const isAdmin=profile.role==="admin";
   const isManager=isAdmin||(profile.role==="employee"&&profile.work_role==="manager");
-  const isAdvisor=profile.role==="employee"&&profile.work_role==="intake";
+  const isAdvisor=profile.work_role==="intake";
   const isWarehouse=profile.role==="employee"&&profile.work_role==="warehouse";
   const [techRes,assignments,nicknameRes]=await Promise.all([
     isManager
@@ -2546,7 +2546,7 @@ function setIntakeScreen(screen){
   if(nav){
     const tabs=manager
       ? [{id:"queue",title:"Tiếp nhận xe",sub:"Chưa nhận / tạm dừng"},{id:"doing",title:"Xe đang sửa",sub:"KTV đang làm"},{id:"completed",title:"Xe hoàn thành",sub:"KTV đã hoàn tất"},{id:"technicians",title:"Danh sách KTV",sub:"Đang làm / đang bận"}]
-      : [{id:"queue",title:"Tiếp nhận xe",sub:"Chụp ảnh / xe chờ"},{id:"doing",title:"Xe đang sửa",sub:"Đã bắt đầu làm"},{id:"completed",title:"Xe hoàn thành",sub:"KTV đã hoàn tất"},{id:"technicians",title:"KTV bận / rảnh",sub:"Tình trạng kỹ thuật viên"}];
+      : [{id:"queue",title:"Tiếp nhận xe",sub:"Chụp ảnh / xe chờ"},{id:"doing",title:"Xe đang sửa",sub:"Đã bắt đầu làm"},{id:"completed",title:"Xe hoàn thành",sub:"KTV đã hoàn tất"},{id:"vehicles",title:"Xe của tôi",sub:"Toàn bộ xe đã tiếp nhận"},{id:"photos",title:"Chụp ảnh bổ sung",sub:"Cập nhật hình ảnh xe"},{id:"technicians",title:"KTV bận / rảnh",sub:"Tình trạng kỹ thuật viên"}];
     nav.innerHTML=tabs.map(tab=>'<button type="button" class="screen-tab '+(screen===tab.id?"active":"")+'" data-intake-screen="'+tab.id+'">'+tab.title+'<small>'+tab.sub+'</small></button>').join("");
     nav.classList.remove("hidden");
     nav.querySelectorAll("[data-intake-screen]").forEach(button=>button.addEventListener("click",()=>setIntakeScreen(button.dataset.intakeScreen)));
