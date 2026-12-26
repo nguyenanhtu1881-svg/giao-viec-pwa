@@ -466,5 +466,29 @@ body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="photos"
 body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="vehicles"] #appView > #intakeHistorySection {display:block!important}
 body.advisor-future.advisor-workspace[data-advisor-page="notifications"] #advisorSection > .task-card {display:block!important}
 </style>
+<style>
+#retailQuoteDialog{box-sizing:border-box;width:min(620px,94vw);max-height:90vh;overflow:auto;border:1px solid #cbd5e1;border-radius:18px;padding:20px;background:#fff;color:#142b43}
+#retailQuoteDialog::backdrop{background:rgba(2,20,40,.55)}
+#retailQuoteDialog #advisorRetailSection{display:block!important;visibility:visible!important;opacity:1!important;background:#fff!important;color:#142b43!important;padding:8px!important}
+#retailQuoteDialog .task-form{display:grid!important;gap:12px}
+#retailQuoteDialog .retail-close{display:block;margin:0 0 12px auto}
+</style>
+<script>
+(function(){
+ const dash=document.getElementById('advisorDash'), section=document.getElementById('advisorRetailSection');
+ if(!dash||!section)return;
+ const dialog=document.createElement('dialog');dialog.id='retailQuoteDialog';
+ const close=document.createElement('button');close.type='button';close.className='btn btn-light retail-close';close.textContent='← Quay lại';dialog.append(close);document.body.append(dialog);
+ close.addEventListener('click',()=>dialog.close());
+ dash.addEventListener('click',function(e){
+   const b=e.target.closest('[data-dest="parts"]');if(!b)return;
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!dialog.contains(section))dialog.append(section);
+   section.classList.remove('hidden');
+   if(!dialog.open)dialog.showModal();
+   document.dispatchEvent(new Event('advisor-retail-open'));
+ },true);
+})();
+</script>
 </body>
 </html>
