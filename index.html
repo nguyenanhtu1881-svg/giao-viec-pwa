@@ -389,17 +389,25 @@ body.advisor-future.advisor-workspace[data-advisor-page="profile"] #appView > #p
  };
  function go(dest){
  if(!document.body.classList.contains('advisor-future'))return;
+ const screens=['queue','doing','completed','technicians','photos','vehicles'];
+ const tab=dest==='photos'?'queue':dest==='vehicles'?'doing':dest;
+ if(screens.includes(dest)){
+   // Use the existing role-aware navigation and its unsaved-change checks.
+   setIntakeScreen(tab);
+   if(activeIntakeScreen!==tab)return;
+ }
  const home=dest==='home';
  document.body.classList.toggle('home-dash',home);
  document.body.dataset.advisorPage=dest;
  dash.querySelectorAll('.dash-bottom button').forEach(b=>b.classList.toggle('active',b.dataset.dest===dest));
- if(home){document.getElementById('advisorRetailSection')?.classList.add('hidden');window.scrollTo(0,0);return;}
- const tab=dest==='vehicles'?'doing':(['photos','notifications'].includes(dest)?'queue':dest);
- const button=nav.querySelector('[data-intake-screen="'+tab+'"]');
- if(button)button.click();
- const retailSection=document.getElementById('advisorRetailSection');if(retailSection)retailSection.classList.toggle('hidden',dest!=='parts');
- const retail=document.getElementById('retailQuoteForm')?.closest('details');
- if(retail&&dest==='parts')retail.open=true;
+ const retailSection=document.getElementById('advisorRetailSection');
+ if(retailSection)retailSection.classList.toggle('hidden',dest!=='parts');
+ if(dest==='parts')document.dispatchEvent(new Event('advisor-retail-open'));
+ if(dest==='notifications')loadAdvisorNotifications();
+ if(dest==='photos'){
+   const heading=document.querySelector('#intakeHistorySection .section-heading h2');
+   if(heading)heading.textContent='Chụp ảnh bổ sung';
+ }
  window.scrollTo(0,0);
  }
  dash.addEventListener('click',e=>{const b=e.target.closest('[data-dest]');if(b)go(b.dataset.dest)});
