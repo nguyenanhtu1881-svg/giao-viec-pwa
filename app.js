@@ -1915,9 +1915,14 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     const completed=data.filter(r=>done(r)&&new Date(r.closed_at||r.updated_at).toDateString()===today).length;
     window.updateAdvisorDashboard({queue:data.filter(r=>!done(r)&&!doing(r)).length,doing:data.filter(doing).length,completed:data.filter(done).length,received,completedToday:completed});
   }
-  const visibleData=isAdvisor&&(activeIntakeScreen==="vehicles"||activeIntakeScreen==="photos")
-    ? data
-    : isWarehouse
+  // "Xe của tôi" is the CVDV's complete intake register. The database
+  // query above is scoped only by received_by=currentUser.id; never apply
+  // assignment, technician progress, or completion filters to this screen.
+  const visibleData=isAdvisor&&activeIntakeScreen==="vehicles"
+    ? data.filter(r=>r.received_by===userId)
+    : isAdvisor&&activeIntakeScreen==="photos"
+      ? data
+      : isWarehouse
     ? data.filter(r=>{
         const status=warehouseStatusByIntake[r.id]||{stock_status:"pending",quotation_status:"unknown"};
         const completed=status.stock_status==="full"&&status.quotation_status==="available";
