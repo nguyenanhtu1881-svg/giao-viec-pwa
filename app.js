@@ -1166,7 +1166,8 @@ $("intakeImage").addEventListener("change",()=>{
   const file=$("intakeImage").files[0];
   if(!file)return;
   const validationError=validateIntakeImage(file);
-  if(validationError){$("intakeImage").value="";msg("intakeMessage",validationError);}
+  if(validationError){$("intakeImage").value="";msg("intakeMessage",validationError);return;}
+  $("ocrButton").click();
 });
 $("ocrButton").addEventListener("click",async()=>{
   const file=$("intakeImage").files[0];
@@ -1184,7 +1185,7 @@ $("ocrButton").addEventListener("click",async()=>{
     const text=lastOcrText.toUpperCase().replace(/\s+/g," ");
     const match=extractOcrPlate(text);
     const modelMatch=lastOcrText.toUpperCase().match(/(?:MODEL|DONG XE|DÒNG XE|LOAI XE|LOẠI XE)\s*[:\-]\s*([^\n\r]{2,80})/);
-    if(modelMatch&&$("intakeModel").value===originalModel&&!originalModel.trim())$("intakeModel").value=modelMatch[1].trim().slice(0,120);
+    
     if(match){
       lastOcrPlate=match;
       $("intakePlate").value===originalPlate&&($("intakePlate").value=lastOcrPlate);
@@ -1998,14 +1999,21 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       ? '<div class="task-actions"><select multiple data-tech-choice="'+r.id+'" aria-label="Chọn kỹ thuật viên" size="3" '+(r.status==="closed"?"disabled":"")+'>'+options+'</select><button class="btn btn-light" type="button" data-assign-intake="'+r.id+'" '+(r.status==="closed"?"disabled":"")+'>Lưu phân công</button>'+
         (isAdmin&&r.status!=="closed"?'<button class="btn btn-light" type="button" data-admin-close="'+r.id+'">Đóng ngoại lệ</button>':"")+'</div>'
       : "";
-    return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(r.plate_number||"Chưa có biển số")+'</div><div class="task-actions">'+urgencyBadge+'<span class="pill '+esc(r.status)+'">'+esc(intakeLabel)+'</span></div></div>'+
-      '<div class="task-meta"><span>Vị trí '+r.station_no+'</span><span>'+esc(fmtDate(r.received_at))+'</span><span>'+esc(r.document_type==="quotation"?"Báo giá":"Phiếu kiểm tra")+'</span></div>'+
+    const cardHead='<article class="task-card"><div class="task-top"><div class="task-title">'+esc(r.plate_number||"Chưa có biển số")+'</div><div class="task-actions">'+urgencyBadge+'<span class="pill '+esc(r.status)+'">'+esc(intakeLabel)+'</span></div></div>'+
+      const cardBody=      '<div class="task-meta"><span>Vị trí '+r.station_no+'</span><span>'+esc(fmtDate(r.received_at))+'</span><span>'+esc(r.document_type==="quotation"?"Báo giá":"Phiếu kiểm tra")+'</span></div>'+
       '<div class="task-meta"><span>'+esc(r.customer_name||"")+'</span><span>'+esc(r.vehicle_model||"")+'</span></div>'+
       deliveryInfo+partsInfo+warehouseStatusInfo+warehouseHistory+warehouseControls+plateCorrectionHistory+vehicleAttachments+attachmentControls+
       (signed[i]?'<a href="'+esc(signed[i])+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':'<small>Ảnh tạm thời không khả dụng.</small>')+
       '<div class="task-meta">Tiến độ kỹ thuật viên: '+techLine+'</div>'+
       (isAdmin&&r.admin_close_reason?'<div class="task-notes"><strong>Lý do Admin đóng:</strong> '+esc(r.admin_close_reason)+'</div>':"")+
-      advisorControls+history+assignmentControls+'</article>';
+      advisorControls+history+assignmentControls;
+    if(isAdvisor){
+      const labels={assigned:"Đã phân công",in_progress:"Đang làm",paused:"Tạm dừng",completed:"Hoàn thành"};
+      const progress=currentAssignments.map(t=>esc(displayTechnicianName(t.technician_id,t.profile?.full_name))+" · "+esc(labels[t.status]||t.status)).join(" | ")||"Chưa phân công";
+      return cardHead+'<div class="task-meta">KTV: '+progress+'</div>'+
+        '<details class="advisor-vehicle-detail" data-vehicle-detail="'+esc(r.id)+'"><summary>Chi tiết / cập nhật xe</summary>'+cardBody+'</details></article>';
+    }
+    return cardHead+cardBody+'</article>';
   }).join("");
   }
 
