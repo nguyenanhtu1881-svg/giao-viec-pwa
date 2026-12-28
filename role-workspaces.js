@@ -50,7 +50,7 @@
   #opsDashboard .ops-nav{flex:1;min-height:52px;border:0;background:transparent;box-shadow:none;padding:5px;color:white;font-size:12px;border-radius:12px;gap:3px}
   #opsDashboard .ops-nav.active{background:linear-gradient(#0789dc,#06467f)}
   #opsDashboard .ops-nav svg{width:21px;height:21px}
-  body.ops-home #appView{padding-bottom:100px}
+  body.ops-home #appView,body.ops-page #appView{padding-bottom:100px}
   body.ops-home #opsDashboard .ops-grid{gap:12px}
   body.ops-home #opsDashboard .ops-tile{min-height:120px;font-size:16px;gap:12px}
   #opsDashboard .ops-panel{padding:22px;margin:18px 0;border:1px solid #32a9df;border-radius:20px}
@@ -112,6 +112,8 @@
     awaiting:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/>',
     purchased:'<circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/>',
     retail:'<path d="M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5"/>',
+    notifications:'<path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4z M10 20h4"/>',
+    profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     password:'<circle cx="8" cy="9" r="5"/><path d="m12 13 8 8 M16 17l3-3 M18 19l3-3"/>',
     home:'<path d="m3 11 9-8 9 8 M6 10v11h12V10 M10 21v-8h4v8"/>'
   };
@@ -144,7 +146,7 @@
     });
     dash.querySelector(".ops-review")?.addEventListener("click",()=>open(roles[role][0][0]));
     const nav=dash.querySelector(".ops-bottom");
-    const items=[["home","Trang chủ"],[roles[role][0][0],role==="role-technician"?"Xe của tôi":"Danh sách"],["password","Cá nhân"]];
+    const items=(role==="role-manager"||role==="role-admin")?[["home","Trang chủ"],["notifications","Thông báo"],["password","Cá nhân"]]:[["home","Trang chủ"],[roles[role][0][0],role==="role-technician"?"Xe của tôi":"Danh sách"],["password","Cá nhân"]];
     items.forEach(([id,label])=>{
       const b=document.createElement("button");b.type="button";b.className=id==="home"?"ops-nav active":"ops-nav";
       b.innerHTML=glyph(id);b.append(document.createTextNode(label));b.addEventListener("click",()=>id==="home"?home():open(id));nav.append(b);
@@ -154,6 +156,36 @@
     reset();page=id;document.body.classList.add("ops-page");
     dash.innerHTML='<button type="button" class="ops-back">← Trang chủ</button>';
     dash.firstElementChild.addEventListener("click",home);
+    if(role==="role-manager"||role==="role-admin"){
+      const nav=document.createElement("nav");nav.className="ops-bottom";nav.setAttribute("aria-label","Điều hướng");
+      [["home","Trang chủ"],["notifications","Thông báo"],["password","Cá nhân"]].forEach(([key,label])=>{
+        const b=document.createElement("button");b.type="button";b.className="ops-nav"+(key===id?" active":"");b.innerHTML=glyph(key);b.append(document.createTextNode(label));b.addEventListener("click",()=>key==="home"?home():open(key));nav.append(b);
+      });dash.append(nav);
+    }
+    if(id==="notifications"){
+      const panel=document.createElement("div");panel.className="ops-panel";panel.innerHTML='<h3>Thông báo</h3><button type="button" class="ops-review">Làm mới</button><div class="ops-notifications">Đang tải…</div>';dash.insertBefore(panel,dash.querySelector(".ops-bottom"));
+      const host=panel.querySelector(".ops-notifications");
+      async function load(){
+        host.textContent="Đang tải…";
+        try{
+          const uid=currentUser?.id;if(!uid)throw Error("Chưa đăng nhập");
+          const {data,error}=await supabaseClient.from("profile_notifications").select("id,vehicle_plate,title,body,created_at,read_at").eq("recipient_id",uid).order("created_at",{ascending:false}).limit(50);
+          if(error)throw error;if(!host.isConnected||currentUser?.id!==uid)return;
+          host.replaceChildren();
+          if(!data?.length){host.textContent="Chưa có thông báo.";return;}
+          data.forEach(row=>{
+            const item=document.createElement("article");item.className="task-card";
+            const title=document.createElement("strong");title.textContent=(row.title||"Thông báo")+(row.vehicle_plate?" · "+row.vehicle_plate:"");
+            const body=document.createElement("p");body.textContent=row.body||"";
+            const date=document.createElement("p");date.textContent=new Date(row.created_at).toLocaleString("vi-VN");
+            item.append(title,body,date);
+            if(!row.read_at){const b=document.createElement("button");b.type="button";b.className="ops-review";b.textContent="Đánh dấu đã xem";b.onclick=async()=>{b.disabled=true;try{const {error}=await supabaseClient.from("profile_notifications").update({read_at:new Date().toISOString()}).eq("id",row.id).eq("recipient_id",uid).is("read_at",null);if(error)throw error;await load();}catch(e){b.disabled=false;host.prepend(document.createTextNode("Không cập nhật được thông báo."));}};item.append(b);}
+            host.append(item);
+          });
+        }catch(e){if(host.isConnected)host.textContent="Không tải được thông báo. Vui lòng thử lại.";}
+      }
+      panel.querySelector("button").onclick=load;load();return;
+    }
     const show=id=>document.getElementById(id)?.classList.add("ops-visible");
     const click=(selector)=>{const el=document.querySelector(selector);if(el)el.click();};
     if(id==="password"){show("passwordSection");return;}
