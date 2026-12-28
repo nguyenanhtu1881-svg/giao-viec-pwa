@@ -1840,6 +1840,25 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   }
   const externalPartOrdersByIntake={};
   externalPartOrderRows.forEach(row=>(externalPartOrdersByIntake[row.vehicle_intake_id]??=[]).push(row));
+  let managerPartsActivityRows=[],managerPartsActivityUnavailable=false;
+  if(isManager){
+    try{
+      for(let offset=0;;offset+=500){
+        const page=await supabaseClient.rpc("get_manager_external_part_activity").range(offset,offset+499);
+        if(page.error)throw page.error;
+        const rows=page.data||[];
+        managerPartsActivityRows.push(...rows);
+        if(managerPartsActivityRows.length>20000)throw new Error("Lịch sử phụ tùng vượt giới hạn tải an toàn 20.000 sự kiện.");
+        if(rows.length<500)break;
+        if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
+      }
+    }catch(error){
+      managerPartsActivityUnavailable=true;
+      console.warn("Manager external-parts audit history unavailable",error);
+    }
+  }
+  const managerPartsActivityByIntake={};
+  managerPartsActivityRows.forEach(row=>(managerPartsActivityByIntake[row.vehicle_intake_id]??=[]).push(row));
   if(isAdvisor){
     const orderSubmissionSnapshot={};
     externalPartOrderRows.filter(row=>!row.advisor_ordered_at).forEach(row=>{
@@ -1974,7 +1993,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   }
 
   if(isManager && activeIntakeScreen==="overview"){
-    host.innerHTML=managerOverview(techRes.data||[],events,displayTechnicianName,{intakes:data,warehouseStatusByIntake,warehouseEventsByIntake,orderRowsByIntake:externalPartOrdersByIntake,attachmentsByIntake,eventsByIntake});
+    host.innerHTML=managerOverview(techRes.data||[],events,displayTechnicianName,{intakes:data,warehouseStatusByIntake,warehouseEventsByIntake,orderRowsByIntake:externalPartOrdersByIntake,attachmentsByIntake,eventsByIntake,partsActivityByIntake:managerPartsActivityByIntake,partsActivityUnavailable:managerPartsActivityUnavailable});
   }else if(isManager && activeIntakeScreen==="technicians"){
     const techRows=(techRes.data||[]).filter(t=>t.active).map(t=>{
       const assigned=(assignments.data||[]).filter(a=>a.technician_id===t.id);
