@@ -113,7 +113,7 @@
     "role-admin":[["queue","▣","Xe mới tiếp nhận"],["waiting","◷","Đang đợi sửa"],["doing","⚙","Xe đang sửa"],["completed","✓","Xe hoàn thành"],["technicians","♙","Điều phối KTV"],["overview","▤","Tổng quan"],["create","＋","Giao việc"],["tasks","▤","Công việc"],["staff","♙","Nhân sự"],["positions","▣","Vị trí"],["setup","⚙","Phân vị trí"]],
     "role-technician":[["doing","⚙","Xe của tôi"],["completed","✓","Đã hoàn thành"]],
     "role-warehouse":[["pending","▣","Xe tiếp nhận"],["completed","✓","Xe hoàn thành"]],
-    "role-parts-clerk":[["pending","▣","Phụ tùng cần mua"],["awaiting","◷","Chờ xác nhận"],["purchased","✓","Đã mua hàng"],["retail","▤","Báo giá bán lẻ"]]
+    "role-parts-clerk":[["pending","▣","Phụ tùng cần mua"],["awaiting","◷","Chờ xác nhận"],["purchased","✓","Đã mua hàng"],["retail","▤","Báo giá bán lẻ"],["parts-overview","▤","Tổng quan tháng"]]
   };
   let role="",page="",managerStats=null;
   function renderManagerStats(){
@@ -154,7 +154,7 @@
   // Daily completion chart is limited to the three operational roles.
   let dailyRequest=0;
   async function renderRoleDaily(){
-    const target=dash.querySelector("#roleDailyStats");
+    const target=dash.querySelector("#roleDailyStats")||dash.querySelector("#partsMonthlyStats");
     if(!target)return;
     const request=++dailyRequest, uid=currentUser?.id, activeRole=role;
     const valid=()=>request===dailyRequest&&target.isConnected&&currentUser?.id===uid&&role===activeRole;
@@ -193,8 +193,8 @@
         if(!valid())return;
         const items=[["Chưa mua, chưa báo giá",pending.size,"#f4bb55"],["Đã mua",purchased.size,"#43d9b2"],["Đặt hàng",ordered.size,"#40baff"]];
         const max=Math.max(1,...items.map(x=>x[1]));
-        target.innerHTML='<div class="ops-chart-caption">Trạng thái hiện tại · Việc tồn được chuyển sang ngày sau</div><div class="ops-chart-list" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+items.map(([label,n,color])=>'<div class="ops-chart-row"><div class="ops-chart-label"><span>'+label+'</span><strong>'+n+'</strong></div><div class="ops-chart-track"><div style="width:'+Math.round(n/max*100)+'%;background:'+color+'"></div></div></div>').join("")+'</div>';
-        const overview=dash.querySelector("#partsMonthlyStats");
+        if(target.id==="roleDailyStats")target.innerHTML='<div class="ops-chart-caption">Trạng thái hiện tại · Việc tồn được chuyển sang ngày sau</div><div class="ops-chart-list" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+items.map(([label,n,color])=>'<div class="ops-chart-row"><div class="ops-chart-label"><span>'+label+'</span><strong>'+n+'</strong></div><div class="ops-chart-track"><div style="width:'+Math.round(n/max*100)+'%;background:'+color+'"></div></div></div>').join("")+'</div>';
+        const overview=document.getElementById("partsMonthlyStats");
         if(overview){
           const ranked=[...advisors.entries()].sort((a,b)=>b[1]-a[1]);
           const top=ranked.length?ranked.filter(x=>x[1]===ranked[0][1]):[];
@@ -230,7 +230,7 @@
       target.innerHTML='<div class="ops-chart-caption">Ngày '+start.toLocaleDateString("vi-VN")+' · '+(activeRole==="role-technician"?"Của tôi":"Theo dữ liệu được phép xem")+'</div><div class="ops-chart-list">'+items.map(([label,n,unit])=>'<div class="ops-chart-row"><div class="ops-chart-label"><span>'+label+'</span><strong>'+n+' <small>'+unit+'</small></strong></div><div class="ops-chart-track" role="img" aria-label="'+label+': '+n+'"><div style="width:'+Math.round(n/max*100)+'%;background:#43d9b2"></div></div></div>').join("")+'</div>';
     }catch(e){if(valid()){target.textContent="Chưa tải được thống kê. Vui lòng thử lại.";const m=dash.querySelector("#partsMonthlyStats");if(m)m.textContent="Chưa tải được thống kê tháng.";}}
   }
-  setInterval(()=>{if(dash.querySelector("#roleDailyStats"))renderRoleDaily();},30000);
+  setInterval(()=>{if(dash.querySelector("#roleDailyStats")||dash.querySelector("#partsMonthlyStats"))renderRoleDaily();},30000);
   function home(){
     reset();page="";document.body.classList.add("ops-home");
     dash.innerHTML='<div class="ops-grid"></div><div class="ops-panel"><h3>Công việc hôm nay</h3><div class="ops-shortcuts"></div></div><div class="ops-panel"><h3>Công việc cần xử lý</h3><p>Chọn chức năng để xử lý công việc.</p><button type="button" class="ops-review">Xem công việc</button></div><nav class="ops-bottom" aria-label="Điều hướng"></nav>';
@@ -245,11 +245,6 @@
       const panel=document.createElement("div");panel.className="ops-panel";
       panel.innerHTML=role==="role-parts-clerk"?'<h3>Công việc hằng ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>':'<h3>Việc đã hoàn thành trong ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>';
       dash.querySelector(".ops-grid").after(panel);
-      if(role==="role-parts-clerk"){
-        const monthly=document.createElement("div");monthly.className="ops-panel";
-        monthly.innerHTML='<h3>Tổng quan tháng</h3><div id="partsMonthlyStats">Đang tải thống kê…</div>';
-        panel.after(monthly);
-      }
       renderRoleDaily();
     }
     const grid=dash.querySelector(".ops-grid");
@@ -286,6 +281,11 @@
       [["home","Trang chủ"],["notifications","Thông báo"],["password","Cá nhân"]].forEach(([key,label])=>{
         const b=document.createElement("button");b.type="button";b.className="ops-nav"+(key===id?" active":"");b.innerHTML=glyph(key);b.append(document.createTextNode(label));b.addEventListener("click",()=>key==="home"?home():open(key));nav.append(b);
       });nav.id="managerBottomNav";nav.style.cssText="position:fixed!important;bottom:0!important;left:0!important;right:0!important;z-index:9999!important;display:flex!important;visibility:visible!important;opacity:1!important";document.body.append(nav);
+    }
+    if(id==="parts-overview"&&role==="role-parts-clerk"){
+      const panel=document.createElement("div");panel.className="ops-panel";
+      panel.innerHTML='<h3>Tổng quan tháng</h3><div id="partsMonthlyStats">Đang tải thống kê…</div>';
+      dash.append(panel);renderRoleDaily();return;
     }
     if(id==="notifications"){
       const panel=document.createElement("div");panel.className="ops-panel";panel.innerHTML='<h3>Thông báo</h3><button type="button" class="ops-review">Làm mới</button><div class="ops-notifications">Đang tải…</div>';dash.insertBefore(panel,dash.querySelector(".ops-bottom"));
