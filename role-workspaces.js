@@ -39,6 +39,20 @@
   body.role-manager .eyebrow{color:#62d5ff}
   @media(max-width:600px){body.role-manager #opsDashboard .ops-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body.role-manager #opsDashboard .ops-hero{min-height:130px;padding:14px}body.role-manager #opsDashboard button{min-height:78px;font-size:12px}}
   `;
+  style.textContent+=`
+  body.ops-home #opsDashboard .ops-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  #opsDashboard .ops-tile{min-height:100px;border-radius:19px;background:linear-gradient(150deg,#0878d3,#073968 45%,#031b3c);border:1px solid #32bfff;box-shadow:inset 0 1px 9px #4bcaff66,0 2px 12px #007bff33;color:white;font-weight:700;gap:8px}
+  #opsDashboard .ops-tile:nth-child(3){background:linear-gradient(145deg,#087c9b,#043351)}
+  #opsDashboard svg{width:28px;height:28px;stroke:#7ee4ff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #opsDashboard .ops-panel{margin:16px 0;padding:16px;border:1px solid #2676a6;border-radius:18px;background:linear-gradient(120deg,#073567,#031b3c);color:#eaf6ff}
+  #opsDashboard .ops-panel h3{margin:0 0 6px}#opsDashboard .ops-panel p{margin:0;color:#b5cde1}
+  #opsDashboard .ops-bottom{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;justify-content:space-around;gap:4px;padding:8px 10px max(8px,env(safe-area-inset-bottom));background:linear-gradient(110deg,#062c58,#03162e);border:1px solid #2676a6;border-radius:18px 18px 0 0}
+  #opsDashboard .ops-nav{flex:1;min-height:52px;border:0;background:transparent;box-shadow:none;padding:5px;color:white;font-size:12px;border-radius:12px;gap:3px}
+  #opsDashboard .ops-nav.active{background:linear-gradient(#0789dc,#06467f)}
+  #opsDashboard .ops-nav svg{width:21px;height:21px}
+  body.ops-home #appView{padding-bottom:80px}
+  @media(max-width:600px){body.ops-home #opsDashboard .ops-grid{gap:7px}#opsDashboard .ops-tile{min-height:84px;font-size:12px;padding:8px 3px}#opsDashboard .ops-tile svg{width:24px;height:24px}}
+  `;
   document.head.append(style);
   const dash=document.createElement("section");dash.id="opsDashboard";app.insertBefore(dash,app.querySelector(".welcome-row").nextSibling);
   const roles={
@@ -53,14 +67,33 @@
     document.body.classList.remove("ops-home","ops-page");
     sections.forEach(id=>document.getElementById(id)?.classList.remove("ops-visible"));
   }
+  const paths={
+    queue:'<path d="M3 15h18v-5l-3-5H6l-3 5z M3 11h18 M6 15v3 M18 15v3"/>',
+    doing:'<path d="M14 6a5 5 0 0 0-6 6L3 17l4 4 5-6a5 5 0 0 0 6-7l-4 4-3-3z"/>',
+    completed:'<circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/>',
+    technicians:'<circle cx="9" cy="8" r="3"/><path d="M2 20a7 7 0 0 1 14 0 M16 5a3 3 0 0 1 0 6 M18 14a6 6 0 0 1 4 6"/>',
+    pending:'<path d="m3 7 9-4 9 4v10l-9 4-9-4z M3 7l9 5 9-5 M12 12v9"/>',
+    awaiting:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/>',
+    purchased:'<circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/>',
+    retail:'<path d="M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5"/>',
+    password:'<circle cx="8" cy="9" r="5"/><path d="m12 13 8 8 M16 17l3-3 M18 19l3-3"/>',
+    home:'<path d="m3 11 9-8 9 8 M6 10v11h12V10 M10 21v-8h4v8"/>'
+  };
+  function glyph(id){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(paths[id]||paths.pending)+'</svg>';}
   function home(){
     reset();page="";document.body.classList.add("ops-home");
-    dash.innerHTML=(role==="role-manager"?'<div class="ops-hero"><div class="ops-kicker">ĐIỀU HÀNH XƯỞNG</div><h2>Quản lý dịch vụ</h2><p>Theo dõi xe và điều phối kỹ thuật viên</p><svg viewBox="0 0 240 120" aria-hidden="true"><g fill="none" stroke="#48caff" stroke-width="1.5"><path d="M5 100L55 52 100 78 160 20 235 48M20 115L70 75 115 100 175 42 235 70M60 120L105 95 150 115 205 65 240 80"/><circle cx="160" cy="20" r="5"/><circle cx="55" cy="52" r="4"/></g></svg></div>':'')+'<div class="ops-grid"></div>';
+    dash.innerHTML='<div class="ops-grid"></div><div class="ops-panel"><h3>Không gian làm việc</h3><p>Chọn chức năng để xem và xử lý công việc.</p></div><nav class="ops-bottom" aria-label="Điều hướng"></nav>';
     const grid=dash.querySelector(".ops-grid");
-    [...roles[role],["password","⚿","Đổi mật khẩu"]].forEach(([id,icon,label])=>{
-      const b=document.createElement("button");b.type="button";
-      const s=document.createElement("span");s.textContent=icon;b.append(s,document.createTextNode(label));
+    [...roles[role]].forEach(([id,icon,label])=>{
+      const b=document.createElement("button");b.type="button";b.className="ops-tile";
+      b.innerHTML=glyph(id);b.append(document.createTextNode(label));
       b.addEventListener("click",()=>open(id));grid.append(b);
+    });
+    const nav=dash.querySelector(".ops-bottom");
+    const items=[["home","Trang chủ"],[roles[role][0][0],role==="role-technician"?"Xe của tôi":"Danh sách"],["password","Cá nhân"]];
+    items.forEach(([id,label])=>{
+      const b=document.createElement("button");b.type="button";b.className=id==="home"?"ops-nav active":"ops-nav";
+      b.innerHTML=glyph(id);b.append(document.createTextNode(label));b.addEventListener("click",()=>id==="home"?home():open(id));nav.append(b);
     });
   }
   function open(id){
