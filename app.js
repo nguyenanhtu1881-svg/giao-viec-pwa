@@ -697,6 +697,7 @@ async function setupVehicleIntakeRealtime(userId){
       if(profile?.work_role==="intake")loadAdvisorTechnicians();
       if(profile?.work_role==="technician")loadTechVehicles();
       if(profile?.work_role==="parts_clerk")loadPartsRequests();
+      if(typeof window.refreshRoleDashboard==="function")window.refreshRoleDashboard();
     },180);
   };
   vehicleIntakeChannel=supabaseClient.channel("vehicle-intake-progress-"+userId)
@@ -1944,7 +1945,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   });
   if(isAdvisor && typeof window.updateAdvisorDashboard==="function"){
     const done=r=>r.status==="closed"||((byIntake[r.id]||[]).length>0&&(byIntake[r.id]||[]).every(a=>a.status==="completed"));
-    const doing=r=>!done(r)&&(byIntake[r.id]||[]).some(a=>a.status==="in_progress");
+    const doing=r=>!done(r)&&(byIntake[r.id]||[]).some(a=>["in_progress","paused"].includes(a.status));
     const today=new Date().toDateString();
     const received=data.filter(r=>new Date(r.received_at).toDateString()===today).length;
     const completed=data.filter(r=>done(r)&&new Date(r.closed_at||r.updated_at).toDateString()===today).length;
@@ -1972,7 +1973,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     : isManager && activeIntakeScreen==="waiting"
       ? data.filter(r=>r.status!=="closed" && (byIntake[r.id]||[]).some(a=>a.status==="assigned") && !(byIntake[r.id]||[]).some(a=>["in_progress","paused","completed"].includes(a.status)) && !(eventsByIntake[r.id]||[]).some(e=>["started","resumed","paused","completed"].includes(e.event_type)))
     : activeIntakeScreen==="queue"
-    ? data.filter(r=>advisorDrafts.has(r.id) || assignmentDrafts.has(r.id) || (r.status!=="closed" && !(byIntake[r.id]||[]).some(a=>a.status==="in_progress") && !((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="completed"))))
+    ? data.filter(r=>advisorDrafts.has(r.id) || assignmentDrafts.has(r.id) || (r.status!=="closed" && !(byIntake[r.id]||[]).some(a=>["in_progress","paused"].includes(a.status)) && !((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="completed"))))
     : activeIntakeScreen==="doing"
       ? data.filter(r=>isManager ? r.status!=="closed" && (byIntake[r.id]||[]).some(a=>["in_progress","paused"].includes(a.status)) : advisorDrafts.has(r.id) || assignmentDrafts.has(r.id) || (byIntake[r.id]||[]).some(a=>a.status==="in_progress"))
       : activeIntakeScreen==="completed"
