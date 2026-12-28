@@ -1703,7 +1703,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     }));
   }
 
-  if(!data.length && !(isManager && activeIntakeScreen==="technicians")){
+  if(!data.length && !(isManager && ["technicians","overview"].includes(activeIntakeScreen))){
     host.innerHTML='<div class="empty">Chưa có xe nào trong danh sách này.</div>';
     return;
   }
@@ -1946,28 +1946,36 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
         // Keep an unsaved warehouse draft visible if the vehicle changes tabs.
         return warehouseDrafts.has(r.id) || (activeWarehouseTab==="completed" ? completed : !completed);
       })
+    : isManager && activeIntakeScreen==="queue"
+      ? data.filter(r=>r.status!=="closed" && !(byIntake[r.id]||[]).length && !(eventsByIntake[r.id]||[]).some(e=>["started","resumed","paused","completed"].includes(e.event_type)))
+    : isManager && activeIntakeScreen==="waiting"
+      ? data.filter(r=>r.status!=="closed" && (byIntake[r.id]||[]).some(a=>a.status==="assigned") && !(byIntake[r.id]||[]).some(a=>["in_progress","paused","completed"].includes(a.status)) && !(eventsByIntake[r.id]||[]).some(e=>["started","resumed","paused","completed"].includes(e.event_type)))
     : activeIntakeScreen==="queue"
     ? data.filter(r=>advisorDrafts.has(r.id) || assignmentDrafts.has(r.id) || (r.status!=="closed" && !(byIntake[r.id]||[]).some(a=>a.status==="in_progress") && !((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="completed"))))
     : activeIntakeScreen==="doing"
-      ? data.filter(r=>advisorDrafts.has(r.id) || assignmentDrafts.has(r.id) || (byIntake[r.id]||[]).some(a=>a.status==="in_progress"))
+      ? data.filter(r=>isManager ? r.status!=="closed" && (byIntake[r.id]||[]).some(a=>["in_progress","paused"].includes(a.status)) : advisorDrafts.has(r.id) || assignmentDrafts.has(r.id) || (byIntake[r.id]||[]).some(a=>a.status==="in_progress"))
       : activeIntakeScreen==="completed"
-        ? data.filter(r=>advisorDrafts.has(r.id) || assignmentDrafts.has(r.id) || r.status==="closed" || ((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="completed")))
-        : [];
-  if(!visibleData.length && !(isManager && activeIntakeScreen==="technicians")){
+        ? data.filter(r=>isManager ? (byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="completed") : advisorDrafts.has(r.id) || assignmentDrafts.has(r.id) || r.status==="closed" || ((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="completed")))
+    : [];
+  if(!visibleData.length && !(isManager && ["technicians","overview"].includes(activeIntakeScreen))){
     host.innerHTML='<div class="empty">Chưa có xe nào trong mục này.</div>';
     return;
   }
 
-  if(isManager && activeIntakeScreen==="technicians"){
+  if(isManager && activeIntakeScreen==="overview"){
+    host.innerHTML=managerOverview(techRes.data||[],events,displayTechnicianName);
+  }else if(isManager && activeIntakeScreen==="technicians"){
     const techRows=(techRes.data||[]).filter(t=>t.active).map(t=>{
       const assigned=(assignments.data||[]).filter(a=>a.technician_id===t.id);
       const running=assigned.find(a=>a.status==="in_progress");
       const paused=assigned.filter(a=>a.status==="paused");
       const waiting=assigned.filter(a=>a.status==="assigned");
-      const state=running?"Đang làm":paused.length?"Tạm dừng":waiting.length?"Đã nhận việc":"Rảnh";
+      const state=running?"Bận":"Rảnh";
       const vehicleIds=[...new Set(assigned.filter(a=>a.status!=="completed").map(a=>a.vehicle_intake_id))];
+      const latest=Object.values(eventsByIntake).flat().filter(e=>e.technician_id===t.id&&["started","resumed","paused","completed"].includes(e.event_type)).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at))[0];
+      const timer=latest&&["started","resumed"].includes(latest.event_type)&&running?Math.max(0,Math.floor((Date.now()-Date.parse(latest.created_at))/1000)):null;
       const vehicleLabels=vehicleIds.map(id=>{const row=data.find(v=>v.id===id);return row?.plate_number||"Xe chưa có biển số";});
-      return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(displayTechnicianName(t.id,t.full_name))+'</div><span class="pill '+(running?"doing":paused.length?"paused":waiting.length?"assigned":"done")+'">'+state+'</span></div><div class="task-meta">'+(vehicleLabels.length?esc(vehicleLabels.join(" · ")):"Chưa có xe được phân công")+'</div></article>';
+      return '<article class="task-card"><div class="task-top"><div class="task-title">'+esc(displayTechnicianName(t.id,t.full_name))+'</div><span class="pill '+(running?"doing":paused.length?"paused":waiting.length?"assigned":"done")+'">'+state+'</span></div><div class="task-meta">'+(timer!==null?'<div class="task-meta">Thời gian lần làm hiện tại: <strong data-advisor-seconds="'+timer+'" data-advisor-increment="1">'+formatElapsedSeconds(timer)+'</strong></div>':"")+(vehicleLabels.length?esc(vehicleLabels.join(" · ")):"Chưa có xe được phân công")+'</div></article>';
     });
     host.innerHTML=techRows.join("")||'<div class="empty">Chưa có kỹ thuật viên đang hoạt động.</div>';
   }else{
@@ -2548,7 +2556,7 @@ function hasPendingIntakeImages(host){
 function setIntakeScreen(screen){
   const manager=profile?.role==="admin"||profile?.work_role==="manager";
   const advisor=profile?.work_role==="intake";
-  const allowed=manager?["queue","doing","completed","technicians"]:advisor?["queue","doing","completed","technicians","vehicles","photos"]:[];
+  const allowed=manager?["queue","waiting","doing","completed","technicians","overview"]:advisor?["queue","doing","completed","technicians","vehicles","photos"]:[];
   if(!allowed.includes(screen))return;
   if(screen!==activeIntakeScreen){
     const host=$("intakeHistory");
@@ -2587,7 +2595,7 @@ function setIntakeScreen(screen){
   const nav=$("vehicleScreenNav");
   if(nav){
     const tabs=manager
-      ? [{id:"queue",title:"Tiếp nhận xe",sub:"Chưa nhận / tạm dừng"},{id:"doing",title:"Xe đang sửa",sub:"KTV đang làm"},{id:"completed",title:"Xe hoàn thành",sub:"KTV đã hoàn tất"},{id:"technicians",title:"Danh sách KTV",sub:"Đang làm / đang bận"}]
+      ? [{id:"queue",title:"Xe mới tiếp nhận",sub:"Chưa phân công"},{id:"waiting",title:"Đang đợi sửa",sub:"Đã phân công, chưa bắt đầu"},{id:"doing",title:"Xe đang sửa",sub:"Đang làm / tạm dừng"},{id:"completed",title:"Xe hoàn thành",sub:"KTV đã hoàn tất"},{id:"technicians",title:"Điều phối KTV",sub:"Trạng thái và tên gợi nhớ"},{id:"overview",title:"Tổng quan",sub:"Thống kê tháng"}]
       : [{id:"queue",title:"Tiếp nhận xe",sub:"Chụp ảnh / xe chờ"},{id:"doing",title:"Xe đang sửa",sub:"Đã bắt đầu làm"},{id:"completed",title:"Xe hoàn thành",sub:"KTV đã hoàn tất"},{id:"vehicles",title:"Xe của tôi",sub:"Toàn bộ xe đã tiếp nhận"},{id:"photos",title:"Chụp ảnh bổ sung",sub:"Cập nhật hình ảnh xe"},{id:"technicians",title:"KTV bận / rảnh",sub:"Tình trạng kỹ thuật viên"}];
     nav.innerHTML=tabs.map(tab=>'<button type="button" class="screen-tab '+(screen===tab.id?"active":"")+'" data-intake-screen="'+tab.id+'">'+tab.title+'<small>'+tab.sub+'</small></button>').join("");
     nav.classList.remove("hidden");
@@ -2597,10 +2605,27 @@ function setIntakeScreen(screen){
   $("advisorTechniciansSection")?.classList.toggle("hidden",!advisor||screen!=="technicians");
   $("intakeHistorySection")?.classList.toggle("hidden",(!manager&&!advisor)||(advisor&&screen==="technicians"));
   const title=$("intakeHistorySection")?.querySelector("h2");
-  if(title)title.textContent=screen==="queue"?"Tiếp nhận xe":screen==="doing"?"Danh sách xe đang sửa":screen==="completed"?"Danh sách xe đã hoàn thành":screen==="vehicles"?"Xe của tôi":screen==="photos"?"Chụp ảnh bổ sung":"Danh sách KTV đang làm và đang bận";
+  if(title)title.textContent=screen==="waiting"?"Đang đợi sửa":screen==="overview"?"Tổng quan tháng":screen==="queue"?"Tiếp nhận xe":screen==="doing"?"Danh sách xe đang sửa":screen==="completed"?"Danh sách xe đã hoàn thành":screen==="vehicles"?"Xe của tôi":screen==="photos"?"Chụp ảnh bổ sung":"Danh sách KTV đang làm và đang bận";
   if(advisor&&screen==="technicians"){loadAdvisorTechnicians();return;}
   loadIntakes();
 }
 $("refreshIntakesBtn")?.addEventListener("click",()=>loadIntakes());
 init();
 
+
+// Monthly technician statistics from recorded start/resume and pause/completion events.
+function managerOverview(techs,events,name){
+ if(events.error)return '<div class="empty">Không tải được lịch sử để thống kê.</div>';
+ const now=new Date(), start=new Date(now.getFullYear(),now.getMonth(),1).getTime(), end=new Date(now.getFullYear(),now.getMonth()+1,1).getTime();
+ const groups=new Map();
+ for(const e of events.data||[]){if(!e.technician_id)continue;const key=e.technician_id+'|'+e.vehicle_intake_id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(e);}
+ const totals=new Map();
+ for(const [key,rows] of groups){rows.sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));let running=null,seconds=0,done=false;
+ for(const e of rows){const t=Date.parse(e.created_at);if(!Number.isFinite(t))continue;
+ if(e.event_type==='started'||e.event_type==='resumed'){if(running===null)running=t;}
+ if(['paused','completed','unassigned'].includes(e.event_type)){if(running!==null){seconds+=Math.max(0,Math.min(t,end)-Math.max(running,start))/1000;running=null;}if(e.event_type==='completed'&&t>=start&&t<end)done=true;}}
+ if(running!==null)seconds+=Math.max(0,Math.min(Date.now(),end)-Math.max(running,start))/1000;
+ const id=key.split('|')[0],v=totals.get(id)||{seconds:0,count:0,completedSeconds:0};v.seconds+=seconds;if(done){v.count++;v.completedSeconds+=seconds;}totals.set(id,v);
+ }
+ return '<p>Tháng '+(now.getMonth()+1)+'/'+now.getFullYear()+'</p>'+techs.filter(t=>t.active).map(t=>{const v=totals.get(t.id)||{seconds:0,count:0,completedSeconds:0};return '<article class="task-card"><h3>'+esc(name(t.id,t.full_name))+'</h3><p>Tổng thời gian: '+formatElapsedSeconds(Math.floor(v.seconds))+'</p><p>Số lượt xe hoàn thành: '+v.count+'</p><p>Trung bình/lượt hoàn thành: '+(v.count?formatElapsedSeconds(Math.floor(v.completedSeconds/v.count)):'—')+'</p></article>';}).join('');
+}
