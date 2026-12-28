@@ -1546,7 +1546,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     .select("id,plate_number,customer_name,vehicle_model,document_type,image_path,station_no,received_at,status,admin_notes,received_by,closed_at,admin_closed_at,admin_close_reason,is_urgent,expected_delivery_at,updated_at")
     .order("received_at",{ascending:false})
     .order("id",{ascending:false});
-  if(profile.work_role==="intake")q=q.eq("received_by",currentUser.id);
+  if(profile.role==="employee"&&profile.work_role==="intake")q=q.eq("received_by",currentUser.id);
   // The workshop can receive about 200 vehicles per month. Fetch every page
   // so older open repairs are not hidden by an arbitrary 100-row screen limit.
   const data=[];let offset=0,error=null;
