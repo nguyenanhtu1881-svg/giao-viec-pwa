@@ -128,6 +128,21 @@
     }).join("")+'</div>';
   }
   window.updateManagerDashboard=function(v){managerStats=v;renderManagerStats();};
+  let roleDailyStats=null;
+  function renderRoleDailyStats(){
+    const panel=dash.querySelector("#roleDailyStats");
+    if(!panel)return;
+    if(!roleDailyStats){panel.textContent="Đang tải thống kê…";return;}
+    const colors=["#40baff","#f4bb55","#43d9b2","#a99bff"];
+    const max=Math.max(1,...roleDailyStats.map(r=>Number(r[1])||0));
+    const unit=role==="role-parts-clerk"?"mục":"xe";
+    panel.innerHTML='<div class="ops-chart-caption">Theo trạng thái hiện tại · Cập nhật theo dữ liệu công việc</div><div class="ops-chart-list">'+roleDailyStats.map(([label,n],i)=>{
+      const count=Math.max(0,Number(n)||0),color=colors[i%colors.length];
+      return '<div class="ops-chart-row"><div class="ops-chart-label"><span class="ops-chart-name"><i style="background:'+color+'"></i>'+label+'</span><strong>'+count+' <small>'+unit+'</small></strong></div><div class="ops-chart-track" role="img" aria-label="'+label+': '+count+' '+unit+'"><div style="width:'+Math.round(count/max*100)+'%;background:'+color+'"></div></div></div>';
+    }).join("")+'</div>';
+  }
+  window.updateRoleDailyStats=function(rows){roleDailyStats=rows;renderRoleDailyStats();};
+
   const sections=["vehicleScreenNav","intakeHistorySection","technicianSection","partsClerkSection","passwordSection","createSection","taskBoardSection","positionsSection","staffSection","advisorSetupSection","summary"];
   function reset(){
     document.getElementById("managerBottomNav")?.remove();
@@ -159,7 +174,12 @@
       panels[1].remove();
       renderManagerStats();
     }
-    if(role==="role-parts-clerk"){const panels=dash.querySelectorAll(".ops-panel");panels.forEach(p=>p.remove());}
+    if(["role-technician","role-warehouse","role-parts-clerk"].includes(role)){
+      const panels=dash.querySelectorAll(".ops-panel");
+      panels[0].innerHTML='<h3>Công việc hằng ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>';
+      panels[1].remove();
+      renderRoleDailyStats();
+    }
     const grid=dash.querySelector(".ops-grid");
     const operational=roles[role].filter(([id])=>!["create","tasks","staff","positions","setup"].includes(id));
     [...operational].forEach(([id,icon,label])=>{
@@ -242,7 +262,7 @@
   function sync(){
     const next=Object.keys(roles).find(r=>document.body.classList.contains(r))||"";
     const ready=next&&!app.classList.contains("hidden")&&!document.getElementById("welcomeTitle")?.textContent.includes("cần đổi mật khẩu");
-    if(!ready){if(role){reset();role="";page="";managerStats=null;dash.innerHTML="";}return;}
+    if(!ready){if(role){reset();role="";page="";managerStats=null;roleDailyStats=null;dash.innerHTML="";}return;}
     if(role!==next){role=next;home();}
   }
   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:["class"]});
