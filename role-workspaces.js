@@ -168,7 +168,7 @@
     });
     dash.querySelector(".ops-review")?.addEventListener("click",()=>open(roles[role][0][0]));
     const nav=dash.querySelector(".ops-bottom");
-    if(role==="role-manager"||role==="role-admin"){nav.id="managerBottomNav";document.body.append(nav);}
+    if(role==="role-manager"||role==="role-admin"){nav.id="managerBottomNav";nav.style.cssText="position:fixed!important;bottom:0!important;left:0!important;right:0!important;z-index:9999!important;display:flex!important;visibility:visible!important;opacity:1!important";document.body.append(nav);}
     const items=(role==="role-manager"||role==="role-admin")?[["home","Trang chủ"],["notifications","Thông báo"],["password","Cá nhân"]]:[["home","Trang chủ"],[roles[role][0][0],role==="role-technician"?"Xe của tôi":"Danh sách"],["password","Cá nhân"]];
     items.forEach(([id,label])=>{
       const b=document.createElement("button");b.type="button";b.className=id==="home"?"ops-nav active":"ops-nav";
@@ -183,7 +183,7 @@
       const nav=document.createElement("nav");nav.className="ops-bottom";nav.setAttribute("aria-label","Điều hướng");
       [["home","Trang chủ"],["notifications","Thông báo"],["password","Cá nhân"]].forEach(([key,label])=>{
         const b=document.createElement("button");b.type="button";b.className="ops-nav"+(key===id?" active":"");b.innerHTML=glyph(key);b.append(document.createTextNode(label));b.addEventListener("click",()=>key==="home"?home():open(key));nav.append(b);
-      });nav.id="managerBottomNav";document.body.append(nav);
+      });nav.id="managerBottomNav";nav.style.cssText="position:fixed!important;bottom:0!important;left:0!important;right:0!important;z-index:9999!important;display:flex!important;visibility:visible!important;opacity:1!important";document.body.append(nav);
     }
     if(id==="notifications"){
       const panel=document.createElement("div");panel.className="ops-panel";panel.innerHTML='<h3>Thông báo</h3><button type="button" class="ops-review">Làm mới</button><div class="ops-notifications">Đang tải…</div>';dash.insertBefore(panel,dash.querySelector(".ops-bottom"));
