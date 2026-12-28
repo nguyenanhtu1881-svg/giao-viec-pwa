@@ -13,6 +13,7 @@ on:
       - "icon.svg"
       - "warehouse-screen-overrides.js"
       - "retail-quotes.js"
+      - "role-workspaces.js"
       - ".github/workflows/deploy-staging-pages.yml"
   workflow_dispatch:
 
@@ -37,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p site
-          cp index.html app.js styles.css sw.js manifest.webmanifest icon.svg warehouse-screen-overrides.js retail-quotes.js site/
+          cp index.html app.js styles.css sw.js manifest.webmanifest icon.svg warehouse-screen-overrides.js retail-quotes.js role-workspaces.js site/
           touch site/.nojekyll
           test -s site/index.html
           test -s site/app.js
