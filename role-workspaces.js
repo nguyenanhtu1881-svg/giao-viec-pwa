@@ -61,6 +61,17 @@
   @media(max-width:600px){body.ops-home #opsDashboard .ops-tile{min-height:90px;font-size:12px;gap:6px}#opsDashboard .ops-panel{padding:15px;margin:12px 0}}
   @media(max-width:600px){body.ops-home #opsDashboard .ops-grid{gap:7px}#opsDashboard .ops-tile{min-height:84px;font-size:12px;padding:8px 3px}#opsDashboard .ops-tile svg{width:24px;height:24px}}
   `;
+  style.textContent+=`
+  body.role-manager #opsDashboard .ops-grid,body.role-admin #opsDashboard .ops-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #opsDashboard #managerDailyStats{display:flex;align-items:center;gap:16px}
+  #opsDashboard .ops-stat-ring{width:76px;height:76px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#15d5ad var(--progress,0%),#17446c 0)}
+  #opsDashboard .ops-stat-ring span{width:60px;height:60px;display:grid;place-items:center;background:#0b2949;border-radius:50%;font-weight:bold}
+  #opsDashboard .ops-stat-lines{flex:1;display:grid;gap:6px}
+  #opsDashboard .ops-stat-lines div{display:flex;justify-content:space-between;gap:8px}
+  body.role-manager #opsDashboard .ops-shortcuts,body.role-admin #opsDashboard .ops-shortcuts{display:none}
+  body.role-manager #opsDashboard .ops-tile,body.role-admin #opsDashboard .ops-tile{min-height:108px}
+  @media(max-width:600px){body.role-manager #opsDashboard .ops-grid,body.role-admin #opsDashboard .ops-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body.role-manager #opsDashboard .ops-tile,body.role-admin #opsDashboard .ops-tile{min-height:84px}}
+  `;
   document.head.append(style);
   const dash=document.createElement("section");dash.id="opsDashboard";app.insertBefore(dash,app.querySelector(".welcome-row").nextSibling);
   const roles={
@@ -75,9 +86,9 @@
     const panel=dash.querySelector("#managerDailyStats");
     if(!panel||!managerStats)return;
     const v=managerStats;
-    panel.textContent="Xe mới: "+v.queue+" · Đang sửa: "+v.doing+" · Hoàn thành hôm nay: "+v.completed;
+    panel.innerHTML='<div class="ops-stat-ring" style="--progress:'+ (v.queue+v.waiting+v.doing+v.completed?Math.round(100*v.completed/(v.queue+v.waiting+v.doing+v.completed)):0)+'%"><span>'+ (v.queue+v.waiting+v.doing+v.completed?Math.round(100*v.completed/(v.queue+v.waiting+v.doing+v.completed)):0)+'%</span></div><div class="ops-stat-lines"><div>Xe mới tiếp nhận <b>'+v.queue+'</b></div><div>Đang đợi sửa <b>'+v.waiting+'</b></div><div>Xe đang sửa <b>'+v.doing+'</b></div><div>Hoàn thành hôm nay <b>'+v.completed+'</b></div></div>';
     const pending=dash.querySelector("#managerPending");
-    if(pending)pending.textContent=v.queue+" xe mới chưa phân công · "+v.doing+" xe đang sửa hoặc tạm dừng";
+    if(pending)pending.textContent=v.queue+" xe chưa phân công · "+v.waiting+" xe chờ sửa · "+v.doing+" xe đang sửa hoặc tạm dừng";
   }
   window.updateManagerDashboard=function(v){managerStats=v;renderManagerStats();};
   const sections=["vehicleScreenNav","intakeHistorySection","technicianSection","partsClerkSection","passwordSection","createSection","taskBoardSection","positionsSection","staffSection","advisorSetupSection","summary"];
