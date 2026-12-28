@@ -268,8 +268,8 @@
     });
     dash.querySelector(".ops-review")?.addEventListener("click",()=>open(roles[role][0][0]));
     const nav=dash.querySelector(".ops-bottom");
-    if(role==="role-manager"||role==="role-admin"||role==="role-parts-clerk"||role==="role-warehouse"){nav.id="managerBottomNav";nav.style.cssText="position:fixed!important;bottom:0!important;left:0!important;right:0!important;z-index:9999!important;display:flex!important;visibility:visible!important;opacity:1!important";document.body.append(nav);}
-    const items=(role==="role-manager"||role==="role-admin"||role==="role-parts-clerk"||role==="role-warehouse")?[["home","Trang chủ"],["notifications","Thông báo"],["password","Cá nhân"]]:[["home","Trang chủ"],[roles[role][0][0],role==="role-technician"?"Xe của tôi":"Danh sách"],["password","Cá nhân"]];
+    if(["role-manager","role-admin","role-technician","role-parts-clerk","role-warehouse"].includes(role)){nav.id="managerBottomNav";nav.style.cssText="position:fixed!important;bottom:0!important;left:0!important;right:0!important;z-index:9999!important;display:flex!important;visibility:visible!important;opacity:1!important";document.body.append(nav);}
+    const items=[["home","Trang chủ"],["notifications","Thông báo"],["password","Cá nhân"]];
     items.forEach(([id,label])=>{
       const b=document.createElement("button");b.type="button";b.className=id==="home"?"ops-nav active":"ops-nav";
       b.innerHTML=glyph(id);b.append(document.createTextNode(label));b.addEventListener("click",()=>id==="home"?home():open(id));nav.append(b);
@@ -278,7 +278,7 @@
   function open(id){
     reset();page=id;document.body.classList.add("ops-page");
     dash.innerHTML='';
-    if(role==="role-manager"||role==="role-admin"||role==="role-parts-clerk"||role==="role-warehouse"){
+    if(["role-manager","role-admin","role-technician","role-parts-clerk","role-warehouse"].includes(role)){
       const nav=document.createElement("nav");nav.className="ops-bottom";nav.setAttribute("aria-label","Điều hướng");
       [["home","Trang chủ"],["notifications","Thông báo"],["password","Cá nhân"]].forEach(([key,label])=>{
         const b=document.createElement("button");b.type="button";b.className="ops-nav"+(key===id?" active":"");b.innerHTML=glyph(key);b.append(document.createTextNode(label));b.addEventListener("click",()=>key==="home"?home():open(key));nav.append(b);
