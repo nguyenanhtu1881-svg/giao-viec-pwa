@@ -11,6 +11,9 @@ on:
       - "supabase/config.toml"
       - "app.js"
       - "index.html"
+      - "role-workspaces.js"
+      - "retail-quotes.js"
+      - "warehouse-screen-overrides.js"
       - "styles.css"
       - "manifest.webmanifest"
       - "icon.svg"
@@ -760,6 +763,10 @@ jobs:
             "supabase/migrations/20261223120000_signup_captcha_and_auth_trigger.sql"
             # Primary-admin matching uses username, added by the deferred username-login foundation.
             "supabase/migrations/20261223130000_set_hdmn_primary_admin_account.sql"
+            # These December 28 migrations depend on deferred notifications, progress, and external-parts schemas.
+            "supabase/migrations/20261228054943_notify_advisor_when_parts_ordered.sql"
+            "supabase/migrations/20261228055015_advisor_progress_visibility_and_order_rpc_access.sql"
+            "supabase/migrations/20261228055203_fix_external_part_name_line_matching.sql"
           )
           RESTORE_DIR="/tmp/phase1-migrations"
           mkdir -p "$RESTORE_DIR"
