@@ -165,10 +165,45 @@
       if(activeRole==="role-parts-clerk"){
         const {data,error}=await supabaseClient.rpc("get_parts_clerk_external_parts_requests");
         if(error)throw error;
-        for(const row of data||[])for(const e of row.purchase_events||[]){
-          if(e.action==="purchased"&&new Date(e.created_at)>=start&&new Date(e.created_at)<end)
-            rows.push({key:row.vehicle_intake_id+"|"+e.part_name});
+        const month=new Date(start.getFullYear(),start.getMonth(),1);
+        const pending=new Set(), ordered=new Set(), purchased=new Set(), monthly=new Set(), advisors=new Map();
+        for(const row of data||[]){
+          const parts=[...new Set((row.external_parts||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
+          const bought=new Set(row.external_parts_purchased||[]);
+          const orders=new Set((row.order_records||[]).filter(x=>x.is_ordered).map(x=>x.part_name));
+          for(const part of parts){
+            const key=row.vehicle_intake_id+"|"+part;
+            if(bought.has(part))purchased.add(key);
+            else if(orders.has(part))ordered.add(key);
+            else pending.add(key);
+          }
+          const latest=new Map();
+          for(const e of row.purchase_events||[]){
+            const old=latest.get(e.part_name);
+            if(!old||new Date(e.created_at)>new Date(old.created_at))latest.set(e.part_name,e);
+          }
+          for(const [part,e] of latest){
+            const when=new Date(e.created_at),key=row.vehicle_intake_id+"|"+part;
+            if(e.action!=="purchased"||when<month||when>=end)continue;
+            monthly.add(key);
+            const name=row.advisor_name||"Chưa rõ CVDV";
+            advisors.set(name,(advisors.get(name)||0)+1);
+          }
         }
+        if(!valid())return;
+        const items=[["Chưa mua, chưa báo giá",pending.size,"#f4bb55"],["Đã mua",purchased.size,"#43d9b2"],["Đặt hàng",ordered.size,"#40baff"]];
+        const max=Math.max(1,...items.map(x=>x[1]));
+        target.innerHTML='<div class="ops-chart-caption">Trạng thái hiện tại · Việc tồn được chuyển sang ngày sau</div><div class="ops-chart-list" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+items.map(([label,n,color])=>'<div class="ops-chart-row"><div class="ops-chart-label"><span>'+label+'</span><strong>'+n+'</strong></div><div class="ops-chart-track"><div style="width:'+Math.round(n/max*100)+'%;background:'+color+'"></div></div></div>').join("")+'</div>';
+        const overview=dash.querySelector("#partsMonthlyStats");
+        if(overview){
+          const ranked=[...advisors.entries()].sort((a,b)=>b[1]-a[1]);
+          const top=ranked.length?ranked.filter(x=>x[1]===ranked[0][1]):[];
+          overview.replaceChildren();
+          const total=document.createElement("p");total.textContent="Đã mua trong tháng "+(start.getMonth()+1)+"/"+start.getFullYear()+": "+monthly.size+" mục";
+          const leader=document.createElement("p");leader.textContent="CVDV mua nhiều nhất: "+(top.length?top.map(x=>x[0]).join(", ")+" ("+top[0][1]+" mục)":"Chưa có dữ liệu");
+          overview.append(total,leader);
+        }
+        return;
       }else{
         for(let offset=0;;offset+=500){
           let q=activeRole==="role-technician"
@@ -193,7 +228,7 @@
       }
       const max=Math.max(1,...items.map(x=>x[1]));
       target.innerHTML='<div class="ops-chart-caption">Ngày '+start.toLocaleDateString("vi-VN")+' · '+(activeRole==="role-technician"?"Của tôi":"Theo dữ liệu được phép xem")+'</div><div class="ops-chart-list">'+items.map(([label,n,unit])=>'<div class="ops-chart-row"><div class="ops-chart-label"><span>'+label+'</span><strong>'+n+' <small>'+unit+'</small></strong></div><div class="ops-chart-track" role="img" aria-label="'+label+': '+n+'"><div style="width:'+Math.round(n/max*100)+'%;background:#43d9b2"></div></div></div>').join("")+'</div>';
-    }catch(e){if(valid())target.textContent="Chưa tải được thống kê. Vui lòng thử lại.";}
+    }catch(e){if(valid()){target.textContent="Chưa tải được thống kê. Vui lòng thử lại.";const m=dash.querySelector("#partsMonthlyStats");if(m)m.textContent="Chưa tải được thống kê tháng.";}}
   }
   setInterval(()=>{if(dash.querySelector("#roleDailyStats"))renderRoleDaily();},30000);
   function home(){
@@ -208,8 +243,14 @@
     if(role==="role-parts-clerk"){const panels=dash.querySelectorAll(".ops-panel");panels.forEach(p=>p.remove());}
     if(["role-technician","role-warehouse","role-parts-clerk"].includes(role)){
       const panel=document.createElement("div");panel.className="ops-panel";
-      panel.innerHTML='<h3>Việc đã hoàn thành trong ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>';
-      dash.querySelector(".ops-grid").after(panel);renderRoleDaily();
+      panel.innerHTML=role==="role-parts-clerk"?'<h3>Công việc hằng ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>':'<h3>Việc đã hoàn thành trong ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>';
+      dash.querySelector(".ops-grid").after(panel);
+      if(role==="role-parts-clerk"){
+        const monthly=document.createElement("div");monthly.className="ops-panel";
+        monthly.innerHTML='<h3>Tổng quan tháng</h3><div id="partsMonthlyStats">Đang tải thống kê…</div>';
+        panel.after(monthly);
+      }
+      renderRoleDaily();
     }
     const grid=dash.querySelector(".ops-grid");
     const operational=roles[role].filter(([id])=>!["create","tasks","staff","positions","setup"].includes(id));
