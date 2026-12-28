@@ -106,7 +106,7 @@
     body.role-parts-clerk.ops-page #partsClerkSection[data-parts-page="retail"] #retailClerkDetails {display:block!important}
     body.role-parts-clerk.ops-page #partsClerkSection[data-parts-page="retail"] #partsRequestsList {display:none!important}
   `;
-  document.head.append(style);
+  style.textContent+=" body.role-technician #opsDashboard .ops-tech-daily-grid,body.role-technician #technicianMonthlyStats .ops-tech-month-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} body.role-technician #opsDashboard .ops-tech-stat,body.role-technician #technicianMonthlyStats .ops-tech-month-grid>div{padding:16px;border:1px solid #32a9df;border-radius:16px;background:linear-gradient(145deg,#10385b,#092744);display:flex;flex-direction:column;gap:7px} body.role-technician #opsDashboard .ops-tech-stat strong,body.role-technician #technicianMonthlyStats .ops-tech-month-grid strong{font-size:30px;color:#fff} body.role-technician #opsDashboard .ops-tech-stat small,body.role-technician #technicianMonthlyStats .ops-tech-month-grid small{font-size:12px;color:#b6ccdf} body.role-technician #technicianMonthlyStats h4{margin:22px 0 10px} body.role-technician #technicianMonthlyStats .ops-tech-vehicle-time{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #245577} body.role-technician #technicianMonthlyStats .ops-tech-vehicle-time span{display:flex;flex-direction:column;gap:3px} body.role-technician #technicianMonthlyStats .ops-tech-vehicle-time small{color:#b6ccdf} @media(max-width:420px){body.role-technician #opsDashboard .ops-tech-daily-grid,body.role-technician #technicianMonthlyStats .ops-tech-month-grid{grid-template-columns:1fr}}";\n  document.head.append(style);
   const dash=document.createElement("section");dash.id="opsDashboard";app.insertBefore(dash,app.querySelector(".welcome-row").nextSibling);
   const roles={
     "role-manager":[["queue","▣","Xe mới tiếp nhận"],["waiting","◷","Đang đợi sửa"],["doing","⚙","Xe đang sửa"],["completed","✓","Xe hoàn thành"],["technicians","♙","Điều phối KTV"],["overview","▤","Tổng quan tháng"]],
@@ -154,7 +154,7 @@
   // Daily completion chart is limited to the three operational roles.
   let dailyRequest=0;
   async function renderRoleDaily(){
-    const target=dash.querySelector("#roleDailyStats")||dash.querySelector("#partsMonthlyStats");
+    const target=dash.querySelector("#roleDailyStats")||dash.querySelector("#partsMonthlyStats")||dash.querySelector("#technicianMonthlyStats");
     if(!target)return;
     const request=++dailyRequest, uid=currentUser?.id, activeRole=role;
     const valid=()=>request===dailyRequest&&target.isConnected&&currentUser?.id===uid&&role===activeRole;
@@ -252,7 +252,7 @@
       target.innerHTML='<div class="ops-chart-caption">Ngày '+start.toLocaleDateString("vi-VN")+' · '+(activeRole==="role-technician"?"Của tôi":"Theo dữ liệu được phép xem")+'</div><div class="ops-chart-list">'+items.map(([label,n,unit])=>'<div class="ops-chart-row"><div class="ops-chart-label"><span>'+label+'</span><strong>'+n+' <small>'+unit+'</small></strong></div><div class="ops-chart-track" role="img" aria-label="'+label+': '+n+'"><div style="width:'+Math.round(n/max*100)+'%;background:#43d9b2"></div></div></div>').join("")+'</div>';
     }catch(e){if(valid()){target.textContent="Chưa tải được thống kê. Vui lòng thử lại.";const m=dash.querySelector("#partsMonthlyStats");if(m)m.textContent="Chưa tải được thống kê tháng.";}}
   }
-  setInterval(()=>{if(dash.querySelector("#roleDailyStats")||dash.querySelector("#partsMonthlyStats"))renderRoleDaily();},30000);
+  setInterval(()=>{if(dash.querySelector("#roleDailyStats")||dash.querySelector("#partsMonthlyStats")||dash.querySelector("#technicianMonthlyStats"))renderRoleDaily();},30000);
   function home(){
     reset();page="";document.body.classList.add("ops-home");
     dash.innerHTML='<div class="ops-grid"></div><div class="ops-panel"><h3>Công việc hôm nay</h3><div class="ops-shortcuts"></div></div><div class="ops-panel"><h3>Công việc cần xử lý</h3><p>Chọn chức năng để xử lý công việc.</p><button type="button" class="ops-review">Xem công việc</button></div><nav class="ops-bottom" aria-label="Điều hướng"></nav>';
