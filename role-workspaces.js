@@ -80,6 +80,23 @@
   #opsDashboard .ops-chart-track>div{height:100%;border-radius:8px}
   `;
   style.textContent+="#managerBottomNav{position:fixed!important;bottom:0!important;left:0!important;right:0!important;z-index:9999!important;display:flex!important;justify-content:space-around;gap:4px;padding:8px 10px max(8px,env(safe-area-inset-bottom));background:#062c58;border:1px solid #2676a6;border-radius:18px 18px 0 0;box-sizing:border-box} #managerBottomNav button{display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:3px;min-height:52px;border:0;background:transparent;color:white;font:inherit;font-size:12px;border-radius:12px;cursor:pointer} #managerBottomNav button.active{background:#0876c9} #managerBottomNav svg{width:21px;height:21px;stroke:#7ee4ff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}";
+  style.textContent+=`
+  #opsDashboard .ops-panel:has(#managerDailyStats){background:linear-gradient(145deg,#10385b,#092744);border:1px solid #28648a;box-shadow:0 8px 24px #001a322b;border-radius:20px;padding:20px}
+  #opsDashboard .ops-panel:has(#managerDailyStats) h3{margin:0 0 5px;font-size:20px;font-weight:700;letter-spacing:-.02em;color:#f4f9ff}
+  #opsDashboard #managerDailyStats{display:block}
+  #opsDashboard .ops-chart-caption{font-size:12px;color:#a9c4da;margin-bottom:18px}
+  #opsDashboard .ops-chart-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px}
+  #opsDashboard .ops-chart-row{min-width:0}
+  #opsDashboard .ops-chart-label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;color:#eaf4ff;font-size:13px}
+  #opsDashboard .ops-chart-name{display:flex;align-items:center;gap:7px;min-width:0}
+  #opsDashboard .ops-chart-name i{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+  #opsDashboard .ops-chart-label strong{font-size:19px;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+  #opsDashboard .ops-chart-label small{font-size:12px;font-weight:500;color:#b6ccdf}
+  #opsDashboard .ops-chart-track{height:8px;background:#204664;border-radius:10px;overflow:hidden}
+  #opsDashboard .ops-chart-track>div{height:100%;border-radius:10px;transition:width .3s ease}
+  @media(max-width:600px){#opsDashboard .ops-panel:has(#managerDailyStats){padding:16px}#opsDashboard .ops-chart-list{grid-template-columns:1fr;gap:14px}}
+  @media(prefers-reduced-motion:reduce){#opsDashboard .ops-chart-track>div{transition:none}}
+  `;
   document.head.append(style);
   const dash=document.createElement("section");dash.id="opsDashboard";app.insertBefore(dash,app.querySelector(".welcome-row").nextSibling);
   const roles={
@@ -95,8 +112,11 @@
     if(!panel||!managerStats)return;
     const v=managerStats;
     const rows=[["Xe mới tiếp nhận",v.queue,"#40baff"],["Đang đợi sửa",v.waiting,"#f4bb55"],["Đang sửa / tạm dừng",v.doing,"#43d9b2"],["Đã hoàn thành hôm nay",v.completed,"#a99bff"]];
-    const max=Math.max(1,...rows.map(r=>r[1]));
-    panel.innerHTML=rows.map(([label,n,color])=>'<div class="ops-chart-row"><div class="ops-chart-label"><span>'+label+'</span><b>'+n+' xe</b></div><div class="ops-chart-track"><div style="width:'+Math.round(n/max*100)+'%;background:'+color+'"></div></div></div>').join("");
+    const max=Math.max(1,...rows.map(r=>Number(r[1])||0));
+    panel.innerHTML='<div class="ops-chart-caption">Theo trạng thái xe · Cập nhật theo dữ liệu hiện có</div><div class="ops-chart-list">'+rows.map(([label,n,color])=>{
+      const count=Math.max(0,Number(n)||0);
+      return '<div class="ops-chart-row"><div class="ops-chart-label"><span class="ops-chart-name"><i style="background:'+color+'"></i>'+label+'</span><strong>'+count+' <small>xe</small></strong></div><div class="ops-chart-track" role="img" aria-label="'+label+': '+count+' xe"><div style="width:'+Math.round(count/max*100)+'%;background:'+color+'"></div></div></div>';
+    }).join("")+'</div>';
   }
   window.updateManagerDashboard=function(v){managerStats=v;renderManagerStats();};
   const sections=["vehicleScreenNav","intakeHistorySection","technicianSection","partsClerkSection","passwordSection","createSection","taskBoardSection","positionsSection","staffSection","advisorSetupSection","summary"];
