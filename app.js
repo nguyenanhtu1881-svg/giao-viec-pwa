@@ -656,10 +656,10 @@ async function loadAdvisorNotifications(){
     if(countError)throw countError;
     if(!isCurrent())return;
     const unread=count??rows.filter(row=>!row.read_at).length;
-    host.innerHTML='<div class="task-top"><strong>Thông báo báo giá</strong><span class="pill '+(unread?"doing":"done")+'">'+unread+' chưa xem</span></div>'+
+    host.innerHTML='<div class="task-top"><strong>Thông báo xưởng</strong><span class="pill '+(unread?"doing":"done")+'">'+unread+' chưa xem</span></div>'+
       (rows.length?rows.map(row=>'<article class="task-card"><div class="task-top"><div class="task-title">'+esc(row.title)+' · '+esc(row.vehicle_plate)+'</div><span class="pill '+(row.read_at?"done":"todo")+'">'+(row.read_at?"Đã xem":"Chưa xem")+'</span></div><p class="task-notes">'+esc(row.body)+'</p><div class="task-meta">'+esc(fmtDate(row.created_at))+'</div>'+
         (!row.read_at?'<button class="btn btn-light" type="button" data-read-notification="'+esc(row.id)+'">Đánh dấu đã xem</button>':"")+
-      '</article>').join(""):'<div class="empty">Chưa có thông báo báo giá.</div>');
+      '</article>').join(""):'<div class="empty">Chưa có thông báo.</div>');
     host.querySelectorAll("[data-read-notification]").forEach(button=>button.addEventListener("click",async()=>{
       const id=button.dataset.readNotification;
       button.disabled=true;
@@ -1948,7 +1948,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     const doing=r=>!done(r)&&(byIntake[r.id]||[]).some(a=>["in_progress","paused"].includes(a.status));
     const today=new Date().toDateString();
     const received=data.filter(r=>new Date(r.received_at).toDateString()===today).length;
-    const completed=data.filter(r=>done(r)&&new Date(r.closed_at||r.updated_at).toDateString()===today).length;
+    const completedToday=data.filter(r=>done(r)&&(eventsByIntake[r.id]||[]).some(event=>event.event_type==="completed"&&new Date(event.created_at).toDateString()===today)).length;
     window.updateAdvisorDashboard({queue:data.filter(r=>!done(r)&&!doing(r)).length,doing:data.filter(doing).length,completed:data.filter(done).length,received,completedToday:completed});
   }
   // "Xe của tôi" is the CVDV's complete intake register. The database
