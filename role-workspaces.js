@@ -162,6 +162,28 @@
     const end=new Date(start);end.setDate(end.getDate()+1);
     try{
       let rows=[];
+      if(activeRole==="role-technician"){
+        const [aResult,eResult]=await Promise.all([
+          supabaseClient.from("vehicle_intakes").select("id,plate_number,vehicle_model,assignments:vehicle_intake_technicians!inner(technician_id,status,unassigned_at)").eq("assignments.technician_id",uid).is("assignments.unassigned_at",null),
+          (async()=>{let all=[],offset=0;while(true){const p=await supabaseClient.from("vehicle_intake_technician_events").select("id,vehicle_intake_id,event_type,created_at").eq("technician_id",uid).order("created_at",{ascending:true}).order("id",{ascending:true}).range(offset,offset+999);if(p.error)return {data:null,error:p.error};const batch=p.data||[];all.push(...batch);if(all.length>20000)return {data:null,error:new Error("Quá 20.000 sự kiện")};if(batch.length<1000)break;offset+=batch.length;}return {data:all,error:null};})()
+        ]);
+        if(aResult.error)throw aResult.error;if(eResult.error)throw eResult.error;if(!valid())return;
+        const assignments=aResult.data||[],events=eResult.data||[];
+        const active=assignments.filter(v=>(v.assignments||[]).some(a=>a.status!=="completed"));
+        const done=new Set(events.filter(e=>e.event_type==="completed"&&new Date(e.created_at)>=start&&new Date(e.created_at)<end).map(e=>e.vehicle_intake_id));
+        if(target.id==="roleDailyStats")target.innerHTML='<div class="ops-tech-daily-grid"><div class="ops-tech-stat"><span>Xe đang sửa chữa</span><strong>'+active.length+'</strong><small>Xe chưa hoàn thành · Giữ nguyên qua ngày</small></div><div class="ops-tech-stat"><span>Xe đã hoàn thành</span><strong>'+done.size+'</strong><small>Hoàn thành trong ngày hôm nay</small></div></div>';
+        const overview=document.getElementById("technicianMonthlyStats");
+        if(overview){
+          const monthStart=new Date(start.getFullYear(),start.getMonth(),1),byVehicle=new Map(),grouped=new Map(),vehicleById=new Map(assignments.map(v=>[v.id,v]));
+          for(const e of events){const list=grouped.get(e.vehicle_intake_id)||[];list.push(e);grouped.set(e.vehicle_intake_id,list);}
+          let total=0;
+          for(const [id,list] of grouped){let seconds=0;for(let i=0;i<list.length;i++){const e=list[i],next=list[i+1];if(e.event_type!=="started"&&e.event_type!=="resumed")continue;const from=Math.max(new Date(e.created_at).getTime(),monthStart.getTime()),to=Math.min(next?new Date(next.created_at).getTime():Date.now(),end.getTime());if(to>from)seconds+=Math.floor((to-from)/1000);}if(seconds>0){byVehicle.set(id,seconds);total+=seconds;}}
+          const fmt=n=>Math.floor(n/3600)+" giờ "+Math.floor(n%3600/60)+" phút";
+          const details=[...byVehicle.entries()].sort((a,b)=>b[1]-a[1]).map(([id,n])=>{const v=vehicleById.get(id);return '<div class="ops-tech-vehicle-time"><span><strong>'+(v?.plate_number||"Chưa có biển số")+'</strong><small>'+(v?.vehicle_model||"")+'</small></span><b>'+fmt(n)+'</b></div>';}).join("");
+          overview.innerHTML='<div class="ops-tech-month-grid"><div><small>Tổng lượt xe trong tháng</small><strong>'+byVehicle.size+'</strong></div><div><small>Tổng thời gian làm xe</small><strong>'+fmt(total)+'</strong></div></div><h4>Thời gian sửa chữa theo xe</h4>'+(details||'<p>Chưa có dữ liệu trong tháng.</p>');
+        }
+        return;
+      }
       if(activeRole==="role-parts-clerk"){
         const {data,error}=await supabaseClient.rpc("get_parts_clerk_external_parts_requests");
         if(error)throw error;
