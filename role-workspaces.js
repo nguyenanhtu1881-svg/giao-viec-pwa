@@ -72,6 +72,13 @@
   body.role-manager #opsDashboard .ops-tile,body.role-admin #opsDashboard .ops-tile{min-height:108px}
   @media(max-width:600px){body.role-manager #opsDashboard .ops-grid,body.role-admin #opsDashboard .ops-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body.role-manager #opsDashboard .ops-tile,body.role-admin #opsDashboard .ops-tile{min-height:84px}}
   `;
+  style.textContent+=`
+  body.role-manager.ops-page #vehicleScreenNav,body.role-admin.ops-page #vehicleScreenNav{display:none!important}
+  #opsDashboard #managerDailyStats{display:grid;gap:14px}
+  #opsDashboard .ops-chart-label{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px;font-size:14px}
+  #opsDashboard .ops-chart-track{height:10px;border-radius:8px;background:#173f61;overflow:hidden}
+  #opsDashboard .ops-chart-track>div{height:100%;border-radius:8px}
+  `;
   document.head.append(style);
   const dash=document.createElement("section");dash.id="opsDashboard";app.insertBefore(dash,app.querySelector(".welcome-row").nextSibling);
   const roles={
@@ -86,9 +93,9 @@
     const panel=dash.querySelector("#managerDailyStats");
     if(!panel||!managerStats)return;
     const v=managerStats;
-    panel.innerHTML='<div class="ops-stat-ring" style="--progress:'+ (v.queue+v.waiting+v.doing+v.completed?Math.round(100*v.completed/(v.queue+v.waiting+v.doing+v.completed)):0)+'%"><span>'+ (v.queue+v.waiting+v.doing+v.completed?Math.round(100*v.completed/(v.queue+v.waiting+v.doing+v.completed)):0)+'%</span></div><div class="ops-stat-lines"><div>Xe mới tiếp nhận <b>'+v.queue+'</b></div><div>Đang đợi sửa <b>'+v.waiting+'</b></div><div>Xe đang sửa <b>'+v.doing+'</b></div><div>Hoàn thành hôm nay <b>'+v.completed+'</b></div></div>';
-    const pending=dash.querySelector("#managerPending");
-    if(pending)pending.textContent=v.queue+" xe chưa phân công · "+v.waiting+" xe chờ sửa · "+v.doing+" xe đang sửa hoặc tạm dừng";
+    const rows=[["Xe mới tiếp nhận",v.queue,"#40baff"],["Đang đợi sửa",v.waiting,"#f4bb55"],["Đang sửa / tạm dừng",v.doing,"#43d9b2"],["Đã hoàn thành hôm nay",v.completed,"#a99bff"]];
+    const max=Math.max(1,...rows.map(r=>r[1]));
+    panel.innerHTML=rows.map(([label,n,color])=>'<div class="ops-chart-row"><div class="ops-chart-label"><span>'+label+'</span><b>'+n+' xe</b></div><div class="ops-chart-track"><div style="width:'+Math.round(n/max*100)+'%;background:'+color+'"></div></div></div>').join("");
   }
   window.updateManagerDashboard=function(v){managerStats=v;renderManagerStats();};
   const sections=["vehicleScreenNav","intakeHistorySection","technicianSection","partsClerkSection","passwordSection","createSection","taskBoardSection","positionsSection","staffSection","advisorSetupSection","summary"];
@@ -114,8 +121,8 @@
     dash.innerHTML='<div class="ops-grid"></div><div class="ops-panel"><h3>Công việc hôm nay</h3><div class="ops-shortcuts"></div></div><div class="ops-panel"><h3>Công việc cần xử lý</h3><p>Chọn chức năng để xử lý công việc.</p><button type="button" class="ops-review">Xem công việc</button></div><nav class="ops-bottom" aria-label="Điều hướng"></nav>';
     if(role==="role-manager"||role==="role-admin"){
       const panels=dash.querySelectorAll(".ops-panel");
-      panels[0].innerHTML='<h3>Công việc hôm nay</h3><p id="managerDailyStats">Đang tải thống kê…</p><div class="ops-shortcuts"></div>';
-      panels[1].innerHTML='<h3>Công việc cần xử lý</h3><p id="managerPending">Đang tải dữ liệu…</p><button type="button" class="ops-review">Xem xe mới tiếp nhận</button>';
+      panels[0].innerHTML='<h3>Công việc hằng ngày</h3><div id="managerDailyStats">Đang tải thống kê…</div>';
+      panels[1].remove();
       renderManagerStats();
     }
     const grid=dash.querySelector(".ops-grid");
@@ -128,7 +135,7 @@
     roles[role].forEach(([id,icon,label])=>{
       const line=document.createElement("button");line.type="button";line.className="ops-shortcut";line.textContent=label+" ›";line.addEventListener("click",()=>open(id));shortcuts.append(line);
     });
-    dash.querySelector(".ops-review").addEventListener("click",()=>open(roles[role][0][0]));
+    dash.querySelector(".ops-review")?.addEventListener("click",()=>open(roles[role][0][0]));
     const nav=dash.querySelector(".ops-bottom");
     const items=[["home","Trang chủ"],[roles[role][0][0],role==="role-technician"?"Xe của tôi":"Danh sách"],["password","Cá nhân"]];
     items.forEach(([id,label])=>{
@@ -146,7 +153,7 @@
     if(role==="role-admin"&&["create","tasks","staff","positions","setup"].includes(id)){
       show(({create:"createSection",tasks:"taskBoardSection",staff:"staffSection",positions:"positionsSection",setup:"advisorSetupSection"})[id]);
     }else if(role==="role-manager"||role==="role-admin"){
-      show("vehicleScreenNav");show("intakeHistorySection");
+      show("intakeHistorySection");
       click('[data-intake-screen="'+id+'"]');
       
     }else if(role==="role-technician"){
