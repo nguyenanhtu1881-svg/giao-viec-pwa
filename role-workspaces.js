@@ -50,7 +50,15 @@
   #opsDashboard .ops-nav{flex:1;min-height:52px;border:0;background:transparent;box-shadow:none;padding:5px;color:white;font-size:12px;border-radius:12px;gap:3px}
   #opsDashboard .ops-nav.active{background:linear-gradient(#0789dc,#06467f)}
   #opsDashboard .ops-nav svg{width:21px;height:21px}
-  body.ops-home #appView{padding-bottom:80px}
+  body.ops-home #appView{padding-bottom:100px}
+  body.ops-home #opsDashboard .ops-grid{gap:12px}
+  body.ops-home #opsDashboard .ops-tile{min-height:120px;font-size:16px;gap:12px}
+  #opsDashboard .ops-panel{padding:22px;margin:18px 0;border:1px solid #32a9df;border-radius:20px}
+  #opsDashboard .ops-panel h3{font-size:21px;margin-bottom:12px}
+  #opsDashboard .ops-shortcut{display:flex;flex-direction:row;justify-content:space-between;min-height:40px;width:100%;background:transparent;border:0;border-bottom:1px solid #245577;border-radius:0;box-shadow:none;text-align:left;padding:8px 0}
+  #opsDashboard .ops-review{display:inline-flex;min-height:42px;margin-top:12px;padding:8px 16px;background:#123b60;border-radius:10px}
+  #opsDashboard .ops-nav{flex-direction:column}
+  @media(max-width:600px){body.ops-home #opsDashboard .ops-tile{min-height:90px;font-size:12px;gap:6px}#opsDashboard .ops-panel{padding:15px;margin:12px 0}}
   @media(max-width:600px){body.ops-home #opsDashboard .ops-grid{gap:7px}#opsDashboard .ops-tile{min-height:84px;font-size:12px;padding:8px 3px}#opsDashboard .ops-tile svg{width:24px;height:24px}}
   `;
   document.head.append(style);
@@ -82,13 +90,18 @@
   function glyph(id){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(paths[id]||paths.pending)+'</svg>';}
   function home(){
     reset();page="";document.body.classList.add("ops-home");
-    dash.innerHTML='<div class="ops-grid"></div><div class="ops-panel"><h3>Không gian làm việc</h3><p>Chọn chức năng để xem và xử lý công việc.</p></div><nav class="ops-bottom" aria-label="Điều hướng"></nav>';
+    dash.innerHTML='<div class="ops-grid"></div><div class="ops-panel"><h3>Công việc hôm nay</h3><div class="ops-shortcuts"></div></div><div class="ops-panel"><h3>Công việc cần xử lý</h3><p>Chọn chức năng để xử lý công việc.</p><button type="button" class="ops-review">Xem công việc</button></div><nav class="ops-bottom" aria-label="Điều hướng"></nav>';
     const grid=dash.querySelector(".ops-grid");
     [...roles[role]].forEach(([id,icon,label])=>{
       const b=document.createElement("button");b.type="button";b.className="ops-tile";
       b.innerHTML=glyph(id);b.append(document.createTextNode(label));
       b.addEventListener("click",()=>open(id));grid.append(b);
     });
+    const shortcuts=dash.querySelector(".ops-shortcuts");
+    roles[role].forEach(([id,icon,label])=>{
+      const line=document.createElement("button");line.type="button";line.className="ops-shortcut";line.textContent=label+" ›";line.addEventListener("click",()=>open(id));shortcuts.append(line);
+    });
+    dash.querySelector(".ops-review").addEventListener("click",()=>open(roles[role][0][0]));
     const nav=dash.querySelector(".ops-bottom");
     const items=[["home","Trang chủ"],[roles[role][0][0],role==="role-technician"?"Xe của tôi":"Danh sách"],["password","Cá nhân"]];
     items.forEach(([id,label])=>{
