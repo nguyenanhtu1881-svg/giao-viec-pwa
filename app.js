@@ -1667,7 +1667,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     nicknamePanel.querySelectorAll("[data-tech-nickname]").forEach(input=>{
       if(input.value!==input.defaultValue)nicknameDrafts.set(input.dataset.techNickname,input.value);
     });
-    nicknamePanel.classList.toggle("hidden",!isManager);
+    nicknamePanel.classList.toggle("hidden",!isManager||activeIntakeScreen!=="technicians");
     nicknamePanel.innerHTML=isManager
       ? '<div class="section-heading"><div><div class="eyebrow">DANH SÁCH RIÊNG CỦA QUẢN LÝ</div><h3>Tên gợi nhớ kỹ thuật viên</h3><p class="muted small">Tên này chỉ hiển thị trong màn hình Quản lý. Để trống rồi lưu sẽ dùng lại họ tên thật.</p></div></div>'+
         '<div class="stack">'+(techRes.data||[]).filter(t=>t.active).map(t=>'<div class="task-actions"><label class="grow">'+esc(t.full_name||"Kỹ thuật viên")+'<input type="text" maxlength="80" data-tech-nickname="'+esc(t.id)+'" value="'+esc(managerNicknameByTech[t.id]||"")+'" placeholder="Nhập tên gợi nhớ (không bắt buộc)"></label><button class="btn btn-light" type="button" data-save-tech-nickname="'+esc(t.id)+'">Lưu</button></div>').join("")+'</div>'
@@ -1743,6 +1743,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   }
   if(loadSequence!==intakeLoadSequence||currentUser?.id!==userId)return;
   if(events.error) console.warn("Vehicle intake event history unavailable",events.error);
+  if(isManager && events.error){host.innerHTML='<div class="empty">Không tải được lịch sử thao tác để phân loại xe. Vui lòng tải lại.</div>';return;}
   const eventsByIntake={};
   (events.data||[]).forEach(ev=>(eventsByIntake[ev.vehicle_intake_id]??=[]).push(ev));
 
