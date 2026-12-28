@@ -70,7 +70,16 @@
     "role-warehouse":[["pending","▣","Xe tiếp nhận"],["completed","✓","Xe hoàn thành"]],
     "role-parts-clerk":[["pending","▣","Phụ tùng cần mua"],["awaiting","◷","Chờ xác nhận"],["purchased","✓","Đã mua hàng"],["retail","▤","Báo giá bán lẻ"]]
   };
-  let role="",page="";
+  let role="",page="",managerStats=null;
+  function renderManagerStats(){
+    const panel=dash.querySelector("#managerDailyStats");
+    if(!panel||!managerStats)return;
+    const v=managerStats;
+    panel.textContent="Xe mới: "+v.queue+" · Đang sửa: "+v.doing+" · Hoàn thành hôm nay: "+v.completed;
+    const pending=dash.querySelector("#managerPending");
+    if(pending)pending.textContent=v.queue+" xe mới chưa phân công · "+v.doing+" xe đang sửa hoặc tạm dừng";
+  }
+  window.updateManagerDashboard=function(v){managerStats=v;renderManagerStats();};
   const sections=["vehicleScreenNav","intakeHistorySection","technicianSection","partsClerkSection","passwordSection","createSection","taskBoardSection","positionsSection","staffSection","advisorSetupSection","summary"];
   function reset(){
     document.body.classList.remove("ops-home","ops-page");
@@ -92,6 +101,12 @@
   function home(){
     reset();page="";document.body.classList.add("ops-home");
     dash.innerHTML='<div class="ops-grid"></div><div class="ops-panel"><h3>Công việc hôm nay</h3><div class="ops-shortcuts"></div></div><div class="ops-panel"><h3>Công việc cần xử lý</h3><p>Chọn chức năng để xử lý công việc.</p><button type="button" class="ops-review">Xem công việc</button></div><nav class="ops-bottom" aria-label="Điều hướng"></nav>';
+    if(role==="role-manager"||role==="role-admin"){
+      const panels=dash.querySelectorAll(".ops-panel");
+      panels[0].innerHTML='<h3>Công việc hôm nay</h3><p id="managerDailyStats">Đang tải thống kê…</p><div class="ops-shortcuts"></div>';
+      panels[1].innerHTML='<h3>Công việc cần xử lý</h3><p id="managerPending">Đang tải dữ liệu…</p><button type="button" class="ops-review">Xem xe mới tiếp nhận</button>';
+      renderManagerStats();
+    }
     const grid=dash.querySelector(".ops-grid");
     [...roles[role]].forEach(([id,icon,label])=>{
       const b=document.createElement("button");b.type="button";b.className="ops-tile";
@@ -136,7 +151,7 @@
   function sync(){
     const next=Object.keys(roles).find(r=>document.body.classList.contains(r))||"";
     const ready=next&&!app.classList.contains("hidden")&&!document.getElementById("welcomeTitle")?.textContent.includes("cần đổi mật khẩu");
-    if(!ready){if(role){reset();role="";page="";dash.innerHTML="";}return;}
+    if(!ready){if(role){reset();role="";page="";managerStats=null;dash.innerHTML="";}return;}
     if(role!==next){role=next;home();}
   }
   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:["class"]});
