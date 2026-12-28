@@ -112,7 +112,7 @@
     "role-manager":[["queue","▣","Xe mới tiếp nhận"],["waiting","◷","Đang đợi sửa"],["doing","⚙","Xe đang sửa"],["completed","✓","Xe hoàn thành"],["technicians","♙","Điều phối KTV"],["overview","▤","Tổng quan tháng"]],
     "role-admin":[["queue","▣","Xe mới tiếp nhận"],["waiting","◷","Đang đợi sửa"],["doing","⚙","Xe đang sửa"],["completed","✓","Xe hoàn thành"],["technicians","♙","Điều phối KTV"],["overview","▤","Tổng quan"],["create","＋","Giao việc"],["tasks","▤","Công việc"],["staff","♙","Nhân sự"],["positions","▣","Vị trí"],["setup","⚙","Phân vị trí"]],
     "role-technician":[["doing","⚙","Xe của tôi"],["completed","✓","Đã hoàn thành"]],
-    "role-warehouse":[["pending","▣","Xe tiếp nhận"],["completed","✓","Xe hoàn thành"]],
+    "role-warehouse":[["pending","▣","Xe tiếp nhận"],["completed","✓","Xe hoàn thành"],["warehouse-overview","▤","Tổng quan"]],
     "role-parts-clerk":[["pending","▣","Phụ tùng cần mua"],["awaiting","◷","Chờ xác nhận"],["purchased","✓","Đã mua hàng"],["retail","▤","Báo giá bán lẻ"],["parts-overview","▤","Tổng quan tháng"]]
   };
   let role="",page="",managerStats=null;
@@ -281,6 +281,39 @@
       [["home","Trang chủ"],["notifications","Thông báo"],["password","Cá nhân"]].forEach(([key,label])=>{
         const b=document.createElement("button");b.type="button";b.className="ops-nav"+(key===id?" active":"");b.innerHTML=glyph(key);b.append(document.createTextNode(label));b.addEventListener("click",()=>key==="home"?home():open(key));nav.append(b);
       });nav.id="managerBottomNav";nav.style.cssText="position:fixed!important;bottom:0!important;left:0!important;right:0!important;z-index:9999!important;display:flex!important;visibility:visible!important;opacity:1!important";document.body.append(nav);
+    }
+    if(id==="warehouse-overview"&&role==="role-warehouse"){
+      const panel=document.createElement("div");panel.className="ops-panel";
+      panel.innerHTML='<h3>Tổng quan tháng</h3><div class="warehouse-month">Đang tải thống kê…</div>';
+      dash.append(panel);
+      const host=panel.querySelector(".warehouse-month"), uid=currentUser?.id;
+      (async()=>{
+        try{
+          const now=new Date(), start=new Date(now.getFullYear(),now.getMonth(),1), end=new Date(now.getFullYear(),now.getMonth()+1,1);
+          const rows=[];
+          for(let offset=0;;offset+=500){
+            const {data,error}=await supabaseClient.from("vehicle_intakes").select("id,received_by,closed_at,status").eq("status","closed").gte("closed_at",start.toISOString()).lt("closed_at",end.toISOString()).order("id").range(offset,offset+499);
+            if(error)throw error;
+            if(!host.isConnected||currentUser?.id!==uid)return;
+            rows.push(...(data||[]));if((data||[]).length<500)break;
+            if(rows.length>=20000)throw Error("Quá giới hạn");
+          }
+          const counts=new Map();for(const row of rows){const key=row.received_by||"";counts.set(key,(counts.get(key)||0)+1);}
+          const ids=[...counts.keys()].filter(Boolean), names=new Map();
+          for(let i=0;i<ids.length;i+=100){
+            const {data,error}=await supabaseClient.from("profiles").select("id,full_name").in("id",ids.slice(i,i+100));
+            if(error)throw error;for(const p of data||[])names.set(p.id,p.full_name);
+          }
+          if(!host.isConnected||currentUser?.id!==uid)return;
+          host.replaceChildren();
+          const total=document.createElement("p");total.textContent="Tổng số lượt xe hoàn thành tháng "+(now.getMonth()+1)+"/"+now.getFullYear()+": "+rows.length;host.append(total);
+          const heading=document.createElement("h4");heading.textContent="Theo từng CVDV";host.append(heading);
+          for(const [id,n] of [...counts].sort((a,b)=>b[1]-a[1])){
+            const line=document.createElement("p");line.textContent=(names.get(id)||"Chưa rõ CVDV")+": "+n+" xe";host.append(line);
+          }
+          if(!counts.size){const p=document.createElement("p");p.textContent="Chưa có xe hoàn thành trong tháng.";host.append(p);}
+        }catch(e){if(host.isConnected)host.textContent="Chưa tải được thống kê tháng. Vui lòng thử lại.";}
+      })();return;
     }
     if(id==="parts-overview"&&role==="role-parts-clerk"){
       const panel=document.createElement("div");panel.className="ops-panel";
