@@ -253,7 +253,8 @@
       target.innerHTML='<div class="ops-chart-caption">Ngày '+start.toLocaleDateString("vi-VN")+' · '+(activeRole==="role-technician"?"Của tôi":"Theo dữ liệu được phép xem")+'</div><div class="ops-chart-list">'+items.map(([label,n,unit])=>'<div class="ops-chart-row"><div class="ops-chart-label"><span>'+label+'</span><strong>'+n+' <small>'+unit+'</small></strong></div><div class="ops-chart-track" role="img" aria-label="'+label+': '+n+'"><div style="width:'+Math.round(n/max*100)+'%;background:#43d9b2"></div></div></div>').join("")+'</div>';
     }catch(e){if(valid()){target.textContent="Chưa tải được thống kê. Vui lòng thử lại.";const m=dash.querySelector("#partsMonthlyStats");if(m)m.textContent="Chưa tải được thống kê tháng.";}}
   }
-  setInterval(()=>{if(dash.querySelector("#roleDailyStats")||dash.querySelector("#partsMonthlyStats")||dash.querySelector("#technicianMonthlyStats"))renderRoleDaily();},30000);
+  window.refreshRoleDashboard=renderRoleDaily;
+  setInterval(()=>{if(dash.querySelector("#roleDailyStats")||dash.querySelector("#partsMonthlyStats")||dash.querySelector("#technicianMonthlyStats"))renderRoleDaily();},12000);
   function home(){
     reset();page="";document.body.classList.add("ops-home");
     dash.innerHTML='<div class="ops-grid"></div><div class="ops-panel"><h3>Công việc hôm nay</h3><div class="ops-shortcuts"></div></div><div class="ops-panel"><h3>Công việc cần xử lý</h3><p>Chọn chức năng để xử lý công việc.</p><button type="button" class="ops-review">Xem công việc</button></div><nav class="ops-bottom" aria-label="Điều hướng"></nav>';
