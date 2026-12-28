@@ -616,10 +616,10 @@ body.role-workspace #logoutBtn{color:#d9efff}
 </html>
 
 <style id="advisor-container-visibility-repair">
-/* Advisor pages live inside #appView > .container, not as direct #appView children.
-   Keep the shared container visible outside the dashboard; the existing .hidden
-   classes and page-specific rules continue to control each individual section. */
-body.advisor-future.advisor-workspace:not(.home-dash) #appView > .container {
+/* The advisor vehicle list is a direct child of #appView. Restore it whenever
+   the active screen has removed .hidden; do not depend on data-advisor-page
+   being synchronized by the dashboard click handler. */
+body.advisor-future.advisor-workspace:not(.home-dash) #appView > #intakeHistorySection:not(.hidden) {
   display: block !important;
   visibility: visible !important;
   opacity: 1 !important;
