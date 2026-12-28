@@ -97,6 +97,15 @@
   @media(max-width:600px){#opsDashboard .ops-panel:has(#managerDailyStats){padding:16px}#opsDashboard .ops-chart-list{grid-template-columns:1fr;gap:14px}}
   @media(prefers-reduced-motion:reduce){#opsDashboard .ops-chart-track>div{transition:none}}
   `;
+  // Function pages show only the selected list, not the other dashboard functions.
+  style.textContent+=`
+    body.role-technician.ops-page #technicianSection .screen-tabs,
+    body.role-warehouse.ops-page #intakeHistorySection .screen-tabs,
+    body.role-parts-clerk.ops-page #partsClerkSection .screen-tabs,
+    body.role-parts-clerk.ops-page #partsClerkSection #retailClerkDetails {display:none!important}
+    body.role-parts-clerk.ops-page #partsClerkSection[data-parts-page="retail"] #retailClerkDetails {display:block!important}
+    body.role-parts-clerk.ops-page #partsClerkSection[data-parts-page="retail"] #partsRequestsList {display:none!important}
+  `;
   document.head.append(style);
   const dash=document.createElement("section");dash.id="opsDashboard";app.insertBefore(dash,app.querySelector(".welcome-row").nextSibling);
   const roles={
@@ -124,6 +133,7 @@
     document.getElementById("managerBottomNav")?.remove();
     document.body.classList.remove("ops-home","ops-page");
     sections.forEach(id=>document.getElementById(id)?.classList.remove("ops-visible"));
+    document.getElementById("partsClerkSection")?.removeAttribute("data-parts-page");
   }
   const paths={
     queue:'<path d="M3 15h18v-5l-3-5H6l-3 5z M3 11h18 M6 15v3 M18 15v3"/>',
@@ -224,6 +234,7 @@
       show("intakeHistorySection");click('[data-warehouse-tab="'+id+'"]');
     }else if(role==="role-parts-clerk"){
       show("partsClerkSection");
+      document.getElementById("partsClerkSection")?.setAttribute("data-parts-page",id);
       if(id==="retail"){const d=document.getElementById("retailClerkDetails");if(d&&!d.open)d.querySelector("summary")?.click();}
       else click('[data-parts-tab="'+id+'"]');
     }
