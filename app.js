@@ -1530,6 +1530,15 @@ function toLocalDateTimeInput(value){
   return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
 
+function vietnamDateKey(value){
+  if(!value)return "";
+  const date=new Date(value);
+  if(!Number.isFinite(date.getTime()))return "";
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Ho_Chi_Minh",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
+  const part=name=>parts.find(item=>item.type===name)?.value||"";
+  return part("year")+"-"+part("month")+"-"+part("day");
+}
+
 async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   // Do not replace upload controls while files are being saved or reviewed.
   if(attachmentUploadsInProgress.size && !arguments[3])return;
@@ -1959,14 +1968,12 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     const completedToday=data.filter(r=>done(r)&&(eventsByIntake[r.id]||[]).some(event=>event.event_type==="completed"&&new Date(event.created_at).toDateString()===today)).length;
     window.updateAdvisorDashboard({queue:data.filter(r=>!done(r)&&!doing(r)).length,doing:data.filter(doing).length,completed:data.filter(done).length,received,completedToday});
   }
-  // "Xe của tôi" is the CVDV's complete intake register. The database
-  // query above is scoped only by received_by=currentUser.id; never apply
-  // assignment, technician progress, or completion filters to this screen.
-  // The intake query is already scoped by received_by=currentUser.id.
-  // Do not apply a second client-side identity filter here: it can silently
-  // empty the "Xe của tôi" screen if auth/profile state refreshes mid-load.
+  // "Xe của tôi" shows only today's vehicles received by this signed-in advisor.
+  // Use Vietnam's business date (UTC+7), independent of the device timezone.
+  // This display-only filter does not narrow dashboard counts or other screens.
+  const todayVietnam=vietnamDateKey(new Date());
   const visibleData=isAdvisor&&activeIntakeScreen==="vehicles"
-    ? data
+    ? data.filter(r=>r.received_by===currentUser.id&&vietnamDateKey(r.received_at)===todayVietnam)
     : isAdvisor&&activeIntakeScreen==="photos"
       ? data
       : isWarehouse
