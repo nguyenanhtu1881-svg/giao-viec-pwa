@@ -1974,7 +1974,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   }
 
   if(isManager && activeIntakeScreen==="overview"){
-    host.innerHTML=managerOverview(techRes.data||[],events,displayTechnicianName);
+    host.innerHTML=managerOverview(techRes.data||[],events,displayTechnicianName,{intakes:data,warehouseStatusByIntake,warehouseEventsByIntake,orderRowsByIntake:externalPartOrdersByIntake,attachmentsByIntake,eventsByIntake});
   }else if(isManager && activeIntakeScreen==="technicians"){
     const techRows=(techRes.data||[]).filter(t=>t.active).map(t=>{
       const assigned=(assignments.data||[]).filter(a=>a.technician_id===t.id);
@@ -2624,19 +2624,97 @@ $("refreshIntakesBtn")?.addEventListener("click",()=>loadIntakes());
 init();
 
 
-// Monthly technician statistics from recorded start/resume and pause/completion events.
-function managerOverview(techs,events,name){
+// Workshop-wide monthly operations overview. Uses the same scoped records already
+// loaded for the manager vehicle workspace; no additional broad client query.
+function managerOverview(techs,events,name,context={}){
  if(events.error)return '<div class="empty">Không tải được lịch sử để thống kê.</div>';
- const now=new Date(), start=new Date(now.getFullYear(),now.getMonth(),1).getTime(), end=new Date(now.getFullYear(),now.getMonth()+1,1).getTime();
- const groups=new Map();
- for(const e of events.data||[]){if(!e.technician_id)continue;const key=e.technician_id+'|'+e.vehicle_intake_id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(e);}
- const totals=new Map();
- for(const [key,rows] of groups){rows.sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));let running=null,seconds=0,done=false;
- for(const e of rows){const t=Date.parse(e.created_at);if(!Number.isFinite(t))continue;
- if(e.event_type==='started'||e.event_type==='resumed'){if(running===null)running=t;}
- if(['paused','completed','unassigned'].includes(e.event_type)){if(running!==null){seconds+=Math.max(0,Math.min(t,end)-Math.max(running,start))/1000;running=null;}if(e.event_type==='completed'&&t>=start&&t<end)done=true;}}
- if(running!==null)seconds+=Math.max(0,Math.min(Date.now(),end)-Math.max(running,start))/1000;
- const id=key.split('|')[0],v=totals.get(id)||{seconds:0,count:0,completedSeconds:0};v.seconds+=seconds;if(done){v.count++;v.completedSeconds+=seconds;}totals.set(id,v);
+ const intakes=context.intakes||[],warehouseStatusByIntake=context.warehouseStatusByIntake||{},
+   warehouseEventsByIntake=context.warehouseEventsByIntake||{},orderRowsByIntake=context.orderRowsByIntake||{},
+   attachmentsByIntake=context.attachmentsByIntake||{},eventsByIntake=context.eventsByIntake||{};
+ const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),1).getTime(),
+   end=new Date(now.getFullYear(),now.getMonth()+1,1).getTime();
+ const partCounts={needOrder:0,awaitingApproval:0,approvedNotPurchased:0,purchased:0};
+ const warehouseCounts={partial:0,missingQuote:0,availableQuote:0,attachments:0,quoteFiles:0};
+ const activity=[];
+ const eventLabels={assigned:"Phân công KTV",unassigned:"Gỡ phân công KTV",started:"KTV bắt đầu",paused:"KTV tạm dừng",resumed:"KTV tiếp tục",completed:"KTV hoàn thành",admin_closed:"Admin đóng ngoại lệ"};
+ const dateText=value=>{const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleString("vi-VN",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}):"Không rõ thời gian";};
+ const addActivity=(row)=>{if(row&&row.created_at){const t=Date.parse(row.created_at);if(Number.isFinite(t)&&t>=start&&t<end)activity.push(row);}};
+ for(const intake of intakes){
+   const id=intake.id,plate=intake.plate_number||"Xe chưa có biển số";
+   const status=warehouseStatusByIntake[id]||{};
+   if(status.stock_status==="partial")warehouseCounts.partial++;
+   if(status.quotation_status==="missing")warehouseCounts.missingQuote++;
+   if(status.quotation_status==="available")warehouseCounts.availableQuote++;
+   const files=attachmentsByIntake[id]||[];
+   warehouseCounts.attachments+=files.length;
+   warehouseCounts.quoteFiles+=files.filter(file=>/quote|quotation|bao.?gia/i.test(String(file.document_type||"")+" "+String(file.file_name||""))).length;
+   const parts=String(intake.external_parts||"").split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
+   const purchased=new Set(intake.external_parts_purchased||[]);
+   const orders=orderRowsByIntake[id]||[];
+   const byPart=new Map(orders.map(row=>[row.part_name,row]));
+   for(const part of parts){
+     if(purchased.has(part)){partCounts.purchased++;continue;}
+     const order=byPart.get(part);
+     if(!order){partCounts.needOrder++;continue;}
+     if(!order.advisor_ordered_at){partCounts.awaitingApproval++;}
+     else{partCounts.approvedNotPurchased++;}
+   }
+   for(const order of orders){
+     addActivity({created_at:order.ordered_at,label:"Nhân viên phụ tùng gửi đặt hàng",detail:partLabel(order.part_name,order.order_price),actor:order.ordered_by_name||"Nhân viên phụ tùng",plate});
+   }
+   for(const ev of warehouseEventsByIntake[id]||[]){
+     addActivity({created_at:ev.created_at,label:ev.field_name==="stock_status"?"Cập nhật xuất kho":"Cập nhật tình trạng báo giá",detail:(ev.new_value||"")+(ev.note?" · "+ev.note:""),actor:ev.actor_name||"Thủ kho",plate});
+   }
+   for(const ev of eventsByIntake[id]||[]){
+     addActivity({created_at:ev.created_at,label:eventLabels[ev.event_type]||ev.event_type,detail:ev.reason||"",actor:ev.actor?.full_name||"Hệ thống",plate,technician:ev.technician?.full_name});
+   }
+   for(const file of files){
+     addActivity({created_at:file.created_at,label:"Bổ sung chứng từ / hình ảnh",detail:file.file_name||file.document_type||"Tệp đính kèm",actor:file.uploaderName||file.uploaded_by_name||"Người tải lên",plate});
+   }
  }
- return '<p>Tháng '+(now.getMonth()+1)+'/'+now.getFullYear()+'</p>'+techs.filter(t=>t.active).map(t=>{const v=totals.get(t.id)||{seconds:0,count:0,completedSeconds:0};return '<article class="task-card"><h3>'+esc(name(t.id,t.full_name))+'</h3><p>Tổng thời gian: '+formatElapsedSeconds(Math.floor(v.seconds))+'</p><p>Số lượt xe hoàn thành: '+v.count+'</p><p>Trung bình/lượt hoàn thành: '+(v.count?formatElapsedSeconds(Math.floor(v.completedSeconds/v.count)):'—')+'</p></article>';}).join('');
+ function partLabel(part,price){return String(part||"")+(price!=null?" · "+Number(price).toLocaleString("vi-VN")+" đ":"");}
+ const groups=new Map();
+ for(const e of events.data||[]){
+   if(!e.technician_id)continue;
+   const key=e.technician_id+"|"+e.vehicle_intake_id;
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(e);
+ }
+ const totals=new Map();
+ for(const [key,rows] of groups){
+   rows.sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
+   let running=null,seconds=0,done=false;
+   for(const e of rows){
+     const t=Date.parse(e.created_at);if(!Number.isFinite(t))continue;
+     if(e.event_type==="started"||e.event_type==="resumed"){if(running===null)running=t;}
+     if(["paused","completed","unassigned"].includes(e.event_type)){
+       if(running!==null){seconds+=Math.max(0,Math.min(t,end)-Math.max(running,start))/1000;running=null;}
+       if(e.event_type==="completed"&&t>=start&&t<end)done=true;
+     }
+   }
+   if(running!==null)seconds+=Math.max(0,Math.min(Date.now(),end)-Math.max(running,start))/1000;
+   const id=key.split("|")[0],v=totals.get(id)||{seconds:0,count:0,completedSeconds:0};
+   v.seconds+=seconds;if(done){v.count++;v.completedSeconds+=seconds;}totals.set(id,v);
+ }
+ const cards=[
+   ["Chưa đặt hàng",partCounts.needOrder],
+   ["Chờ CVDV xác nhận",partCounts.awaitingApproval],
+   ["Đã xác nhận · Chưa mua",partCounts.approvedNotPurchased],
+   ["Đã mua hàng",partCounts.purchased],
+   ["Chưa có báo giá",warehouseCounts.missingQuote],
+   ["Chưa xuất kho xong",warehouseCounts.partial],
+   ["Đủ chứng từ báo giá",warehouseCounts.availableQuote],
+   ["Tệp hồ sơ đã lưu",warehouseCounts.attachments]
+ ];
+ const summary='<section class="task-card"><h3>Phụ tùng · Báo giá · Chứng từ toàn xưởng</h3><p class="muted">Số liệu theo hồ sơ xe đang được quản lý và các trạng thái đã lưu.</p><div class="ops-chart-list">'+cards.map(([label,value])=>'<div class="ops-chart-row"><div class="ops-chart-label"><span>'+label+'</span><strong>'+value+'</strong></div></div>').join("")+'</div><p class="muted small">Trong đó có '+warehouseCounts.quoteFiles+' tệp được nhận diện là báo giá / chứng từ báo giá.</p></section>';
+ const recent=activity.sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)).slice(0,20);
+ const history='<section class="task-card"><h3>Lịch sử hoạt động toàn xưởng trong tháng</h3>'+(
+   recent.length?recent.map(item=>'<div class="task-notes"><strong>'+esc(item.label)+'</strong> · '+esc(item.plate)+' · '+esc(item.actor)+(item.technician?' → '+esc(item.technician):"")+' · '+esc(dateText(item.created_at))+(item.detail?' — '+esc(item.detail):"")+'</div>').join("")
+   :'<p class="muted">Chưa có hoạt động trong tháng hiện tại.</p>'
+ )+'</section>';
+ const technicianRows=techs.filter(t=>t.active).map(t=>{
+   const v=totals.get(t.id)||{seconds:0,count:0,completedSeconds:0};
+   return '<article class="task-card"><h3>'+esc(name(t.id,t.full_name))+'</h3><p>Tổng thời gian: '+formatElapsedSeconds(Math.floor(v.seconds))+'</p><p>Số lượt xe hoàn thành: '+v.count+'</p><p>Trung bình/lượt hoàn thành: '+(v.count?formatElapsedSeconds(Math.floor(v.completedSeconds/v.count)):"—")+'</p></article>';
+ }).join("");
+ return '<p>Tháng '+(now.getMonth()+1)+'/'+now.getFullYear()+'</p>'+summary+history+'<h3>Thời gian làm việc theo KTV</h3>'+(technicianRows||'<div class="empty">Chưa có kỹ thuật viên đang hoạt động.</div>');
 }
