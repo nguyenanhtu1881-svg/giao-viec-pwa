@@ -1710,6 +1710,15 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
 
   const byIntake={};
   (assignments.data||[]).forEach(a=>(byIntake[a.vehicle_intake_id]??=[]).push(a));
+  if(isManager && typeof window.updateManagerDashboard==="function"){
+    const done=r=>r.status==="closed"||((byIntake[r.id]||[]).length>0&&(byIntake[r.id]||[]).every(a=>a.status==="completed"));
+    const today=new Date().toDateString();
+    window.updateManagerDashboard({
+      queue:data.filter(r=>!done(r)&&!(byIntake[r.id]||[]).some(a=>a.status!=="cancelled")).length,
+      doing:data.filter(r=>!done(r)&&(byIntake[r.id]||[]).some(a=>a.status==="in_progress"||a.status==="paused")).length,
+      completed:data.filter(r=>done(r)&&new Date(r.closed_at||r.updated_at).toDateString()===today).length
+    });
+  }
 
   let events={data:[],error:null};
   if(isManager||isAdvisor||profile.work_role==="warehouse"){
