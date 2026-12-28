@@ -482,12 +482,15 @@ jobs:
           const imageStart = app.indexOf('$("intakeImage").addEventListener("change"');
           const imageEnd = app.indexOf('$("ocrButton").addEventListener("click"', imageStart);
           const imageChange = app.slice(imageStart, imageEnd);
+          const imageChangeHelperStart = app.indexOf("function onIntakeImageChange(source){");
+          const imageChangeHelperEnd = app.indexOf('$("intakeImage").addEventListener("change"', imageChangeHelperStart);
+          const imageChangeHelper = app.slice(imageChangeHelperStart, imageChangeHelperEnd);
           const ocrStart = imageEnd;
           const ocrEnd = app.indexOf('$("intakeForm").addEventListener("submit"', ocrStart);
           const ocrHandler = app.slice(ocrStart, ocrEnd);
           const errors = [];
           for (const [label, condition] of [
-            ["Changing intake image must invalidate prior OCR work and clear prior OCR text", imageStart >= 0 && imageEnd > imageStart && imageChange.includes("intakeImageRevision++") && imageChange.includes('lastOcrText=""') && imageChange.includes('lastOcrPlate=""')],
+            ["Changing intake image must invalidate prior OCR work and clear prior OCR text", imageStart >= 0 && imageEnd > imageStart && imageChangeHelperStart >= 0 && imageChangeHelperEnd > imageChangeHelperStart && imageChangeHelper.includes("intakeImageRevision++") && imageChangeHelper.includes('lastOcrText=""') && imageChangeHelper.includes('lastOcrPlate=""') && imageChange.includes("onIntakeImageChange(\"intakeImage\")") && imageChange.includes("onIntakeImageChange(\"intakeGallery\")")],
             ["OCR results from a previous image must not overwrite the current plate", ocrHandler.includes("const imageRevision=intakeImageRevision") && ocrHandler.includes("if(imageRevision!==intakeImageRevision)return")],
             ["Intake submit must refuse to save while OCR is still running", submit.includes('if($("ocrButton").disabled)')],
             ["Confirmed plate and raw OCR text must be stored separately before the first network request", submit.includes("const intakeSnapshot={") && submit.indexOf("const intakeSnapshot={") < submit.indexOf("await supabaseClient") && submit.includes("plate_number:plate") && submit.includes("ocr_text:lastOcrText.trim()||null")],
