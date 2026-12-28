@@ -1389,7 +1389,7 @@ async function loadPartsRequests(){
       (data||[]).forEach(row=>{
         const bought=row.external_parts_purchased||[];
         const ordered=(row.order_records||[]).filter(x=>x.is_ordered).map(x=>x.part_name);
-        (row.external_parts||"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean).forEach(p=>{
+        (row.external_parts||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).forEach(p=>{
           if(bought.includes(p))purchasedCount++;else if(ordered.includes(p))awaiting++;else pending++;
         });
       });
