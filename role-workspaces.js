@@ -150,6 +150,52 @@
     home:'<path d="m3 11 9-8 9 8 M6 10v11h12V10 M10 21v-8h4v8"/>'
   };
   function glyph(id){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(paths[id]||paths.pending)+'</svg>';}
+
+  // Daily completion chart is limited to the three operational roles.
+  let dailyRequest=0;
+  async function renderRoleDaily(){
+    const target=dash.querySelector("#roleDailyStats");
+    if(!target)return;
+    const request=++dailyRequest, uid=currentUser?.id, activeRole=role;
+    const valid=()=>request===dailyRequest&&target.isConnected&&currentUser?.id===uid&&role===activeRole;
+    const start=new Date();start.setHours(0,0,0,0);
+    const end=new Date(start);end.setDate(end.getDate()+1);
+    try{
+      let rows=[];
+      if(activeRole==="role-parts-clerk"){
+        const {data,error}=await supabaseClient.rpc("get_parts_clerk_external_parts_requests");
+        if(error)throw error;
+        for(const row of data||[])for(const e of row.purchase_events||[]){
+          if(e.action==="purchased"&&new Date(e.created_at)>=start&&new Date(e.created_at)<end)
+            rows.push({key:row.vehicle_intake_id+"|"+e.part_name});
+        }
+      }else{
+        for(let offset=0;;offset+=500){
+          let q=activeRole==="role-technician"
+            ?supabaseClient.from("vehicle_intake_technician_events").select("id,vehicle_intake_id,event_type,created_at").eq("technician_id",uid).eq("event_type","completed")
+            :supabaseClient.from("vehicle_intake_warehouse_status_events").select("id,vehicle_intake_id,field_name,new_value,created_at");
+          const {data,error}=await q.gte("created_at",start.toISOString()).lt("created_at",end.toISOString()).order("id").range(offset,offset+499);
+          if(error)throw error;
+          if(!valid())return;
+          rows.push(...(data||[]));if((data||[]).length<500)break;
+          if(rows.length>=20000)throw Error("Quá giới hạn");
+        }
+      }
+      if(!valid())return;
+      const unique=a=>new Set(a).size;
+      let items;
+      if(activeRole==="role-technician")items=[["Lượt xe hoàn thành",unique(rows.map(e=>e.vehicle_intake_id)),"xe"]];
+      else if(activeRole==="role-parts-clerk")items=[["Lượt phụ tùng đã mua",unique(rows.map(e=>e.key)),"mục"]];
+      else{
+        const stock=rows.filter(e=>e.field_name==="stock_status"&&e.new_value==="full");
+        const quote=rows.filter(e=>e.field_name==="quotation_status"&&e.new_value==="available");
+        items=[["Xuất kho đủ",unique(stock.map(e=>e.vehicle_intake_id)),"xe"],["Đủ chứng từ",unique(quote.map(e=>e.vehicle_intake_id)),"xe"]];
+      }
+      const max=Math.max(1,...items.map(x=>x[1]));
+      target.innerHTML='<div class="ops-chart-caption">Ngày '+start.toLocaleDateString("vi-VN")+' · '+(activeRole==="role-technician"?"Của tôi":"Theo dữ liệu được phép xem")+'</div><div class="ops-chart-list">'+items.map(([label,n,unit])=>'<div class="ops-chart-row"><div class="ops-chart-label"><span>'+label+'</span><strong>'+n+' <small>'+unit+'</small></strong></div><div class="ops-chart-track" role="img" aria-label="'+label+': '+n+'"><div style="width:'+Math.round(n/max*100)+'%;background:#43d9b2"></div></div></div>').join("")+'</div>';
+    }catch(e){if(valid())target.textContent="Chưa tải được thống kê. Vui lòng thử lại.";}
+  }
+  setInterval(()=>{if(dash.querySelector("#roleDailyStats"))renderRoleDaily();},30000);
   function home(){
     reset();page="";document.body.classList.add("ops-home");
     dash.innerHTML='<div class="ops-grid"></div><div class="ops-panel"><h3>Công việc hôm nay</h3><div class="ops-shortcuts"></div></div><div class="ops-panel"><h3>Công việc cần xử lý</h3><p>Chọn chức năng để xử lý công việc.</p><button type="button" class="ops-review">Xem công việc</button></div><nav class="ops-bottom" aria-label="Điều hướng"></nav>';
@@ -160,6 +206,11 @@
       renderManagerStats();
     }
     if(role==="role-parts-clerk"){const panels=dash.querySelectorAll(".ops-panel");panels.forEach(p=>p.remove());}
+    if(["role-technician","role-warehouse","role-parts-clerk"].includes(role)){
+      const panel=document.createElement("div");panel.className="ops-panel";
+      panel.innerHTML='<h3>Việc đã hoàn thành trong ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>';
+      dash.querySelector(".ops-grid").after(panel);renderRoleDaily();
+    }
     const grid=dash.querySelector(".ops-grid");
     const operational=roles[role].filter(([id])=>!["create","tasks","staff","positions","setup"].includes(id));
     [...operational].forEach(([id,icon,label])=>{
