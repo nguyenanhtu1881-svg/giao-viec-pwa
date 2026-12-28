@@ -2649,7 +2649,8 @@ function managerOverview(techs,events,name,context={}){
  if(events.error)return '<div class="empty">Không tải được lịch sử để thống kê.</div>';
  const intakes=context.intakes||[],warehouseStatusByIntake=context.warehouseStatusByIntake||{},
    warehouseEventsByIntake=context.warehouseEventsByIntake||{},orderRowsByIntake=context.orderRowsByIntake||{},
-   attachmentsByIntake=context.attachmentsByIntake||{},eventsByIntake=context.eventsByIntake||{},\n   partsActivityByIntake=context.partsActivityByIntake||{},partsActivityUnavailable=Boolean(context.partsActivityUnavailable);
+   attachmentsByIntake=context.attachmentsByIntake||{},eventsByIntake=context.eventsByIntake||{},
+   partsActivityByIntake=context.partsActivityByIntake||{},partsActivityUnavailable=Boolean(context.partsActivityUnavailable);
  const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),1).getTime(),
    end=new Date(now.getFullYear(),now.getMonth()+1,1).getTime();
  const partCounts={needOrder:0,awaitingApproval:0,approvedNotPurchased:0,purchased:0};
