@@ -314,16 +314,21 @@ async function enterApp(user){
   show("partsClerkSection",profile.work_role==="parts_clerk");
   if(profile.role==="admin"){await loadPositionSlots();await loadStaff();await loadAdvisorSetup();}
   if(profile.work_role==="technician") await loadTechVehicles();
+  if(partsRequestRefreshInterval){clearInterval(partsRequestRefreshInterval);partsRequestRefreshInterval=null;}
   if(profile.work_role==="parts_clerk"){
     await loadPartsRequests();
-    if(partsRequestRefreshInterval)clearInterval(partsRequestRefreshInterval);
-    partsRequestRefreshInterval=setInterval(loadPartsRequests,12000);
+    partsRequestRefreshInterval=setInterval(()=>{if(currentUser?.id===user.id&&profile?.work_role==="parts_clerk")loadPartsRequests();},12000);
   }
-  if(profile.work_role==="intake"){activeIntakeScreen="queue";await loadAdvisorTechnicians();await loadAdvisorNotifications();if(partsRequestRefreshInterval)clearInterval(partsRequestRefreshInterval);partsRequestRefreshInterval=setInterval(()=>{if(currentUser?.id===user.id&&profile?.work_role==="intake")loadIntakes();},12000);const {data:station}=await supabaseClient.from("intake_station_users").select("station_no").eq("profile_id",user.id).maybeSingle();stationNo=station?.station_no||null; $("stationBadge").textContent=stationNo?`VỊ TRÍ ${stationNo}`:"Chưa được gán vị trí"; $("intakeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);}
+  if(profile.work_role==="intake"){activeIntakeScreen="queue";await loadAdvisorTechnicians();await loadAdvisorNotifications();partsRequestRefreshInterval=setInterval(()=>{if(currentUser?.id===user.id&&profile?.work_role==="intake"){loadIntakes();loadAdvisorTechnicians();loadAdvisorNotifications();}},12000);const {data:station}=await supabaseClient.from("intake_station_users").select("station_no").eq("profile_id",user.id).maybeSingle();stationNo=station?.station_no||null; $("stationBadge").textContent=stationNo?`VỊ TRÍ ${stationNo}`:"Chưa được gán vị trí"; $("intakeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);}
   if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager"||profile.work_role==="warehouse"){
     if(profile.role==="admin"||profile.work_role==="manager")setIntakeScreen("queue");
     else if(profile.work_role==="intake")setIntakeScreen("vehicles");
     else await loadIntakes();
+    if(profile.role==="admin"||profile.work_role==="manager"||profile.work_role==="warehouse"){
+      partsRequestRefreshInterval=setInterval(()=>{
+        if(currentUser?.id===user.id&&(profile?.role==="admin"||profile?.work_role==="manager"||profile?.work_role==="warehouse"))loadIntakes();
+      },12000);
+    }
   }
   $("listHeading").textContent=profile.role==="admin"?"Tất cả công việc":"Công việc của tôi";
   if(profile.role==="admin")await loadEmployees();
@@ -701,10 +706,13 @@ async function setupVehicleIntakeRealtime(userId){
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"vehicle_intake_technician_events"},refreshVehicleViews)
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intake_warehouse_status"},refreshVehicleViews)
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"vehicle_intake_warehouse_status_events"},refreshVehicleViews)
-    .on("postgres_changes",{event:"INSERT",schema:"public",table:"profile_notifications",filter:"recipient_id=eq."+userId},async()=>{
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"profile_notifications",filter:"recipient_id=eq."+userId},async payload=>{
       if(profile?.work_role!=="intake"||currentUser?.id!==userId)return;
       await loadAdvisorNotifications();
-      toast("Bạn có thông báo xe chưa có báo giá.");
+      const type=payload?.new?.notification_type;
+      toast(type==="external_part_order_pending"
+        ?"Có yêu cầu xác nhận đặt hàng phụ tùng mới."
+        :"Bạn có thông báo xe chưa có báo giá.");
     })
     .subscribe(status=>{
       // Realtime may reconnect after a mobile device wakes or network returns.
@@ -1586,7 +1594,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     isManager
       ? supabaseClient.from("profiles").select("id,full_name,active").eq("work_role","technician").order("full_name")
       : Promise.resolve({data:[],error:null}),
-    data.length
+    data.length && (isManager||isAdvisor)
       ? (async()=>{
           // A full workshop history can contain 20,000 vehicles. Keep each
           // PostgREST IN filter bounded and page the assignment rows in a
