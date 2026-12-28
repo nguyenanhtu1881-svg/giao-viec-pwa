@@ -82,7 +82,7 @@
   document.head.append(style);
   const dash=document.createElement("section");dash.id="opsDashboard";app.insertBefore(dash,app.querySelector(".welcome-row").nextSibling);
   const roles={
-    "role-manager":[["queue","▣","Xe mới tiếp nhận"],["waiting","◷","Đang đợi sửa"],["doing","⚙","Xe đang sửa"],["completed","✓","Xe hoàn thành"],["technicians","♙","Điều phối KTV"],["overview","▤","Tổng quan"]],
+    "role-manager":[["queue","▣","Xe mới tiếp nhận"],["waiting","◷","Đang đợi sửa"],["doing","⚙","Xe đang sửa"],["completed","✓","Xe hoàn thành"],["technicians","♙","Điều phối KTV"],["overview","▤","Tổng quan tháng"]],
     "role-admin":[["queue","▣","Xe mới tiếp nhận"],["waiting","◷","Đang đợi sửa"],["doing","⚙","Xe đang sửa"],["completed","✓","Xe hoàn thành"],["technicians","♙","Điều phối KTV"],["overview","▤","Tổng quan"],["create","＋","Giao việc"],["tasks","▤","Công việc"],["staff","♙","Nhân sự"],["positions","▣","Vị trí"],["setup","⚙","Phân vị trí"]],
     "role-technician":[["doing","⚙","Xe của tôi"],["completed","✓","Đã hoàn thành"]],
     "role-warehouse":[["pending","▣","Xe tiếp nhận"],["completed","✓","Xe hoàn thành"]],
@@ -126,11 +126,18 @@
       renderManagerStats();
     }
     const grid=dash.querySelector(".ops-grid");
-    [...roles[role]].forEach(([id,icon,label])=>{
+    const operational=roles[role].filter(([id])=>!["create","tasks","staff","positions","setup"].includes(id));
+    [...operational].forEach(([id,icon,label])=>{
       const b=document.createElement("button");b.type="button";b.className="ops-tile";
       b.innerHTML=glyph(id);b.append(document.createTextNode(label));
       b.addEventListener("click",()=>open(id));grid.append(b);
     });
+    if(role==="role-admin"){
+      const adminPanel=document.createElement("div");adminPanel.className="ops-panel";
+      adminPanel.innerHTML="<h3>Quản trị hệ thống</h3><div class=\"ops-grid\"></div>";
+      roles[role].filter(([id])=>["create","tasks","staff","positions","setup"].includes(id)).forEach(([id,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="ops-tile";b.innerHTML=glyph(id);b.append(document.createTextNode(label));b.addEventListener("click",()=>open(id));adminPanel.firstElementChild.nextElementSibling.append(b);});
+      dash.querySelector(".ops-panel").after(adminPanel);
+    }
     const shortcuts=dash.querySelector(".ops-shortcuts");
     roles[role].forEach(([id,icon,label])=>{
       const line=document.createElement("button");line.type="button";line.className="ops-shortcut";line.textContent=label+" ›";line.addEventListener("click",()=>open(id));shortcuts.append(line);
