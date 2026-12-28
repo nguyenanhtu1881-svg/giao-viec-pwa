@@ -163,7 +163,7 @@
       dash.querySelector(".ops-panel").after(adminPanel);
     }
     const shortcuts=dash.querySelector(".ops-shortcuts");
-    roles[role].forEach(([id,icon,label])=>{
+    if(shortcuts) roles[role].forEach(([id,icon,label])=>{
       const line=document.createElement("button");line.type="button";line.className="ops-shortcut";line.textContent=label+" ›";line.addEventListener("click",()=>open(id));shortcuts.append(line);
     });
     dash.querySelector(".ops-review")?.addEventListener("click",()=>open(roles[role][0][0]));
