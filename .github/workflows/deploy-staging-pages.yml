@@ -1,5 +1,6 @@
 name: Deploy Staging PWA to GitHub Pages
 
+# Safe redeploy trigger for the staging-only branch; no application code or Production settings changed.
 on:
   push:
     branches:
