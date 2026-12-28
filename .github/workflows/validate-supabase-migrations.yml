@@ -922,6 +922,13 @@ jobs:
           console.log("External parts ordering UI checks passed.");
           NODE
 
+      - name: Verify manager external-parts activity audit permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db' --format '{{.ID}}' | head -n 1)"
+          docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/manager_external_parts_activity.sql
+
       - name: Verify primary Admin can activate staff and other Admins cannot
         shell: bash
         run: |
@@ -1094,12 +1101,13 @@ jobs:
             20261228054943
             20261228055015
             20261228055203
+            20261228055300
           )
           for version in "${EXPECTED_VERSIONS[@]}"; do
             grep -q "$version" /tmp/supabase-migration-list.txt
           done
           ACTUAL_COUNT="$(grep -Eo '[0-9]{14}' /tmp/supabase-migration-list.txt | sort -u | wc -l)"
-          test "$ACTUAL_COUNT" -eq 57
+          test "$ACTUAL_COUNT" -eq 58
 
       - name: Stop local Supabase database
         if: always() && steps.setup_cli.outcome == 'success'
