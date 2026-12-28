@@ -2649,7 +2649,7 @@ function managerOverview(techs,events,name,context={}){
  if(events.error)return '<div class="empty">Không tải được lịch sử để thống kê.</div>';
  const intakes=context.intakes||[],warehouseStatusByIntake=context.warehouseStatusByIntake||{},
    warehouseEventsByIntake=context.warehouseEventsByIntake||{},orderRowsByIntake=context.orderRowsByIntake||{},
-   attachmentsByIntake=context.attachmentsByIntake||{},eventsByIntake=context.eventsByIntake||{};
+   attachmentsByIntake=context.attachmentsByIntake||{},eventsByIntake=context.eventsByIntake||{},\n   partsActivityByIntake=context.partsActivityByIntake||{},partsActivityUnavailable=Boolean(context.partsActivityUnavailable);
  const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),1).getTime(),
    end=new Date(now.getFullYear(),now.getMonth()+1,1).getTime();
  const partCounts={needOrder:0,awaitingApproval:0,approvedNotPurchased:0,purchased:0};
@@ -2678,8 +2678,15 @@ function managerOverview(techs,events,name,context={}){
      if(!order.advisor_ordered_at){partCounts.awaitingApproval++;}
      else{partCounts.approvedNotPurchased++;}
    }
-   for(const order of orders){
-     addActivity({created_at:order.ordered_at,label:"Nhân viên phụ tùng gửi đặt hàng",detail:partLabel(order.part_name,order.order_price),actor:order.ordered_by_name||"Nhân viên phụ tùng",plate});
+   const partAudit=partsActivityByIntake[id]||[];
+   if(partAudit.length){
+     const labels={ordered:"Nhân viên phụ tùng đặt hàng",order_undone:"Hoàn tác đặt hàng phụ tùng",advisor_ordered:"CVDV xác nhận đặt hàng",purchased:"Nhân viên phụ tùng xác nhận đã mua",purchase_undone:"Hoàn tác trạng thái đã mua"};
+     partAudit.forEach(ev=>addActivity({created_at:ev.created_at,label:labels[ev.action]||"Cập nhật phụ tùng",detail:partLabel(ev.part_name,ev.order_price),actor:ev.actor_name||"Nhân viên phụ tùng",plate}));
+   }else{
+     for(const order of orders){
+       addActivity({created_at:order.ordered_at,label:"Nhân viên phụ tùng gửi đặt hàng",detail:partLabel(order.part_name,order.order_price),actor:order.ordered_by_name||"Nhân viên phụ tùng",plate});
+       if(order.advisor_ordered_at)addActivity({created_at:order.advisor_ordered_at,label:"CVDV xác nhận đặt hàng",detail:partLabel(order.part_name,order.order_price),actor:order.advisor_ordered_by_name||"CVDV",plate});
+     }
    }
    for(const ev of warehouseEventsByIntake[id]||[]){
      addActivity({created_at:ev.created_at,label:ev.field_name==="stock_status"?"Cập nhật xuất kho":"Cập nhật tình trạng báo giá",detail:(ev.new_value||"")+(ev.note?" · "+ev.note:""),actor:ev.actor_name||"Thủ kho",plate});
@@ -2727,7 +2734,7 @@ function managerOverview(techs,events,name,context={}){
  ];
  const summary='<section class="task-card"><h3>Phụ tùng · Báo giá · Chứng từ toàn xưởng</h3><p class="muted">Số liệu theo hồ sơ xe đang được quản lý và các trạng thái đã lưu.</p><div class="ops-chart-list">'+cards.map(([label,value])=>'<div class="ops-chart-row"><div class="ops-chart-label"><span>'+label+'</span><strong>'+value+'</strong></div></div>').join("")+'</div><p class="muted small">Trong đó có '+warehouseCounts.quoteFiles+' tệp được nhận diện là báo giá / chứng từ báo giá.</p></section>';
  const recent=activity.sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)).slice(0,20);
- const history='<section class="task-card"><h3>Lịch sử hoạt động toàn xưởng trong tháng</h3>'+(
+ const history='<section class="task-card"><h3>Lịch sử hoạt động toàn xưởng trong tháng</h3>'+(partsActivityUnavailable?'<p class="muted">Chưa tải được lịch sử chi tiết đặt hàng / mua phụ tùng. Cần áp dụng migration mới trên Database staging để bật đầy đủ lịch sử này.</p>':"")+(
    recent.length?recent.map(item=>'<div class="task-notes"><strong>'+esc(item.label)+'</strong> · '+esc(item.plate)+' · '+esc(item.actor)+(item.technician?' → '+esc(item.technician):"")+' · '+esc(dateText(item.created_at))+(item.detail?' — '+esc(item.detail):"")+'</div>').join("")
    :'<p class="muted">Chưa có hoạt động trong tháng hiện tại.</p>'
  )+'</section>';
