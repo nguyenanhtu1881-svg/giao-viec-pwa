@@ -143,12 +143,13 @@
   function home(){
     reset();page="";document.body.classList.add("ops-home");
     dash.innerHTML='<div class="ops-grid"></div><div class="ops-panel"><h3>Công việc hôm nay</h3><div class="ops-shortcuts"></div></div><div class="ops-panel"><h3>Công việc cần xử lý</h3><p>Chọn chức năng để xử lý công việc.</p><button type="button" class="ops-review">Xem công việc</button></div><nav class="ops-bottom" aria-label="Điều hướng"></nav>';
-    if(role==="role-manager"||role==="role-admin"){
+    if(role==="role-manager"||role==="role-admin"||role==="role-parts-clerk"){
       const panels=dash.querySelectorAll(".ops-panel");
       panels[0].innerHTML='<h3>Công việc hằng ngày</h3><div id="managerDailyStats">Đang tải thống kê…</div>';
       panels[1].remove();
       renderManagerStats();
     }
+    if(role==="role-parts-clerk"){const panels=dash.querySelectorAll(".ops-panel");panels.forEach(p=>p.remove());}
     const grid=dash.querySelector(".ops-grid");
     const operational=roles[role].filter(([id])=>!["create","tasks","staff","positions","setup"].includes(id));
     [...operational].forEach(([id,icon,label])=>{
@@ -163,13 +164,13 @@
       dash.querySelector(".ops-panel").after(adminPanel);
     }
     const shortcuts=dash.querySelector(".ops-shortcuts");
-    if(shortcuts) roles[role].forEach(([id,icon,label])=>{
+    if(shortcuts && role!=="role-parts-clerk") roles[role].forEach(([id,icon,label])=>{
       const line=document.createElement("button");line.type="button";line.className="ops-shortcut";line.textContent=label+" ›";line.addEventListener("click",()=>open(id));shortcuts.append(line);
     });
     dash.querySelector(".ops-review")?.addEventListener("click",()=>open(roles[role][0][0]));
     const nav=dash.querySelector(".ops-bottom");
-    if(role==="role-manager"||role==="role-admin"){nav.id="managerBottomNav";nav.style.cssText="position:fixed!important;bottom:0!important;left:0!important;right:0!important;z-index:9999!important;display:flex!important;visibility:visible!important;opacity:1!important";document.body.append(nav);}
-    const items=(role==="role-manager"||role==="role-admin")?[["home","Trang chủ"],["notifications","Thông báo"],["password","Cá nhân"]]:[["home","Trang chủ"],[roles[role][0][0],role==="role-technician"?"Xe của tôi":"Danh sách"],["password","Cá nhân"]];
+    if(role==="role-manager"||role==="role-admin"||role==="role-parts-clerk"){nav.id="managerBottomNav";nav.style.cssText="position:fixed!important;bottom:0!important;left:0!important;right:0!important;z-index:9999!important;display:flex!important;visibility:visible!important;opacity:1!important";document.body.append(nav);}
+    const items=(role==="role-manager"||role==="role-admin"||role==="role-parts-clerk")?[["home","Trang chủ"],["notifications","Thông báo"],["password","Cá nhân"]]:[["home","Trang chủ"],[roles[role][0][0],role==="role-technician"?"Xe của tôi":"Danh sách"],["password","Cá nhân"]];
     items.forEach(([id,label])=>{
       const b=document.createElement("button");b.type="button";b.className=id==="home"?"ops-nav active":"ops-nav";
       b.innerHTML=glyph(id);b.append(document.createTextNode(label));b.addEventListener("click",()=>id==="home"?home():open(id));nav.append(b);
@@ -178,7 +179,7 @@
   function open(id){
     reset();page=id;document.body.classList.add("ops-page");
     dash.innerHTML='';
-    if(role==="role-manager"||role==="role-admin"){
+    if(role==="role-manager"||role==="role-admin"||role==="role-parts-clerk"){
       const nav=document.createElement("nav");nav.className="ops-bottom";nav.setAttribute("aria-label","Điều hướng");
       [["home","Trang chủ"],["notifications","Thông báo"],["password","Cá nhân"]].forEach(([key,label])=>{
         const b=document.createElement("button");b.type="button";b.className="ops-nav"+(key===id?" active":"");b.innerHTML=glyph(key);b.append(document.createTextNode(label));b.addEventListener("click",()=>key==="home"?home():open(key));nav.append(b);
