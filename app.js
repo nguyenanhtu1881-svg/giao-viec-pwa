@@ -977,11 +977,6 @@ async function loadTechVehicles(){
     if(activeSince!==null)seconds+=Math.max(0,Math.floor((Date.now()-activeSince)/1000));
     elapsedByVehicle[row.id]={seconds,running:activeSince!==null,available:!eventsResult.error};
   });
-  if(window.updateRoleDailyStats){
-    const counts={assigned:0,in_progress:0,paused:0,completed:0};
-    data.forEach(r=>{const a=(r.assignments||[]).find(x=>x.technician_id===currentUser.id);if(a&&a.status in counts)counts[a.status]++;});
-    window.updateRoleDailyStats([["Chờ bắt đầu",counts.assigned],["Đang làm",counts.in_progress],["Tạm dừng",counts.paused],["Đã hoàn thành",counts.completed]]);
-  }
   const labels={assigned:"Chờ bắt đầu",in_progress:"Đang làm",paused:"Tạm dừng",completed:"Hoàn thành"};
   const visibleTechVehicles=data.filter(r=>{
     const assignment=(r.assignments||[]).find(a=>a.technician_id===currentUser.id);
@@ -1384,17 +1379,6 @@ async function loadPartsRequests(){
     }
     loadPartsRequests.approvalSnapshotByUser[userId]=approvalSnapshot;
     if(!data?.length){host.innerHTML='<div class="empty">Hiện không có xe cần mua phụ tùng ngoài.</div>';return}
-    if(window.updateRoleDailyStats){
-      let pending=0,awaiting=0,purchasedCount=0;
-      (data||[]).forEach(row=>{
-        const bought=row.external_parts_purchased||[];
-        const ordered=(row.order_records||[]).filter(x=>x.is_ordered).map(x=>x.part_name);
-        (row.external_parts||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).forEach(p=>{
-          if(bought.includes(p))purchasedCount++;else if(ordered.includes(p))awaiting++;else pending++;
-        });
-      });
-      window.updateRoleDailyStats([["Phụ tùng cần mua",pending],["Chờ xác nhận",awaiting],["Đã mua hàng",purchasedCount]]);
-    }
     const visibleRequests=data.map(row=>{
       const purchased=row.external_parts_purchased||[];
       const ordered=(row.order_records||[]).filter(item=>item.is_ordered).map(item=>item.part_name);
@@ -1964,16 +1948,6 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   // The intake query is already scoped by received_by=currentUser.id.
   // Do not apply a second client-side identity filter here: it can silently
   // empty the "Xe của tôi" screen if auth/profile state refreshes mid-load.
-  if(isWarehouse&&window.updateRoleDailyStats){
-    let pending=0,complete=0,stock=0,quote=0;
-    data.forEach(r=>{
-      const st=warehouseStatusByIntake[r.id]||{stock_status:"pending",quotation_status:"unknown"};
-      if(st.stock_status==="full")stock++;
-      if(st.quotation_status==="available")quote++;
-      if(st.stock_status==="full"&&st.quotation_status==="available")complete++;else pending++;
-    });
-    window.updateRoleDailyStats([["Xe cần xử lý",pending],["Đã xử lý đủ",complete],["Xuất kho đủ",stock],["Đủ chứng từ",quote]]);
-  }
   const visibleData=isAdvisor&&activeIntakeScreen==="vehicles"
     ? data
     : isAdvisor&&activeIntakeScreen==="photos"
