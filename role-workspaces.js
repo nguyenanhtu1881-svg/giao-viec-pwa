@@ -177,8 +177,7 @@
   }
   function open(id){
     reset();page=id;document.body.classList.add("ops-page");
-    dash.innerHTML='<button type="button" class="ops-back">← Trang chủ</button>';
-    dash.firstElementChild.addEventListener("click",home);
+    dash.innerHTML='';
     if(role==="role-manager"||role==="role-admin"){
       const nav=document.createElement("nav");nav.className="ops-bottom";nav.setAttribute("aria-label","Điều hướng");
       [["home","Trang chủ"],["notifications","Thông báo"],["password","Cá nhân"]].forEach(([key,label])=>{
