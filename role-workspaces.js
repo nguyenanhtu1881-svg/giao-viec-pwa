@@ -64,7 +64,7 @@
   document.head.append(style);
   const dash=document.createElement("section");dash.id="opsDashboard";app.insertBefore(dash,app.querySelector(".welcome-row").nextSibling);
   const roles={
-    "role-manager":[["queue","▣","Xe mới tiếp nhận"],["doing","⚙","Xe đang sửa"],["completed","✓","Xe hoàn thành"],["technicians","♙","Điều phối KTV"]],
+    "role-manager":[["queue","▣","Xe mới tiếp nhận"],["waiting","◷","Đang đợi sửa"],["doing","⚙","Xe đang sửa"],["completed","✓","Xe hoàn thành"],["technicians","♙","Điều phối KTV"],["overview","▤","Tổng quan"]],
     "role-technician":[["doing","⚙","Xe của tôi"],["completed","✓","Đã hoàn thành"]],
     "role-warehouse":[["pending","▣","Xe tiếp nhận"],["completed","✓","Xe hoàn thành"]],
     "role-parts-clerk":[["pending","▣","Phụ tùng cần mua"],["awaiting","◷","Chờ xác nhận"],["purchased","✓","Đã mua hàng"],["retail","▤","Báo giá bán lẻ"]]
@@ -119,7 +119,7 @@
     if(role==="role-manager"){
       show("vehicleScreenNav");show("intakeHistorySection");
       click('[data-intake-screen="'+id+'"]');
-      if(id==="technicians")document.getElementById("intakeHistorySection")?.classList.remove("ops-visible");
+      
     }else if(role==="role-technician"){
       show("technicianSection");click('[data-tech-tab="'+id+'"]');
     }else if(role==="role-warehouse"){
