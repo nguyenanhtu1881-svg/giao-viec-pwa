@@ -243,7 +243,7 @@
     if(role==="role-warehouse"||role==="role-parts-clerk"){
       dash.querySelectorAll(".ops-panel").forEach(p=>p.remove());
     }
-    if(["role-technician","role-warehouse","role-parts-clerk"].includes(role)){
+    if(["role-technician","role-parts-clerk"].includes(role)){
       const panel=document.createElement("div");panel.className="ops-panel";
       panel.innerHTML=role==="role-parts-clerk"?'<h3>Công việc hằng ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>':'<h3>Việc đã hoàn thành trong ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>';
       dash.querySelector(".ops-grid").after(panel);
