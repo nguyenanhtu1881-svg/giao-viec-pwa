@@ -234,13 +234,15 @@
   function home(){
     reset();page="";document.body.classList.add("ops-home");
     dash.innerHTML='<div class="ops-grid"></div><div class="ops-panel"><h3>Công việc hôm nay</h3><div class="ops-shortcuts"></div></div><div class="ops-panel"><h3>Công việc cần xử lý</h3><p>Chọn chức năng để xử lý công việc.</p><button type="button" class="ops-review">Xem công việc</button></div><nav class="ops-bottom" aria-label="Điều hướng"></nav>';
-    if(role==="role-manager"||role==="role-admin"||role==="role-parts-clerk"||role==="role-warehouse"){
+    if(role==="role-manager"||role==="role-admin"){
       const panels=dash.querySelectorAll(".ops-panel");
       panels[0].innerHTML='<h3>Công việc hằng ngày</h3><div id="managerDailyStats">Đang tải thống kê…</div>';
       panels[1].remove();
       renderManagerStats();
     }
-    if(role==="role-parts-clerk"){const panels=dash.querySelectorAll(".ops-panel");panels.forEach(p=>p.remove());}
+    if(role==="role-warehouse"||role==="role-parts-clerk"){
+      dash.querySelectorAll(".ops-panel").forEach(p=>p.remove());
+    }
     if(["role-technician","role-warehouse","role-parts-clerk"].includes(role)){
       const panel=document.createElement("div");panel.className="ops-panel";
       panel.innerHTML=role==="role-parts-clerk"?'<h3>Công việc hằng ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>':'<h3>Việc đã hoàn thành trong ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>';
