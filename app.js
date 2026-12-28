@@ -2119,6 +2119,9 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       '<div class="task-meta">Tiến độ kỹ thuật viên: '+techLine+'</div>'+
       (isAdmin&&r.admin_close_reason?'<div class="task-notes"><strong>Lý do Admin đóng:</strong> '+esc(r.admin_close_reason)+'</div>':"")+
       advisorControls+history+assignmentControls;
+    // All vehicle information and role-specific controls are already composed in cardHead.
+    // Keep the legacy body slot defined so rendering cannot fail with ReferenceError.
+    const cardBody="";
     if(isAdvisor){
       const labels={assigned:"Đã phân công",in_progress:"Đang làm",paused:"Tạm dừng",completed:"Hoàn thành"};
       const progress=currentAssignments.map(t=>{
