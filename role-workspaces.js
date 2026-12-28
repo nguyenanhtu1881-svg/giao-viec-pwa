@@ -106,12 +106,12 @@
     body.role-parts-clerk.ops-page #partsClerkSection[data-parts-page="retail"] #retailClerkDetails {display:block!important}
     body.role-parts-clerk.ops-page #partsClerkSection[data-parts-page="retail"] #partsRequestsList {display:none!important}
   `;
-  style.textContent+=" body.role-technician #opsDashboard .ops-tech-daily-grid,body.role-technician #technicianMonthlyStats .ops-tech-month-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} body.role-technician #opsDashboard .ops-tech-stat,body.role-technician #technicianMonthlyStats .ops-tech-month-grid>div{padding:16px;border:1px solid #32a9df;border-radius:16px;background:linear-gradient(145deg,#10385b,#092744);display:flex;flex-direction:column;gap:7px} body.role-technician #opsDashboard .ops-tech-stat strong,body.role-technician #technicianMonthlyStats .ops-tech-month-grid strong{font-size:30px;color:#fff} body.role-technician #opsDashboard .ops-tech-stat small,body.role-technician #technicianMonthlyStats .ops-tech-month-grid small{font-size:12px;color:#b6ccdf} body.role-technician #technicianMonthlyStats h4{margin:22px 0 10px} body.role-technician #technicianMonthlyStats .ops-tech-vehicle-time{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #245577} body.role-technician #technicianMonthlyStats .ops-tech-vehicle-time span{display:flex;flex-direction:column;gap:3px} body.role-technician #technicianMonthlyStats .ops-tech-vehicle-time small{color:#b6ccdf} @media(max-width:420px){body.role-technician #opsDashboard .ops-tech-daily-grid,body.role-technician #technicianMonthlyStats .ops-tech-month-grid{grid-template-columns:1fr}}";\n  document.head.append(style);
+  document.head.append(style);
   const dash=document.createElement("section");dash.id="opsDashboard";app.insertBefore(dash,app.querySelector(".welcome-row").nextSibling);
   const roles={
     "role-manager":[["queue","▣","Xe mới tiếp nhận"],["waiting","◷","Đang đợi sửa"],["doing","⚙","Xe đang sửa"],["completed","✓","Xe hoàn thành"],["technicians","♙","Điều phối KTV"],["overview","▤","Tổng quan tháng"]],
     "role-admin":[["queue","▣","Xe mới tiếp nhận"],["waiting","◷","Đang đợi sửa"],["doing","⚙","Xe đang sửa"],["completed","✓","Xe hoàn thành"],["technicians","♙","Điều phối KTV"],["overview","▤","Tổng quan"],["create","＋","Giao việc"],["tasks","▤","Công việc"],["staff","♙","Nhân sự"],["positions","▣","Vị trí"],["setup","⚙","Phân vị trí"]],
-    "role-technician":[["doing","⚙","Xe của tôi"],["completed","✓","Đã hoàn thành"],["technician-overview","▤","Tổng quan"]],
+    "role-technician":[["doing","⚙","Xe của tôi"],["completed","✓","Đã hoàn thành"]],
     "role-warehouse":[["pending","▣","Xe tiếp nhận"],["completed","✓","Xe hoàn thành"],["warehouse-overview","▤","Tổng quan"]],
     "role-parts-clerk":[["pending","▣","Phụ tùng cần mua"],["awaiting","◷","Chờ xác nhận"],["purchased","✓","Đã mua hàng"],["retail","▤","Báo giá bán lẻ"],["parts-overview","▤","Tổng quan tháng"]]
   };
@@ -154,7 +154,7 @@
   // Daily completion chart is limited to the three operational roles.
   let dailyRequest=0;
   async function renderRoleDaily(){
-    const target=dash.querySelector("#roleDailyStats")||dash.querySelector("#partsMonthlyStats")||dash.querySelector("#technicianMonthlyStats");
+    const target=dash.querySelector("#roleDailyStats")||dash.querySelector("#partsMonthlyStats");
     if(!target)return;
     const request=++dailyRequest, uid=currentUser?.id, activeRole=role;
     const valid=()=>request===dailyRequest&&target.isConnected&&currentUser?.id===uid&&role===activeRole;
@@ -162,28 +162,6 @@
     const end=new Date(start);end.setDate(end.getDate()+1);
     try{
       let rows=[];
-      if(activeRole==="role-technician"){
-        const [aResult,eResult]=await Promise.all([
-          supabaseClient.from("vehicle_intakes").select("id,plate_number,vehicle_model,assignments:vehicle_intake_technicians!inner(technician_id,status,unassigned_at)").eq("assignments.technician_id",uid).is("assignments.unassigned_at",null),
-          (async()=>{let all=[],offset=0;while(true){const p=await supabaseClient.from("vehicle_intake_technician_events").select("id,vehicle_intake_id,event_type,created_at").eq("technician_id",uid).order("created_at",{ascending:true}).order("id",{ascending:true}).range(offset,offset+999);if(p.error)return {data:null,error:p.error};const batch=p.data||[];all.push(...batch);if(all.length>20000)return {data:null,error:new Error("Quá 20.000 sự kiện")};if(batch.length<1000)break;offset+=batch.length;}return {data:all,error:null};})()
-        ]);
-        if(aResult.error)throw aResult.error;if(eResult.error)throw eResult.error;if(!valid())return;
-        const assignments=aResult.data||[],events=eResult.data||[];
-        const active=assignments.filter(v=>(v.assignments||[]).some(a=>a.status!=="completed"));
-        const done=new Set(events.filter(e=>e.event_type==="completed"&&new Date(e.created_at)>=start&&new Date(e.created_at)<end).map(e=>e.vehicle_intake_id));
-        if(target.id==="roleDailyStats")target.innerHTML='<div class="ops-tech-daily-grid"><div class="ops-tech-stat"><span>Xe đang sửa chữa</span><strong>'+active.length+'</strong><small>Xe chưa hoàn thành · Giữ nguyên qua ngày</small></div><div class="ops-tech-stat"><span>Xe đã hoàn thành</span><strong>'+done.size+'</strong><small>Hoàn thành trong ngày hôm nay</small></div></div>';
-        const overview=document.getElementById("technicianMonthlyStats");
-        if(overview){
-          const monthStart=new Date(start.getFullYear(),start.getMonth(),1),byVehicle=new Map(),grouped=new Map(),vehicleById=new Map(assignments.map(v=>[v.id,v]));
-          for(const e of events){const list=grouped.get(e.vehicle_intake_id)||[];list.push(e);grouped.set(e.vehicle_intake_id,list);}
-          let total=0;
-          for(const [id,list] of grouped){let seconds=0;for(let i=0;i<list.length;i++){const e=list[i],next=list[i+1];if(e.event_type!=="started"&&e.event_type!=="resumed")continue;const from=Math.max(new Date(e.created_at).getTime(),monthStart.getTime()),to=Math.min(next?new Date(next.created_at).getTime():Date.now(),end.getTime());if(to>from)seconds+=Math.floor((to-from)/1000);}if(seconds>0){byVehicle.set(id,seconds);total+=seconds;}}
-          const fmt=n=>Math.floor(n/3600)+" giờ "+Math.floor(n%3600/60)+" phút";
-          const details=[...byVehicle.entries()].sort((a,b)=>b[1]-a[1]).map(([id,n])=>{const v=vehicleById.get(id);return '<div class="ops-tech-vehicle-time"><span><strong>'+(v?.plate_number||"Chưa có biển số")+'</strong><small>'+(v?.vehicle_model||"")+'</small></span><b>'+fmt(n)+'</b></div>';}).join("");
-          overview.innerHTML='<div class="ops-tech-month-grid"><div><small>Tổng lượt xe trong tháng</small><strong>'+byVehicle.size+'</strong></div><div><small>Tổng thời gian làm xe</small><strong>'+fmt(total)+'</strong></div></div><h4>Thời gian sửa chữa theo xe</h4>'+(details||'<p>Chưa có dữ liệu trong tháng.</p>');
-        }
-        return;
-      }
       if(activeRole==="role-parts-clerk"){
         const {data,error}=await supabaseClient.rpc("get_parts_clerk_external_parts_requests");
         if(error)throw error;
@@ -252,7 +230,7 @@
       target.innerHTML='<div class="ops-chart-caption">Ngày '+start.toLocaleDateString("vi-VN")+' · '+(activeRole==="role-technician"?"Của tôi":"Theo dữ liệu được phép xem")+'</div><div class="ops-chart-list">'+items.map(([label,n,unit])=>'<div class="ops-chart-row"><div class="ops-chart-label"><span>'+label+'</span><strong>'+n+' <small>'+unit+'</small></strong></div><div class="ops-chart-track" role="img" aria-label="'+label+': '+n+'"><div style="width:'+Math.round(n/max*100)+'%;background:#43d9b2"></div></div></div>').join("")+'</div>';
     }catch(e){if(valid()){target.textContent="Chưa tải được thống kê. Vui lòng thử lại.";const m=dash.querySelector("#partsMonthlyStats");if(m)m.textContent="Chưa tải được thống kê tháng.";}}
   }
-  setInterval(()=>{if(dash.querySelector("#roleDailyStats")||dash.querySelector("#partsMonthlyStats")||dash.querySelector("#technicianMonthlyStats"))renderRoleDaily();},30000);
+  setInterval(()=>{if(dash.querySelector("#roleDailyStats")||dash.querySelector("#partsMonthlyStats"))renderRoleDaily();},30000);
   function home(){
     reset();page="";document.body.classList.add("ops-home");
     dash.innerHTML='<div class="ops-grid"></div><div class="ops-panel"><h3>Công việc hôm nay</h3><div class="ops-shortcuts"></div></div><div class="ops-panel"><h3>Công việc cần xử lý</h3><p>Chọn chức năng để xử lý công việc.</p><button type="button" class="ops-review">Xem công việc</button></div><nav class="ops-bottom" aria-label="Điều hướng"></nav>';
@@ -262,13 +240,14 @@
       panels[1].remove();
       renderManagerStats();
     }
-    if(role==="role-warehouse"||role==="role-parts-clerk"||role==="role-technician"){
+    if(role==="role-warehouse"||role==="role-parts-clerk"){
       dash.querySelectorAll(".ops-panel").forEach(p=>p.remove());
     }
-    if(role==="role-technician"){
-      const panel=document.createElement("div");panel.className="ops-panel";panel.innerHTML='<h3>Việc đã hoàn thành trong ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>';dash.querySelector(".ops-grid").after(panel);renderRoleDaily();
-    }else if(["role-warehouse","role-parts-clerk"].includes(role)){
-      const panel=document.createElement("div");panel.className="ops-panel";panel.innerHTML=role==="role-parts-clerk"?'<h3>Công việc hằng ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>':'<h3>Việc đã hoàn thành trong ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>';dash.querySelector(".ops-grid").after(panel);renderRoleDaily();
+    if(["role-technician","role-warehouse","role-parts-clerk"].includes(role)){
+      const panel=document.createElement("div");panel.className="ops-panel";
+      panel.innerHTML=role==="role-parts-clerk"?'<h3>Công việc hằng ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>':'<h3>Việc đã hoàn thành trong ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>';
+      dash.querySelector(".ops-grid").after(panel);
+      renderRoleDaily();
     }
     const grid=dash.querySelector(".ops-grid");
     const operational=roles[role].filter(([id])=>!["create","tasks","staff","positions","setup"].includes(id));
@@ -338,7 +317,6 @@
         }catch(e){if(host.isConnected)host.textContent="Chưa tải được thống kê tháng. Vui lòng thử lại.";}
       })();return;
     }
-    if(id==="technician-overview"&&role==="role-technician"){const panel=document.createElement("div");panel.className="ops-panel";panel.innerHTML='<h3>Tổng quan tháng</h3><div id="technicianMonthlyStats">Đang tải thống kê…</div>';dash.append(panel);renderRoleDaily();return;}
     if(id==="parts-overview"&&role==="role-parts-clerk"){
       const panel=document.createElement("div");panel.className="ops-panel";
       panel.innerHTML='<h3>Tổng quan tháng</h3><div id="partsMonthlyStats">Đang tải thống kê…</div>';
