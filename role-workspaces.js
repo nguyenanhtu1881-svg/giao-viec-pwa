@@ -79,6 +79,7 @@
   #opsDashboard .ops-chart-track{height:10px;border-radius:8px;background:#173f61;overflow:hidden}
   #opsDashboard .ops-chart-track>div{height:100%;border-radius:8px}
   `;
+  style.textContent+="#managerBottomNav{position:fixed!important;bottom:0!important;left:0!important;right:0!important;z-index:9999!important;display:flex!important;justify-content:space-around;gap:4px;padding:8px 10px max(8px,env(safe-area-inset-bottom));background:#062c58;border:1px solid #2676a6;border-radius:18px 18px 0 0;box-sizing:border-box} #managerBottomNav button{display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:3px;min-height:52px;border:0;background:transparent;color:white;font:inherit;font-size:12px;border-radius:12px;cursor:pointer} #managerBottomNav button.active{background:#0876c9} #managerBottomNav svg{width:21px;height:21px;stroke:#7ee4ff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}";
   document.head.append(style);
   const dash=document.createElement("section");dash.id="opsDashboard";app.insertBefore(dash,app.querySelector(".welcome-row").nextSibling);
   const roles={
@@ -100,6 +101,7 @@
   window.updateManagerDashboard=function(v){managerStats=v;renderManagerStats();};
   const sections=["vehicleScreenNav","intakeHistorySection","technicianSection","partsClerkSection","passwordSection","createSection","taskBoardSection","positionsSection","staffSection","advisorSetupSection","summary"];
   function reset(){
+    document.getElementById("managerBottomNav")?.remove();
     document.body.classList.remove("ops-home","ops-page");
     sections.forEach(id=>document.getElementById(id)?.classList.remove("ops-visible"));
   }
@@ -146,6 +148,7 @@
     });
     dash.querySelector(".ops-review")?.addEventListener("click",()=>open(roles[role][0][0]));
     const nav=dash.querySelector(".ops-bottom");
+    if(role==="role-manager"||role==="role-admin"){nav.id="managerBottomNav";document.body.append(nav);}
     const items=(role==="role-manager"||role==="role-admin")?[["home","Trang chủ"],["notifications","Thông báo"],["password","Cá nhân"]]:[["home","Trang chủ"],[roles[role][0][0],role==="role-technician"?"Xe của tôi":"Danh sách"],["password","Cá nhân"]];
     items.forEach(([id,label])=>{
       const b=document.createElement("button");b.type="button";b.className=id==="home"?"ops-nav active":"ops-nav";
@@ -160,7 +163,7 @@
       const nav=document.createElement("nav");nav.className="ops-bottom";nav.setAttribute("aria-label","Điều hướng");
       [["home","Trang chủ"],["notifications","Thông báo"],["password","Cá nhân"]].forEach(([key,label])=>{
         const b=document.createElement("button");b.type="button";b.className="ops-nav"+(key===id?" active":"");b.innerHTML=glyph(key);b.append(document.createTextNode(label));b.addEventListener("click",()=>key==="home"?home():open(key));nav.append(b);
-      });dash.append(nav);
+      });nav.id="managerBottomNav";document.body.append(nav);
     }
     if(id==="notifications"){
       const panel=document.createElement("div");panel.className="ops-panel";panel.innerHTML='<h3>Thông báo</h3><button type="button" class="ops-review">Làm mới</button><div class="ops-notifications">Đang tải…</div>';dash.insertBefore(panel,dash.querySelector(".ops-bottom"));
