@@ -111,7 +111,7 @@
   const roles={
     "role-manager":[["queue","▣","Xe mới tiếp nhận"],["waiting","◷","Đang đợi sửa"],["doing","⚙","Xe đang sửa"],["completed","✓","Xe hoàn thành"],["technicians","♙","Điều phối KTV"],["overview","▤","Tổng quan tháng"]],
     "role-admin":[["queue","▣","Xe mới tiếp nhận"],["waiting","◷","Đang đợi sửa"],["doing","⚙","Xe đang sửa"],["completed","✓","Xe hoàn thành"],["technicians","♙","Điều phối KTV"],["overview","▤","Tổng quan"],["create","＋","Giao việc"],["tasks","▤","Công việc"],["staff","♙","Nhân sự"],["positions","▣","Vị trí"],["setup","⚙","Phân vị trí"]],
-    "role-technician":[["doing","⚙","Xe của tôi"],["completed","✓","Đã hoàn thành"]],
+    "role-technician":[["doing","⚙","Xe của tôi"],["completed","✓","Đã hoàn thành"],["technician-overview","▤","Tổng quan"]],
     "role-warehouse":[["pending","▣","Xe tiếp nhận"],["completed","✓","Xe hoàn thành"],["warehouse-overview","▤","Tổng quan"]],
     "role-parts-clerk":[["pending","▣","Phụ tùng cần mua"],["awaiting","◷","Chờ xác nhận"],["purchased","✓","Đã mua hàng"],["retail","▤","Báo giá bán lẻ"],["parts-overview","▤","Tổng quan tháng"]]
   };
@@ -240,14 +240,13 @@
       panels[1].remove();
       renderManagerStats();
     }
-    if(role==="role-warehouse"||role==="role-parts-clerk"){
+    if(role==="role-warehouse"||role==="role-parts-clerk"||role==="role-technician"){
       dash.querySelectorAll(".ops-panel").forEach(p=>p.remove());
     }
-    if(["role-technician","role-warehouse","role-parts-clerk"].includes(role)){
-      const panel=document.createElement("div");panel.className="ops-panel";
-      panel.innerHTML=role==="role-parts-clerk"?'<h3>Công việc hằng ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>':'<h3>Việc đã hoàn thành trong ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>';
-      dash.querySelector(".ops-grid").after(panel);
-      renderRoleDaily();
+    if(role==="role-technician"){
+      const panel=document.createElement("div");panel.className="ops-panel";panel.innerHTML='<h3>Việc đã hoàn thành trong ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>';dash.querySelector(".ops-grid").after(panel);renderRoleDaily();
+    }else if(["role-warehouse","role-parts-clerk"].includes(role)){
+      const panel=document.createElement("div");panel.className="ops-panel";panel.innerHTML=role==="role-parts-clerk"?'<h3>Công việc hằng ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>':'<h3>Việc đã hoàn thành trong ngày</h3><div id="roleDailyStats">Đang tải thống kê…</div>';dash.querySelector(".ops-grid").after(panel);renderRoleDaily();
     }
     const grid=dash.querySelector(".ops-grid");
     const operational=roles[role].filter(([id])=>!["create","tasks","staff","positions","setup"].includes(id));
@@ -317,6 +316,7 @@
         }catch(e){if(host.isConnected)host.textContent="Chưa tải được thống kê tháng. Vui lòng thử lại.";}
       })();return;
     }
+    if(id==="technician-overview"&&role==="role-technician"){const panel=document.createElement("div");panel.className="ops-panel";panel.innerHTML='<h3>Tổng quan tháng</h3><div id="technicianMonthlyStats">Đang tải thống kê…</div>';dash.append(panel);renderRoleDaily();return;}
     if(id==="parts-overview"&&role==="role-parts-clerk"){
       const panel=document.createElement("div");panel.className="ops-panel";
       panel.innerHTML='<h3>Tổng quan tháng</h3><div id="partsMonthlyStats">Đang tải thống kê…</div>';
