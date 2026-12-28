@@ -27,18 +27,22 @@ begin
   end if;
 
   return query
-  select e.vehicle_intake_id,i.plate_number,e.part_name,e.action,e.order_price,
-    coalesce(actor.full_name,'Tài khoản không còn hoạt động'),e.created_at
-  from public.vehicle_intake_external_part_order_events e
-  join public.vehicle_intakes i on i.id=e.vehicle_intake_id
-  left join public.profiles actor on actor.id=e.actor_id
-  union all
-  select e.vehicle_intake_id,i.plate_number,e.part_name,e.action,null::numeric,
-    coalesce(actor.full_name,'Tài khoản không còn hoạt động'),e.created_at
-  from public.vehicle_intake_external_part_events e
-  join public.vehicle_intakes i on i.id=e.vehicle_intake_id
-  left join public.profiles actor on actor.id=e.actor_id
-  order by created_at desc,vehicle_intake_id;
+  select activity.vehicle_intake_id,activity.plate_number,activity.part_name,
+    activity.action,activity.order_price,activity.actor_name,activity.created_at
+  from (
+    select e.vehicle_intake_id,i.plate_number,e.part_name,e.action,e.order_price,
+      coalesce(actor.full_name,'Tài khoản không còn hoạt động') as actor_name,e.created_at
+    from public.vehicle_intake_external_part_order_events e
+    join public.vehicle_intakes i on i.id=e.vehicle_intake_id
+    left join public.profiles actor on actor.id=e.actor_id
+    union all
+    select e.vehicle_intake_id,i.plate_number,e.part_name,e.action,null::numeric,
+      coalesce(actor.full_name,'Tài khoản không còn hoạt động') as actor_name,e.created_at
+    from public.vehicle_intake_external_part_events e
+    join public.vehicle_intakes i on i.id=e.vehicle_intake_id
+    left join public.profiles actor on actor.id=e.actor_id
+  ) activity
+  order by activity.created_at desc,activity.vehicle_intake_id;
 end;
 $function$;
 
