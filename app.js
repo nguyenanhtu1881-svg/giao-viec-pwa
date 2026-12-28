@@ -1578,19 +1578,8 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
   const isAdvisor=profile.work_role==="intake";
   const isWarehouse=profile.role==="employee"&&profile.work_role==="warehouse";
 
-  // Render the CVDV "Xe của tôi" list immediately from the already-authorized
-  // intake query. This screen must not depend on optional assignment, event,
-  // warehouse or attachment queries succeeding.
-  if(isAdvisor && activeIntakeScreen==="vehicles"){
-    host.innerHTML=data.map(r=>{
-      const plate=esc(r.plate_number||"Chưa có biển số");
-      const model=esc(r.vehicle_model||"Chưa cập nhật dòng xe");
-      const received=esc(fmtDate(r.received_at));
-      const state=r.status==="closed"?"Đã hoàn thành":r.status==="assigned"?"Đã phân công":"Mới tiếp nhận";
-      return '<article class="task-card"><div class="task-top"><div class="task-title">'+plate+'</div><span class="pill">'+state+'</span></div><div class="task-meta">'+model+'</div><div class="task-meta">Tiếp nhận: '+received+'</div></article>';
-    }).join("") || '<div class="empty">Tài khoản này chưa có xe tiếp nhận.</div>';
-    return;
-  }
+  // Continue through shared assignment/event aggregation so CVDV
+  // dashboard tiles are populated on the first load as well.
   const [techRes,assignments,nicknameRes]=await Promise.all([
     isManager
       ? supabaseClient.from("profiles").select("id,full_name,active").eq("work_role","technician").order("full_name")
@@ -1712,7 +1701,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     }));
   }
 
-  if(!data.length && !(isManager && ["technicians","overview"].includes(activeIntakeScreen))){
+  if(!data.length && !isManager && !isAdvisor){
     host.innerHTML='<div class="empty">Chưa có xe nào trong danh sách này.</div>';
     return;
   }
@@ -1764,7 +1753,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       queue:data.filter(r=>r.status!=="closed"&&!(byIntake[r.id]||[]).length&&!started(r)).length,
       waiting:data.filter(r=>r.status!=="closed"&&(byIntake[r.id]||[]).some(a=>a.status==="assigned")&&!(byIntake[r.id]||[]).some(a=>["in_progress","paused","completed"].includes(a.status))&&!started(r)).length,
       doing:data.filter(r=>r.status!=="closed"&&(byIntake[r.id]||[]).some(a=>["in_progress","paused"].includes(a.status))).length,
-      completed:data.filter(r=>done(r)&&new Date(r.closed_at||r.updated_at).toDateString()===today).length
+      completed:data.filter(r=>(eventsByIntake[r.id]||[]).some(e=>e.event_type==="completed"&&new Date(e.created_at).toDateString()===today)).length
     });
   }
 
@@ -1949,7 +1938,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     const today=new Date().toDateString();
     const received=data.filter(r=>new Date(r.received_at).toDateString()===today).length;
     const completedToday=data.filter(r=>done(r)&&(eventsByIntake[r.id]||[]).some(event=>event.event_type==="completed"&&new Date(event.created_at).toDateString()===today)).length;
-    window.updateAdvisorDashboard({queue:data.filter(r=>!done(r)&&!doing(r)).length,doing:data.filter(doing).length,completed:data.filter(done).length,received,completedToday:completed});
+    window.updateAdvisorDashboard({queue:data.filter(r=>!done(r)&&!doing(r)).length,doing:data.filter(doing).length,completed:data.filter(done).length,received,completedToday});
   }
   // "Xe của tôi" is the CVDV's complete intake register. The database
   // query above is scoped only by received_by=currentUser.id; never apply
@@ -1975,7 +1964,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     : activeIntakeScreen==="queue"
     ? data.filter(r=>advisorDrafts.has(r.id) || assignmentDrafts.has(r.id) || (r.status!=="closed" && !(byIntake[r.id]||[]).some(a=>["in_progress","paused"].includes(a.status)) && !((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="completed"))))
     : activeIntakeScreen==="doing"
-      ? data.filter(r=>isManager ? r.status!=="closed" && (byIntake[r.id]||[]).some(a=>["in_progress","paused"].includes(a.status)) : advisorDrafts.has(r.id) || assignmentDrafts.has(r.id) || (byIntake[r.id]||[]).some(a=>a.status==="in_progress"))
+      ? data.filter(r=>isManager ? r.status!=="closed" && (byIntake[r.id]||[]).some(a=>["in_progress","paused"].includes(a.status)) : advisorDrafts.has(r.id) || assignmentDrafts.has(r.id) || (byIntake[r.id]||[]).some(a=>["in_progress","paused"].includes(a.status)))
       : activeIntakeScreen==="completed"
         ? data.filter(r=>isManager ? (byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="completed") : advisorDrafts.has(r.id) || assignmentDrafts.has(r.id) || r.status==="closed" || ((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="completed")))
     : [];
