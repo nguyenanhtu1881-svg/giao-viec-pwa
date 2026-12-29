@@ -2140,6 +2140,9 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
         if(since!==null)seconds+=Math.max(0,(Date.now()-since)/1000);
         return esc(displayTechnicianName(t.technician_id,t.profile?.full_name))+" · "+esc(labels[t.status]||t.status)+(events.error?"": " · "+formatElapsedSeconds(Math.floor(seconds)));
       }).join(" | ")||"Chưa phân công";
+      if(activeIntakeScreen==="completed"){
+        return '<details class="task-card advisor-vehicle-detail" data-vehicle-detail="'+esc(r.id)+'"><summary class="task-title">'+esc(r.plate_number||"Chưa có biển số")+'</summary>'+cardHead+'<div class="task-meta">KTV: '+progress+'</div>'+cardBody+'</details>';
+      }
       return cardHead+'<div class="task-meta">KTV: '+progress+'</div>'+
         '<details class="advisor-vehicle-detail" data-vehicle-detail="'+esc(r.id)+'"><summary>Chi tiết / cập nhật xe</summary>'+cardBody+'</details></article>';
     }
