@@ -748,3 +748,11 @@ body .auth-card input::placeholder, body .auth-card textarea::placeholder { colo
 })();
 </script>
 <style>.attachment-upload-fields>summary{cursor:pointer;font-weight:600;list-style-position:inside;color:inherit;padding:10px 0}.attachment-upload-fields:not([open])>*:not(summary){display:none}.attachment-upload-fields[open]>summary{margin-bottom:10px}</style>
+<style id="signup-readable-text">
+/* Only the new-account panel on the login screen. */
+section.panel:has(#signupForm) h2,
+section.panel:has(#signupForm) > .muted,
+#signupForm label { color:#fff !important; }
+#signupForm .signup-captcha { background:#102942; border-color:#365b78; }
+#signupForm .signup-captcha label { color:#fff !important; }
+</style>
