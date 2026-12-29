@@ -1222,6 +1222,9 @@ $("intakeForm").addEventListener("submit",async e=>{
   // cannot drift apart while the upload is in progress.
   const plate=$("intakePlate").value.trim().toUpperCase();
   if(!/^\d{2}[A-Z]{1,2}-?\d{4,5}$/.test(plate)){msg("intakeMessage","Kiểm tra định dạng biển số, ví dụ 50H-00123.");return}
+  const externalParts=$("intakeExternalParts").value.trim();
+  const partNames=externalParts.split(/\r?\n/).map(name=>name.trim().replace(/\s+/g," ").toLocaleLowerCase("vi-VN")).filter(Boolean);
+  if(new Set(partNames).size!==partNames.length){msg("intakeMessage","Tên phụ tùng bị trùng. Vui lòng gộp số lượng vào cùng một dòng.");return}
   const intakeSnapshot={
     plate_number:plate,
     customer_name:$("intakeCustomer").value.trim()||null,
@@ -1264,7 +1267,7 @@ $("intakeForm").addEventListener("submit",async e=>{
       return;
     }
     const record={...intakeSnapshot,image_path:path,station_no:stationNo,received_by:currentUser.id};
-    const {error}=await supabaseClient.from("vehicle_intakes").insert(record).select("id").single();
+    const {data:created,error}=await supabaseClient.from("vehicle_intakes").insert(record).select("id,updated_at").single();
     if(error){
       const {error:cleanupError}=await supabaseClient.storage.from("vehicle-intakes").remove([path]);
       if(cleanupError)console.error("Could not remove the uploaded image after intake insert failed",cleanupError);
@@ -1275,6 +1278,23 @@ $("intakeForm").addEventListener("submit",async e=>{
     }
 
     uploadedPath=null;
+    if(externalParts){
+      try{
+        const {error:partsError}=await supabaseClient.rpc("update_vehicle_intake_advisor_details",{
+          p_vehicle_intake_id:created.id,p_expected_updated_at:created.updated_at,
+          p_is_urgent:false,p_expected_delivery_at:null,p_external_parts:externalParts
+        });
+        if(partsError)throw partsError;
+      }catch(partsError){
+        console.error("Intake saved but external parts update failed",partsError);
+        form.querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=false);
+        // Keep the entered parts available for recovery; do not resubmit the vehicle.
+        form.querySelector('button[type="submit"]').disabled=true;
+        msg("intakeMessage","Đã lưu xe "+plate+" nhưng chưa lưu phụ tùng mua ngoài. Hãy cập nhật tại hồ sơ xe trong danh sách; không tiếp nhận lại xe.");
+        await loadIntakes(null,null,null,true);
+        return;
+      }
+    }
     form.reset();lastOcrText="";lastOcrPlate="";intakeImageRevision++;toast("Đã lưu tiếp nhận xe.");msg("intakeMessage","Đã lưu hồ sơ: "+plate+". Đang làm mới danh sách xe.",false);await loadIntakes(null,null,null,true);
     $("intakeHistorySection")?.scrollIntoView({behavior:"smooth",block:"start"});
   }catch(error){
