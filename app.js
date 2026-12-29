@@ -773,7 +773,19 @@ async function loadAdvisorNotifications(){
 }
 $("refreshAdvisorNotificationsBtn")?.addEventListener("click",loadAdvisorNotifications);
 
+$("testNotificationSoundBtn")?.addEventListener("click",async()=>{
+  unlockNotificationAudio();
+  try{
+    if(!notificationAudio)throw new Error("Trình duyệt không hỗ trợ âm thanh.");
+    await notificationAudio.resume();
+    if(notificationAudio.state!=="running")throw new Error("Trình duyệt chưa cho phép phát âm thanh.");
+    lastNotificationChimeAt=0;
+    playNotificationChime();
+    toast("Đã phát chuông thử. Kiểm tra âm lượng thiết bị nếu không nghe thấy.");
+  }catch(error){toast("Không phát được chuông: "+error.message);}
+});
 async function setupVehicleIntakeRealtime(userId){
+  show("testNotificationSoundBtn",true);
   if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
   if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager"||profile?.work_role==="warehouse"||profile?.work_role==="technician"||profile?.work_role==="parts_clerk"))return;
   const refreshVehicleViews=(payload)=>{
@@ -792,7 +804,13 @@ async function setupVehicleIntakeRealtime(userId){
         },180);
   };
   vehicleIntakeChannel=supabaseClient.channel("vehicle-intake-progress-"+userId)
-    .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intakes"},refreshVehicleViews)
+    .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intakes"},payload=>{
+      refreshVehicleViews(payload);
+      if(payload.eventType==="INSERT"&&payload.new?.received_by!==userId&&
+         (profile?.role==="admin"||profile?.work_role==="manager"||profile?.work_role==="warehouse")){
+        toast("Có xe tiếp nhận mới từ CVDV.");
+      }
+    })
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intake_external_parts"},refreshVehicleViews)
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intake_technicians"},refreshVehicleViews)
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"vehicle_intake_technician_events"},refreshVehicleViews)
