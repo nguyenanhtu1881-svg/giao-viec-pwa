@@ -625,3 +625,33 @@ body.advisor-future.advisor-workspace:not(.home-dash) #appView > #intakeHistoryS
   opacity: 1 !important;
 }
 </style>
+
+<style id="readable-black-text">
+/* Readability theme: preserve role layouts and status semantics; use light surfaces for black text. */
+body { --ink:#000; --muted:#222; --bg:#f4f7fb; }
+body, body *:not(svg):not(svg *) { color:#000 !important; }
+body { background:#f4f7fb !important; }
+body .topbar, body .panel, body .task-card, body .summary-card, body .auth-card,
+body .welcome-row, body .dash-panel, body .ops-panel, body .ops-hero,
+body #futureHero, body .screen-tab, body .btn, body .filter, body .dash-tile,
+body .ops-tile, body .ops-nav, body .ops-review, body .ops-shortcut,
+body .dash-bottom, body .ops-bottom, body .dash-bottom button,
+body input, body select, body textarea, body .task-notes, body .task-progress-list,
+body .task-notes, body .tech-status-bar, body .part-order-form, body .manager-nickname-panel,
+body .screen-tabs, body .vehicle-screen-nav, body .notice, body .offline-notice {
+  background:#f1f7ff !important;
+  border-color:#9db8d4 !important;
+  text-shadow:none !important;
+}
+body .btn-primary, body .screen-tab.active, body .filter.active, body .ops-nav.active,
+body .dash-bottom button.active, body .ops-tile.active { background:#c9e3ff !important; }
+body .dash-ring span, body .ops-stat-ring span { background:#f1f7ff !important; }
+body .pill { background:#e2edfa !important; }
+body .pill.late, body .pill.todo { background:#ffe1e1 !important; }
+body .pill.done, body .pill.assigned { background:#d9f4e5 !important; }
+body .pill.paused, body .pill.priority { background:#fff0d4 !important; }
+body .brand-icon { background:#c9e3ff !important; }
+body #futureHero.photo-ready { background-image:linear-gradient(90deg,rgba(255,255,255,.96),rgba(255,255,255,.8) 50%,rgba(255,255,255,.15)),var(--truck-photo) !important; }
+body input::placeholder, body textarea::placeholder { color:#333 !important; opacity:1; }
+body .ops-hero svg, body #opsDashboard svg { opacity:1; }
+</style>
