@@ -2069,13 +2069,13 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       (file.signedUrl?'<a href="'+esc(file.signedUrl)+'" target="_blank" rel="noopener">Xem ảnh</a>':'<small>Ảnh không khả dụng</small>')+'</div>'
     ).join("");
     const attachmentControls=isAdvisor&&r.status!=="closed"
-      ?'<div class="advisor-repair-fields attachment-upload-fields">'+
+      ?'<details class="advisor-repair-fields attachment-upload-fields"><summary>▸ Cập nhật báo giá</summary>'+
         '<label>Loại ảnh cần bổ sung<select data-attachment-type="'+r.id+'"><option value="plate">Ảnh biển số</option><option value="quotation">Báo giá</option><option value="repair_order">Phiếu sửa chữa</option><option value="inspection">Phiếu kiểm tra</option></select></label>'+
         '<div class="attachment-source-row">'+
         '<label>Chụp ảnh trực tiếp<input type="file" accept="image/*" capture="environment" data-attachment-camera="'+r.id+'"></label>'+
         '<label>Chèn ảnh từ thiết bị<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-attachment-files="'+r.id+'"></label></div>'+
         '<small class="muted">Mỗi ảnh tối đa 8 MB; JPG, PNG hoặc WebP. Trên điện thoại có thể mở camera; trên máy tính tùy trình duyệt.</small>'+
-        '<button class="btn btn-light" type="button" data-upload-attachments="'+r.id+'" data-intake-plate="'+esc(r.plate_number||"")+'" data-intake-version="'+esc(r.updated_at)+'">Tải ảnh lên hồ sơ xe</button></div>'
+        '<button class="btn btn-light" type="button" data-upload-attachments="'+r.id+'" data-intake-plate="'+esc(r.plate_number||"")+'" data-intake-version="'+esc(r.updated_at)+'">Lưu ảnh hồ sơ xe</button></details>'
       :"";
 
     const deliveryInfo=r.expected_delivery_at
