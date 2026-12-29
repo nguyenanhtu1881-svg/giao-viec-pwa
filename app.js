@@ -1170,6 +1170,7 @@ function onIntakeImageChange(source){
   // Invalidate any OCR still running for the previous image and restore the
   // control so the newly selected image can be processed immediately.
   intakeImageRevision++;
+  $("intakePhotoFrame").classList.remove("ocr-reading");$("intakePhotoFrame").setAttribute("aria-busy","false");
   $("ocrButton").disabled=false;
   $("ocrButton").textContent="Đọc biển số từ ảnh";
   if(lastOcrPlate && $("intakePlate").value===lastOcrPlate)$("intakePlate").value="";
@@ -1190,6 +1191,7 @@ $("ocrButton").addEventListener("click",async()=>{
   if(!window.Tesseract){msg("intakeMessage","Không tải được công cụ OCR. Bạn có thể nhập biển số thủ công.");return}
   const imageRevision=intakeImageRevision;
   const originalPlate=$("intakePlate").value, originalModel=$("intakeModel").value;
+  $("intakePhotoFrame").classList.add("ocr-reading");$("intakePhotoFrame").setAttribute("aria-busy","true");
   $("ocrButton").disabled=true;$("ocrButton").textContent="Đang nhận dạng...";
   try{
     const {data}=await window.Tesseract.recognize(file,"eng");
@@ -1208,7 +1210,7 @@ $("ocrButton").addEventListener("click",async()=>{
   }catch(err){
     if(imageRevision===intakeImageRevision){console.error(err);msg("intakeMessage","OCR gặp lỗi. Vui lòng nhập biển số thủ công.");}
   }finally{
-    if(imageRevision===intakeImageRevision){$("ocrButton").disabled=false;$("ocrButton").textContent="Đọc biển số từ ảnh";}
+    if(imageRevision===intakeImageRevision){$("intakePhotoFrame").classList.remove("ocr-reading");$("intakePhotoFrame").setAttribute("aria-busy","false");$("ocrButton").disabled=false;$("ocrButton").textContent="Đọc biển số từ ảnh";}
   }
 });
 $("intakeForm").addEventListener("submit",async e=>{
