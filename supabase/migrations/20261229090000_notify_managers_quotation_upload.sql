@@ -1,3 +1,20 @@
+-- The historical production baseline includes this table; clean rebuilds must too.
+create table if not exists public.vehicle_intake_attachments (
+ id uuid primary key default gen_random_uuid(),
+ vehicle_intake_id uuid not null references public.vehicle_intakes(id) on delete cascade,
+ document_type text not null check (document_type in ('plate','quotation','repair_order','inspection')),
+ storage_path text not null unique,
+ file_name text not null check (char_length(file_name) between 1 and 255),
+ mime_type text not null check (mime_type in ('image/jpeg','image/png','image/webp')),
+ file_size_bytes bigint not null check (file_size_bytes > 0 and file_size_bytes <= 8388608),
+ uploaded_by uuid not null references public.profiles(id),
+ uploaded_by_name text not null default '',
+ created_at timestamptz not null default now(),
+ check (storage_path like (uploaded_by::text || '/' || vehicle_intake_id::text || '/%'))
+);
+alter table public.vehicle_intake_attachments enable row level security;
+create index if not exists vehicle_intake_attachments_vehicle_created_idx on public.vehicle_intake_attachments(vehicle_intake_id,created_at desc);
+create index if not exists vehicle_intake_attachments_uploader_created_idx on public.vehicle_intake_attachments(uploaded_by,created_at desc);
 -- Ensure clean installations have the notification inbox before installing triggers.
 create table if not exists public.profile_notifications (
  id uuid primary key default gen_random_uuid(),
