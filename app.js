@@ -784,8 +784,41 @@ $("testNotificationSoundBtn")?.addEventListener("click",async()=>{
     toast("Đã phát chuông thử. Kiểm tra âm lượng thiết bị nếu không nghe thấy.");
   }catch(error){toast("Không phát được chuông: "+error.message);}
 });
+// A periodic read also catches missed realtime INSERTs (e.g. after sleep).
+// Establish a silent baseline on login; never ring for old records or own intake.
+let managerIntakePollTimer=null, managerIntakePollUser=null;
+function startManagerIntakeAlerts(userId){
+  if(managerIntakePollTimer)clearInterval(managerIntakePollTimer);
+  managerIntakePollTimer=null;
+  managerIntakePollUser=userId;
+  if(!(profile?.role==="admin"||profile?.work_role==="manager"))return;
+  let baseline=null, busy=false;
+  const poll=async()=>{
+    if(busy||currentUser?.id!==userId||managerIntakePollUser!==userId)return;
+    busy=true;
+    try{
+      const {data,error}=await supabaseClient.from("vehicle_intakes")
+        .select("id,received_by,created_at").order("created_at",{ascending:false}).limit(100);
+      if(error)throw error;
+      if(currentUser?.id!==userId||managerIntakePollUser!==userId)return;
+      const rows=data||[];
+      if(baseline!==null){
+        const fresh=rows.filter(row=>!baseline.has(row.id)&&row.received_by!==userId);
+        if(fresh.length){
+          playNotificationChime();
+          toast("Có "+fresh.length+" xe tiếp nhận mới từ CVDV.");
+        }
+      }
+      baseline=new Set(rows.map(row=>row.id));
+    }catch(error){console.warn("Manager intake alert check failed",error);}
+    finally{busy=false;}
+  };
+  poll();
+  managerIntakePollTimer=setInterval(poll,10000);
+}
 async function setupVehicleIntakeRealtime(userId){
   show("testNotificationSoundBtn",true);
+  startManagerIntakeAlerts(userId);
   if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
   if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager"||profile?.work_role==="warehouse"||profile?.work_role==="technician"||profile?.work_role==="parts_clerk"))return;
   const refreshVehicleViews=(payload)=>{
