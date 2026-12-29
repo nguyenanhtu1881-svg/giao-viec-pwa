@@ -1993,7 +1993,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     : activeIntakeScreen==="queue"
     ? data.filter(r=>advisorDrafts.has(r.id) || assignmentDrafts.has(r.id) || (r.status!=="closed" && !(byIntake[r.id]||[]).some(a=>["in_progress","paused"].includes(a.status)) && !((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="completed"))))
     : activeIntakeScreen==="doing"
-      ? data.filter(r=>r.status!=="closed" && (byIntake[r.id]||[]).some(a=>["in_progress","paused"].includes(a.status)))
+      ? data.filter(r=>r.status!=="closed" && (byIntake[r.id]||[]).some(a=>(isAdvisor?["assigned","in_progress","paused"]:["in_progress","paused"]).includes(a.status)))
       : activeIntakeScreen==="completed"
         ? data.filter(r=>isManager ? (byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="completed") : advisorDrafts.has(r.id) || assignmentDrafts.has(r.id) || r.status==="closed" || ((byIntake[r.id]||[]).length>0 && (byIntake[r.id]||[]).every(a=>a.status==="completed")))
     : [];
