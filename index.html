@@ -641,3 +641,32 @@ body:not(.advisor-future):not(.role-workspace):not(.role-manager):not(.role-admi
 body:not(.advisor-future):not(.role-workspace):not(.role-manager):not(.role-admin) .task-card * { color:#111827; }
 body .auth-card input::placeholder, body .auth-card textarea::placeholder { color:#555; opacity:1; }
 </style>
+<script>
+/* Correct white text on solid white/light surfaces without changing dark or blue themes. */
+(function(){
+ let pending=false;
+ function fix(){
+  pending=false;
+  const nodes=document.querySelectorAll('body *:not(svg):not(svg *):not(script):not(style):not(input):not(textarea):not(select)');
+  for(const el of nodes){
+   if(!el.getClientRects().length)continue;
+   const c=getComputedStyle(el).color.match(/[\d.]+/g);
+   if(!c||+c[0]<220||+c[1]<220||+c[2]<220)continue;
+   let p=el,light=false;
+   while(p){
+    const st=getComputedStyle(p);
+    if(st.backgroundImage!=='none')break;
+    const b=st.backgroundColor.match(/[\d.]+/g);
+    if(b && (b.length<4||+b[3]>.95)){
+     light=+b[0]>225&&+b[1]>225&&+b[2]>225;break;
+    }
+    p=p.parentElement;
+   }
+   if(light)el.style.setProperty('color','#111827','important');
+  }
+ }
+ function schedule(){if(!pending){pending=true;requestAnimationFrame(fix);}}
+ new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
+ window.addEventListener('load',schedule);schedule();
+})();
+</script>
