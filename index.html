@@ -425,7 +425,7 @@ body.advisor-future.advisor-workspace #passwordSection .btn-light{background:#ed
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <script src="./app.js?v=bb7be8f"></script>
+  <script src="./app.js?v=25435a1"></script>
   <script src="./warehouse-screen-overrides.js"></script>
   <script src="./retail-quotes.js"></script>
 <script>
@@ -666,6 +666,45 @@ body .auth-card input::placeholder, body .auth-card textarea::placeholder { colo
   }
  }
  function schedule(){if(!pending){pending=true;requestAnimationFrame(fix);}}
+ new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
+ window.addEventListener('load',schedule);schedule();
+})();
+</script>
+
+<style id="photo-source-and-readable-light-controls">
+.attachment-source-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; align-items:start; }
+.attachment-source-row label { min-width:0; }
+.attachment-source-row input { width:100%; min-width:0; }
+.attachment-upload-fields label, .attachment-upload-fields small,
+.attachment-upload-fields select, .attachment-upload-fields input,
+.attachment-upload-fields input::file-selector-button { color:#111827 !important; }
+.attachment-upload-fields select, .attachment-upload-fields input,
+.attachment-upload-fields input::file-selector-button { background:#fff !important; }
+</style>
+<script>
+/* Darken blue or white foreground only where the effective surface is light. */
+(function(){
+ let queued=false;
+ function fix(){
+  queued=false;
+  for(const el of document.querySelectorAll('body *:not(svg):not(svg *):not(script):not(style)')){
+   if(!el.getClientRects().length)continue;
+   const c=getComputedStyle(el).color.match(/[\d.]+/g);
+   if(!c||+c[2]<+c[0]+25||+c[2]<+c[1]+10)continue;
+   let p=el;
+   while(p){
+    const st=getComputedStyle(p);
+    if(st.backgroundImage!=='none')break;
+    const b=st.backgroundColor.match(/[\d.]+/g);
+    if(b&&(b.length<4||+b[3]>.95)){
+     if(+b[0]>225&&+b[1]>225&&+b[2]>225)el.style.setProperty('color','#111827','important');
+     break;
+    }
+    p=p.parentElement;
+   }
+  }
+ }
+ function schedule(){if(!queued){queued=true;requestAnimationFrame(fix);}}
  new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
  window.addEventListener('load',schedule);schedule();
 })();
