@@ -700,9 +700,10 @@ function refreshCurrentWorkspace(realtime=false){
   const jobs=[];
   if(!isRoleSpecificEmployee)loadTasks();
   if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager"||profile.work_role==="warehouse")loadIntakes();
-  if(profile.work_role==="intake")jobs.push(loadAdvisorTechnicians(),loadAdvisorNotifications());
+  if(profile.work_role==="intake")loadAdvisorTechnicians();
+  if(profile.work_role==="intake")jobs.push(loadAdvisorNotifications());
   if(profile.work_role==="technician")jobs.push(loadTechVehicles());
-  if(profile.work_role==="parts_clerk")jobs.push(loadPartsRequests());
+  if(profile.work_role==="parts_clerk")loadPartsRequests();
   Promise.allSettled(jobs).finally(()=>{
     workspaceSyncRunning=false;
     if(workspaceSyncPending)scheduleWorkspaceSyncRetry();
@@ -777,6 +778,7 @@ async function setupVehicleIntakeRealtime(userId){
     vehicleIntakeRefreshTimeout=setTimeout(()=>{
       vehicleIntakeRefreshTimeout=null;
       if(currentUser?.id!==userId)return;
+      if(profile?.work_role==="parts_clerk")loadPartsRequests();
       refreshCurrentWorkspace(true);
         },180);
   };
