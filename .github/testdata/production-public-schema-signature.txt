@@ -1,4 +1,5 @@
 intake_station_users	profile_id:uuid:NO:,station_no:smallint:NO:,created_at:timestamp with time zone:NO:now()
+profile_notifications	id:uuid:NO:gen_random_uuid(),recipient_id:uuid:NO:,vehicle_intake_id:uuid:NO:,notification_type:text:NO:,vehicle_plate:text:NO:,title:text:NO:,body:text:NO:,created_at:timestamp with time zone:NO:now(),read_at:timestamp with time zone:YES:
 profiles	id:uuid:NO:,full_name:text:NO:''::text,email:text:YES:,role:text:NO:'employee'::text,active:boolean:NO:false,created_at:timestamp with time zone:NO:now(),work_role:text:NO:'unassigned'::text
 push_subscriptions	endpoint:text:NO:,profile_id:uuid:NO:,subscription:jsonb:NO:,created_at:timestamp with time zone:NO:now(),updated_at:timestamp with time zone:NO:now()
 staff_position_slots	slot_key:text:NO:,slot_label:text:NO:,account_role:text:NO:,work_role:text:NO:,sort_order:smallint:NO:,profile_id:uuid:YES:,created_at:timestamp with time zone:NO:now()
