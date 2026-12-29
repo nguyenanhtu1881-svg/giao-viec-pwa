@@ -345,6 +345,8 @@ body.advisor-future.advisor-workspace #passwordSection .btn-light{background:#ed
             <label hidden>Dòng xe<input id="intakeModel" maxlength="120" placeholder="Hãng và dòng xe"></label>
             <label hidden>Số khung<input id="intakeChassis" maxlength="80" placeholder="Không bắt buộc"></label>
           </div>
+          <label class="urgent-toggle"><input type="checkbox" id="intakeUrgent"> <strong>Đánh dấu xe gấp</strong></label>
+          <label>Thời gian dự kiến giao xe<input type="datetime-local" id="intakeDelivery"></label>
           <label>Ghi chú yêu cầu của CVDV<textarea id="intakeNotes" rows="3" maxlength="1000" placeholder="Nhập yêu cầu của khách hàng, ghi chú khi tiếp nhận..."></textarea></label>
           <label>Phụ tùng còn thiếu cần mua ngoài<textarea id="intakeExternalParts" rows="3" maxlength="2000" placeholder="Mỗi dòng một loại phụ tùng, kèm số lượng nếu có..."></textarea></label>
           <button id="ocrButton" class="btn btn-light" type="button">Đọc biển số từ ảnh</button>
