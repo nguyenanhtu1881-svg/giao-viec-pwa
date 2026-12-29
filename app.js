@@ -11,8 +11,12 @@ function unlockNotificationAudio(){
 }
 document.addEventListener("pointerdown",unlockNotificationAudio,{passive:true});
 document.addEventListener("keydown",unlockNotificationAudio);
+let lastNotificationChimeAt=0;
 function playNotificationChime(){
   if(document.visibilityState!=="visible"||!notificationAudio||notificationAudio.state!=="running")return;
+  const now=Date.now();
+  if(now-lastNotificationChimeAt<1200)return;
+  lastNotificationChimeAt=now;
   try{
     const ctx=notificationAudio, start=ctx.currentTime;
     [880,1174].forEach((frequency,i)=>{
@@ -772,7 +776,10 @@ $("refreshAdvisorNotificationsBtn")?.addEventListener("click",loadAdvisorNotific
 async function setupVehicleIntakeRealtime(userId){
   if(vehicleIntakeChannel)supabaseClient.removeChannel(vehicleIntakeChannel);
   if(!(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager"||profile?.work_role==="warehouse"||profile?.work_role==="technician"||profile?.work_role==="parts_clerk"))return;
-  const refreshVehicleViews=()=>{
+  const refreshVehicleViews=(payload)=>{
+    // All five work roles receive an audible cue for live vehicle updates.
+    // Initial/reconnect refreshes have no payload and must remain silent.
+    if(payload?.eventType)playNotificationChime();
     // One database action can emit changes for the vehicle, assignment and
     // event tables. Coalesce that burst into one authoritative refresh per view.
     if(vehicleIntakeRefreshTimeout)clearTimeout(vehicleIntakeRefreshTimeout);
@@ -798,7 +805,11 @@ async function setupVehicleIntakeRealtime(userId){
         toast(payload?.new?.title||"Bạn có thông báo mới.");
         return;
       }
-      if(profile?.work_role!=="intake")return;
+      if(profile?.work_role!=="intake"){
+        playNotificationChime();
+        toast(payload?.new?.title||"Bạn có thông báo mới.");
+        return;
+      }
       await loadAdvisorNotifications();
       const type=payload?.new?.notification_type;
       playNotificationChime();
