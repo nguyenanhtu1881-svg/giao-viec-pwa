@@ -668,7 +668,7 @@ function refreshCurrentWorkspace(){
   const specific=profile.role!=="admin"&&["intake","technician","parts_clerk","manager","warehouse"].includes(profile.work_role);
   const jobs=[];
   if(!specific)jobs.push(loadTasks());
-  if(profile.role==="admin"||["intake","manager","warehouse"].includes(profile.work_role))jobs.push(loadIntakes());
+  if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager"||profile.work_role==="warehouse")jobs.push(loadIntakes());
   if(profile.work_role==="intake")jobs.push(loadAdvisorTechnicians(),loadAdvisorNotifications());
   if(profile.work_role==="technician")jobs.push(loadTechVehicles());
   if(profile.work_role==="parts_clerk")jobs.push(loadPartsRequests());
