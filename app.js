@@ -1222,6 +1222,14 @@ $("intakeForm").addEventListener("submit",async e=>{
   // cannot drift apart while the upload is in progress.
   const plate=$("intakePlate").value.trim().toUpperCase();
   if(!/^\d{2}[A-Z]{1,2}-?\d{4,5}$/.test(plate)){msg("intakeMessage","Kiểm tra định dạng biển số, ví dụ 50H-00123.");return}
+  const urgent=$("intakeUrgent").checked;
+  const deliveryValue=$("intakeDelivery").value;
+  let deliveryAt=null;
+  if(deliveryValue){
+    const date=new Date(deliveryValue);
+    if(!Number.isFinite(date.getTime())){msg("intakeMessage","Thời gian dự kiến giao xe không hợp lệ.");return}
+    deliveryAt=date.toISOString();
+  }
   const externalParts=$("intakeExternalParts").value.trim();
   const partNames=externalParts.split(/\r?\n/).map(name=>name.trim().replace(/\s+/g," ").toLocaleLowerCase("vi-VN")).filter(Boolean);
   if(new Set(partNames).size!==partNames.length){msg("intakeMessage","Tên phụ tùng bị trùng. Vui lòng gộp số lượng vào cùng một dòng.");return}
@@ -1278,11 +1286,11 @@ $("intakeForm").addEventListener("submit",async e=>{
     }
 
     uploadedPath=null;
-    if(externalParts){
+    if(externalParts||urgent||deliveryAt){
       try{
         const {error:partsError}=await supabaseClient.rpc("update_vehicle_intake_advisor_details",{
           p_vehicle_intake_id:created.id,p_expected_updated_at:created.updated_at,
-          p_is_urgent:false,p_expected_delivery_at:null,p_external_parts:externalParts
+          p_is_urgent:urgent,p_expected_delivery_at:deliveryAt,p_external_parts:externalParts
         });
         if(partsError)throw partsError;
       }catch(partsError){
@@ -1290,7 +1298,7 @@ $("intakeForm").addEventListener("submit",async e=>{
         form.querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=false);
         // Keep the entered parts available for recovery; do not resubmit the vehicle.
         form.querySelector('button[type="submit"]').disabled=true;
-        msg("intakeMessage","Đã lưu xe "+plate+" nhưng chưa lưu phụ tùng mua ngoài. Hãy cập nhật tại hồ sơ xe trong danh sách; không tiếp nhận lại xe.");
+        msg("intakeMessage","Đã lưu xe "+plate+" nhưng chưa lưu thông tin xe gấp, giao xe hoặc phụ tùng. Hãy cập nhật tại hồ sơ xe trong danh sách; không tiếp nhận lại xe.");
         await loadIntakes(null,null,null,true);
         return;
       }
