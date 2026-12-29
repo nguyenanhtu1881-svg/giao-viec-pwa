@@ -177,6 +177,19 @@ body.advisor-future.advisor-workspace #passwordSection input{background:#fff!imp
 body.advisor-future.advisor-workspace #passwordSection .btn-light{background:#edf4ff!important;color:#0757a8!important;border-color:#c8d8eb!important}
 @media(max-width:560px){.retail-photo-actions{grid-template-columns:1fr}}
 </style>
+<style id="advisor-parts-intake-style">
+#retailQuoteDialog #advisorRetailSection {background:#fff!important;color:#172b43!important;border-radius:16px}
+#retailQuoteDialog #advisorRetailSection .retail-quote-form {background:#f3f7fb;border:1px solid #c8d9e8;border-radius:16px;padding:16px;gap:12px}
+#retailQuoteDialog #advisorRetailSection label {color:#172b43!important}
+#retailQuoteDialog #advisorRetailSection textarea {background:#fff;color:#142b43;border:1px solid #9bb4cb;border-radius:9px}
+#retailQuoteDialog #advisorRetailSection .retail-intake-camera {display:block!important;min-height:0!important;background:#fff!important;color:#172b43!important;border:1px solid #b8cddd!important;padding:12px!important;border-radius:10px!important;text-align:left!important}
+#retailQuoteDialog #advisorRetailSection .retail-intake-camera summary {cursor:pointer;font-weight:600;color:#123e69}
+#retailQuoteDialog #advisorRetailSection .retail-intake-camera[open] summary {margin-bottom:12px}
+#retailQuoteDialog #advisorRetailSection .retail-intake-camera small {display:block;color:#40566b;margin-top:8px}
+#retailQuoteDialog #advisorRetailSection .retail-photo-actions {display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px}
+#retailQuoteDialog #advisorRetailSection .retail-photo-button {background:#eaf3fb!important;color:#123e69!important;border:1px solid #9bb4cb!important}
+#retailQuoteDialog #advisorRetailSection .task-card {background:#fff;color:#172b43;border:1px solid #c8d9e8;border-radius:12px}
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -365,17 +378,16 @@ body.advisor-future.advisor-workspace #passwordSection .btn-light{background:#ed
         </div>
         <p class="muted small">Mô tả phụ tùng cần báo giá và chụp ảnh hoặc chọn ảnh tham khảo. Không cần nhập biển số xe.</p>
         <form id="retailQuoteForm" class="task-form retail-quote-form">
-          <label>Nội dung phụ tùng cần báo giá *<textarea id="retailQuoteDescription" required maxlength="2000" rows="3" placeholder="Nhập tên phụ tùng, mã phụ tùng hoặc thông tin cần báo giá..."></textarea></label>
-          <div class="retail-intake-camera">
-            <strong>Ảnh phụ tùng tham khảo *</strong>
-            <span class="retail-camera-symbol" aria-hidden="true">📷</span>
+          <label>Nội dung phụ tùng cần báo giá *<textarea id="retailQuoteDescription" required maxlength="2000" rows="3" placeholder="Nhập nội dung yêu cầu phụ tùng..."></textarea></label>
+          <details class="retail-intake-camera">
+            <summary>📷 Ảnh phụ tùng tham khảo</summary>
             <div class="retail-photo-actions">
               <label class="retail-photo-button">Chụp ảnh<input id="retailQuoteCamera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
               <label class="retail-photo-button">▧ Chọn ảnh từ thư viện<input id="retailQuoteImages" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
             </div>
             <small>Tối đa 5 ảnh JPG, PNG hoặc WebP · mỗi ảnh không quá 8 MB</small>
             <div id="retailQuoteImagePreview" class="retail-photo-preview"></div>
-          </div>
+          </details>
           <button class="btn btn-primary" type="submit">Gửi yêu cầu báo giá</button>
           <p id="retailQuoteMessage" class="message" aria-live="polite"></p>
         </form>
