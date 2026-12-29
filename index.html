@@ -436,7 +436,7 @@ body.advisor-future.advisor-workspace #passwordSection .btn-light{background:#ed
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="./app.js?v=731dfe9"></script>
   <script src="./warehouse-screen-overrides.js"></script>
-  <script src="./retail-quotes.js"></script>
+  <script src="./retail-quotes.js?v=fullpage1"></script>
 <script>
 (function(){
  const label=document.getElementById('roleLabel'), app=document.getElementById('appView'), title=document.getElementById('welcomeTitle');
@@ -542,23 +542,12 @@ body.advisor-future.advisor-workspace[data-advisor-page="notifications"] #adviso
 #retailQuoteDialog .task-form{display:grid!important;gap:12px}
 #retailQuoteDialog .retail-close{display:block;margin:0 0 12px auto}
 </style>
-<script>
-(function(){
- const dash=document.getElementById('advisorDash'), section=document.getElementById('advisorRetailSection');
- if(!dash||!section)return;
- const dialog=document.createElement('dialog');dialog.id='retailQuoteDialog';
- const close=document.createElement('button');close.type='button';close.className='btn btn-light retail-close';close.textContent='← Quay lại';dialog.append(close);document.body.append(dialog);
- close.addEventListener('click',()=>dialog.close());
- dash.addEventListener('click',function(e){
-   const b=e.target.closest('[data-dest="parts"]');if(!b)return;
-   e.preventDefault();e.stopImmediatePropagation();
-   if(!dialog.contains(section))dialog.append(section);
-   section.classList.remove('hidden');
-   if(!dialog.open)dialog.showModal();
-   document.dispatchEvent(new Event('advisor-retail-open'));
- },true);
-})();
-</script>
+<!-- Retail parts uses the same full-page advisor navigation as vehicle intake. -->
+<style id="retail-full-page">
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="parts"] #appView > #advisorRetailSection:not(.hidden){display:block!important;visibility:visible!important;opacity:1!important}
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="parts"] #appView{padding-bottom:90px}
+</style>
+
 
 <style id="role-workspace-unified-v1">
 /* Shared visual system for every operational role; presentation only. */
