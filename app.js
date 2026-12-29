@@ -1968,12 +1968,15 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     const completedToday=data.filter(r=>done(r)&&(eventsByIntake[r.id]||[]).some(event=>event.event_type==="completed"&&new Date(event.created_at).toDateString()===today)).length;
     window.updateAdvisorDashboard({queue:data.filter(r=>!done(r)&&!doing(r)).length,doing:data.filter(doing).length,completed:data.filter(done).length,received,completedToday});
   }
-  // "Xe của tôi" shows only today's vehicles received by this signed-in advisor.
-  // Use Vietnam's business date (UTC+7), independent of the device timezone.
-  // This display-only filter does not narrow dashboard counts or other screens.
+  // Advisor lists use the Vietnam business date, independent of device timezone.
   const todayVietnam=vietnamDateKey(new Date());
+  const advisorDone=r=>r.status==="closed"||((byIntake[r.id]||[]).length>0&&(byIntake[r.id]||[]).every(a=>a.status==="completed"));
+  const advisorAssigned=r=>(byIntake[r.id]||[]).length>0;
+  const advisorCompletedToday=r=>advisorDone(r)&&(eventsByIntake[r.id]||[]).some(e=>e.event_type==="completed"&&vietnamDateKey(e.created_at)===todayVietnam);
   const visibleData=isAdvisor&&activeIntakeScreen==="vehicles"
-    ? data.filter(r=>r.received_by===currentUser.id&&vietnamDateKey(r.received_at)===todayVietnam)
+    ? data.filter(r=>r.received_by===currentUser.id&&(vietnamDateKey(r.received_at)===todayVietnam||(!advisorDone(r)&&advisorAssigned(r))||advisorCompletedToday(r)))
+    : isAdvisor&&activeIntakeScreen==="queue"
+      ? data.filter(r=>r.received_by===currentUser.id&&!advisorDone(r)&&!advisorAssigned(r))
     : isAdvisor&&activeIntakeScreen==="photos"
       ? data
       : isWarehouse
