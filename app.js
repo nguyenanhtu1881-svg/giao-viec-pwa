@@ -687,9 +687,10 @@ function scheduleWorkspaceSyncRetry(){
     if(workspaceSyncPending)refreshCurrentWorkspace();
   },1000);
 }
-function refreshCurrentWorkspace(realtime=false){
+function refreshCurrentWorkspace(){
   // Background sync never replaces a form while a user is editing it.
-  if(!currentUser||!profile||profile.must_change_password||document.visibilityState==="hidden")return;
+  if(!currentUser||!profile||profile.must_change_password)return;
+  if(document.visibilityState==="hidden")return;
   workspaceSyncPending=true;
   if(workspaceSyncRunning)return;
   const active=document.activeElement;
@@ -779,7 +780,7 @@ async function setupVehicleIntakeRealtime(userId){
       vehicleIntakeRefreshTimeout=null;
       if(currentUser?.id!==userId)return;
       if(profile?.work_role==="parts_clerk")loadPartsRequests();
-      refreshCurrentWorkspace(true);
+      refreshCurrentWorkspace();
         },180);
   };
   vehicleIntakeChannel=supabaseClient.channel("vehicle-intake-progress-"+userId)
