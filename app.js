@@ -1,8 +1,40 @@
-// Accept common Vietnamese plate formatting, including the dot in 123.45.
+// Normalize common Vietnamese plate layouts, preserving letter/digit positions.
 function extractOcrPlate(value){
-  const match=String(value||"").toUpperCase().match(/\b(\d{2})\s*([A-Z]{1,2})\s*[-.]?\s*(\d{3})\s*[.]?\s*(\d{2})\b|\b(\d{2})\s*([A-Z]{1,2})\s*[-.]?\s*(\d{4})\b/);
-  if(!match)return "";
-  return match[1]?match[1]+match[2]+"-"+match[3]+match[4]:match[5]+match[6]+"-"+match[7];
+  const raw=String(value||"").toUpperCase();
+  const m=raw.match(/(?:^|[^A-Z0-9])(\d{2})\s*([A-Z]{1,2})\s*[-.]?\s*(\d{3})\s*[.]?\s*(\d{2})(?=$|[^A-Z0-9])/)
+    ||raw.match(/(?:^|[^A-Z0-9])(\d{2})\s*([A-Z]{1,2})\s*[-.]?\s*(\d{4})(?=$|[^A-Z0-9])/);
+  return m?m[1]+m[2]+"-"+m[3]+(m[4]||""):"";
+}
+// OCR on the original plus enlarged center/lower crops. No image is sent to an OCR API.
+async function readIntakePlate(file, isCurrent){
+  const bitmap=await createImageBitmap(file);
+  let worker;
+  const results=[];
+  try{
+    if(!isCurrent())return {plate:"",text:""};
+    worker=await window.Tesseract.createWorker("eng",1);
+    await worker.setParameters({tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-. ",preserve_interword_spaces:"1"});
+    const regions=[[0,0,1,1],[0.08,0.30,0.84,0.65],[0.20,0.40,0.60,0.55]];
+    for(const [x,y,w,h] of regions){
+      if(!isCurrent())break;
+      const canvas=document.createElement("canvas");
+      const sw=Math.max(1,Math.round(bitmap.width*w)),sh=Math.max(1,Math.round(bitmap.height*h));
+      const scale=Math.min(2,1800/Math.max(sw,sh));
+      canvas.width=Math.max(1,Math.round(sw*scale));canvas.height=Math.max(1,Math.round(sh*scale));
+      const ctx=canvas.getContext("2d",{willReadFrequently:true});
+      ctx.filter="grayscale(1) contrast(1.35)";
+      ctx.drawImage(bitmap,Math.round(bitmap.width*x),Math.round(bitmap.height*y),sw,sh,0,0,canvas.width,canvas.height);
+      const {data}=await worker.recognize(canvas);
+      const text=data.text||"",plate=extractOcrPlate(text);
+      results.push({text,plate,confidence:Number(data.confidence)||0});
+    }
+    const candidates=new Map();
+    for(const item of results){if(!item.plate)continue;const prev=candidates.get(item.plate)||{count:0,confidence:0};prev.count++;prev.confidence=Math.max(prev.confidence,item.confidence);candidates.set(item.plate,prev);}
+    const ranked=[...candidates.entries()].sort((a,b)=>b[1].count-a[1].count||b[1].confidence-a[1].confidence);
+    // Conflicting candidates are not silently accepted.
+    const plate=ranked.length===1?ranked[0][0]:"";
+    return {plate,text:results.map(x=>x.text).join("\\n")};
+  }finally{bitmap.close();if(worker)await worker.terminate();}
 }
 
 // 1) Dán Project URL và anon/public key của Supabase vào đây.
@@ -1194,12 +1226,10 @@ $("ocrButton").addEventListener("click",async()=>{
   $("intakePhotoFrame").classList.add("ocr-reading");$("intakePhotoFrame").setAttribute("aria-busy","true");
   $("ocrButton").disabled=true;$("ocrButton").textContent="Đang nhận dạng...";
   try{
-    const {data}=await window.Tesseract.recognize(file,"eng");
+    const result=await readIntakePlate(file,()=>imageRevision===intakeImageRevision);
     if(imageRevision!==intakeImageRevision)return;
-    // Keep raw OCR output separate from the plate the advisor may edit.
-    lastOcrText=data.text||"";
-    const text=lastOcrText.toUpperCase().replace(/\s+/g," ");
-    const match=extractOcrPlate(text);
+    lastOcrText=result.text;
+    const match=result.plate;
     const modelMatch=lastOcrText.toUpperCase().match(/(?:MODEL|DONG XE|DÒNG XE|LOAI XE|LOẠI XE)\s*[:\-]\s*([^\n\r]{2,80})/);
     
     if(match){
