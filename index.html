@@ -95,7 +95,7 @@ body.advisor-future.advisor-workspace #futureHero .hero-copy{max-width:100%;colo
 body.advisor-future.advisor-workspace #futureHero .hero-copy strong{color:#fff}
 </style><style id="no-advisor-hero">#futureHero{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}</style><style id="advisor-isolated-pages">
 body.advisor-future.advisor-workspace #appView > #vehicleScreenNav{display:none!important}
-body.advisor-future.advisor-workspace:not(.home-dash) #appView > :not(.welcome-row):not(#advisorDash):not(#advisorSection):not(#advisorTechniciansSection):not(#intakeHistorySection):not(#passwordSection){display:none!important}
+body.advisor-future.advisor-workspace:not(.home-dash) #appView > :not(.welcome-row):not(#advisorDash):not(#advisorSection):not(#advisorTechniciansSection):not(#intakeHistorySection):not(#advisorRetailSection):not(#passwordSection){display:none!important}
 body.advisor-future.advisor-workspace:not(.home-dash) #appView > #advisorSection,
 body.advisor-future.advisor-workspace:not(.home-dash) #appView > #advisorTechniciansSection,
 body.advisor-future.advisor-workspace:not(.home-dash) #appView > #intakeHistorySection,
@@ -436,7 +436,7 @@ body.advisor-future.advisor-workspace #passwordSection .btn-light{background:#ed
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="./app.js?v=731dfe9"></script>
   <script src="./warehouse-screen-overrides.js"></script>
-  <script src="./retail-quotes.js?v=fullpage1"></script>
+  <script src="./retail-quotes.js?v=fullpage2"></script>
 <script>
 (function(){
  const label=document.getElementById('roleLabel'), app=document.getElementById('appView'), title=document.getElementById('welcomeTitle');
@@ -621,6 +621,13 @@ body.role-workspace #logoutBtn{color:#d9efff}
 #retailQuoteDialog #advisorRetailSection textarea{background:#0c253e!important;color:#fff!important;border:1px solid #52728b!important}
 #retailQuoteDialog #advisorRetailSection .task-card{background:#103453!important;color:#edf6ff!important}
 #retailQuoteDialog #advisorRetailSection .task-card *{color:#edf6ff!important}
+</style>
+<style id="retail-fullpage-fix">
+body.advisor-future.advisor-workspace:not(.home-dash)[data-advisor-page="parts"] #appView > #advisorRetailSection:not(.hidden){display:block!important;visibility:visible!important;opacity:1!important}
+body.advisor-future.advisor-workspace #advisorRetailSection .intake-camera{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;position:relative;min-height:150px;width:min(520px,100%);box-sizing:border-box;border:2px dashed #55b7ef;border-radius:16px;background:#103453;color:#eaf6ff;text-align:center;padding:12px}
+body.advisor-future.advisor-workspace #advisorRetailSection .intake-camera label{position:relative;cursor:pointer;color:#fff}
+body.advisor-future.advisor-workspace #advisorRetailSection .intake-camera input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+body.advisor-future.advisor-workspace #advisorRetailSection .retail-quote-form{display:grid!important;gap:15px}
 </style>
 </body>
 </html>
