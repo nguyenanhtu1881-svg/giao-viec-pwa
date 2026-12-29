@@ -780,6 +780,7 @@ async function setupVehicleIntakeRealtime(userId){
       vehicleIntakeRefreshTimeout=null;
       if(currentUser?.id!==userId)return;
       if(profile?.work_role==="parts_clerk")loadPartsRequests();
+      if(profile?.work_role==="technician")loadTechVehicles();
       refreshCurrentWorkspace();
         },180);
   };
