@@ -698,7 +698,7 @@ function refreshCurrentWorkspace(realtime=false){
   workspaceSyncRunning=true;
   const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk","manager","warehouse"].includes(profile.work_role);
   const jobs=[];
-  if(!isRoleSpecificEmployee)jobs.push(loadTasks());
+  if(!isRoleSpecificEmployee)loadTasks();
   if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager"||profile.work_role==="warehouse")loadIntakes();
   if(profile.work_role==="intake")jobs.push(loadAdvisorTechnicians(),loadAdvisorNotifications());
   if(profile.work_role==="technician")jobs.push(loadTechVehicles());
