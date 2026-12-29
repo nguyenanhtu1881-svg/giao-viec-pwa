@@ -345,7 +345,7 @@ async function enterApp(user){
   show("advisorTechniciansSection",profile.work_role==="intake");
   show("partsClerkSection",profile.work_role==="parts_clerk");
   if(profile.role==="admin"){await loadPositionSlots();await loadStaff();await loadAdvisorSetup();}
-  if(profile.work_role==="technician") await loadTechVehicles();
+  if(profile.work_role==="technician"){await loadTechVehicles();}
   if(partsRequestRefreshInterval){clearInterval(partsRequestRefreshInterval);partsRequestRefreshInterval=null;}
   if(profile.work_role==="parts_clerk"){
     await loadPartsRequests();
@@ -360,6 +360,7 @@ async function enterApp(user){
       partsRequestRefreshInterval=setInterval(refreshCurrentWorkspace,30000);
     }
   }
+  if(!partsRequestRefreshInterval)partsRequestRefreshInterval=setInterval(refreshCurrentWorkspace,30000);
   $("listHeading").textContent=profile.role==="admin"?"Tất cả công việc":"Công việc của tôi";
   if(profile.role==="admin")await loadEmployees();
   if(!isRoleSpecificEmployee)await loadTasks();
@@ -373,7 +374,7 @@ async function loadEmployees(){
 async function loadTasks(){
   if(!profile||!currentUser)return;
   const loadSequence=++taskLoadSequence,userId=currentUser.id;
-  $("taskList").innerHTML='<div class="empty">Đang tải công việc...</div>';
+  if(!$("taskList").hasChildNodes())$("taskList").innerHTML='<div class="empty">Đang tải công việc...</div>';
   try{
     // Admins must also see legacy tasks that predate the per-assignee table.
     // Employees keep the inner join so only their own assigned tasks are returned.
