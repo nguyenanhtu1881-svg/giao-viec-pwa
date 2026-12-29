@@ -2071,8 +2071,10 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     const attachmentControls=isAdvisor&&r.status!=="closed"
       ?'<div class="advisor-repair-fields attachment-upload-fields">'+
         '<label>Loại ảnh cần bổ sung<select data-attachment-type="'+r.id+'"><option value="plate">Ảnh biển số</option><option value="quotation">Báo giá</option><option value="repair_order">Phiếu sửa chữa</option><option value="inspection">Phiếu kiểm tra</option></select></label>'+
-        '<label>Chụp ảnh trực tiếp<input type="file" accept="image/*" capture="environment" data-attachment-camera="'+r.id+'"><small class="muted">Trên điện thoại có thể mở camera; trên máy tính tùy trình duyệt.</small></label>'+
-        '<label>Chèn ảnh từ thiết bị<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-attachment-files="'+r.id+'"><small class="muted">Mỗi ảnh tối đa 8 MB; JPG, PNG hoặc WebP.</small></label>'+
+        '<div class="attachment-source-row">'+
+        '<label>Chụp ảnh trực tiếp<input type="file" accept="image/*" capture="environment" data-attachment-camera="'+r.id+'"></label>'+
+        '<label>Chèn ảnh từ thiết bị<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-attachment-files="'+r.id+'"></label></div>'+
+        '<small class="muted">Mỗi ảnh tối đa 8 MB; JPG, PNG hoặc WebP. Trên điện thoại có thể mở camera; trên máy tính tùy trình duyệt.</small>'+
         '<button class="btn btn-light" type="button" data-upload-attachments="'+r.id+'" data-intake-plate="'+esc(r.plate_number||"")+'" data-intake-version="'+esc(r.updated_at)+'">Tải ảnh lên hồ sơ xe</button></div>'
       :"";
 
