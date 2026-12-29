@@ -349,17 +349,15 @@ async function enterApp(user){
   if(partsRequestRefreshInterval){clearInterval(partsRequestRefreshInterval);partsRequestRefreshInterval=null;}
   if(profile.work_role==="parts_clerk"){
     await loadPartsRequests();
-    partsRequestRefreshInterval=setInterval(()=>{if(currentUser?.id===user.id&&profile?.work_role==="parts_clerk")loadPartsRequests();},30000);
+    partsRequestRefreshInterval=setInterval(refreshCurrentWorkspace,30000);
   }
-  if(profile.work_role==="intake"){activeIntakeScreen="queue";await loadAdvisorTechnicians();await loadAdvisorNotifications();partsRequestRefreshInterval=setInterval(()=>{if(currentUser?.id===user.id&&profile?.work_role==="intake"){loadIntakes();loadAdvisorTechnicians();loadAdvisorNotifications();}},30000);const {data:station}=await supabaseClient.from("intake_station_users").select("station_no").eq("profile_id",user.id).maybeSingle();stationNo=station?.station_no||null; $("stationBadge").textContent=stationNo?`VỊ TRÍ ${stationNo}`:"Chưa được gán vị trí"; $("intakeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);}
+  if(profile.work_role==="intake"){activeIntakeScreen="queue";await loadAdvisorTechnicians();await loadAdvisorNotifications();partsRequestRefreshInterval=setInterval(refreshCurrentWorkspace,30000);const {data:station}=await supabaseClient.from("intake_station_users").select("station_no").eq("profile_id",user.id).maybeSingle();stationNo=station?.station_no||null; $("stationBadge").textContent=stationNo?`VỊ TRÍ ${stationNo}`:"Chưa được gán vị trí"; $("intakeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!stationNo);}
   if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager"||profile.work_role==="warehouse"){
     if(profile.role==="admin"||profile.work_role==="manager")setIntakeScreen("queue");
     else if(profile.work_role==="intake")setIntakeScreen("vehicles");
     else await loadIntakes();
     if(profile.role==="admin"||profile.work_role==="manager"||profile.work_role==="warehouse"){
-      partsRequestRefreshInterval=setInterval(()=>{
-        if(currentUser?.id===user.id&&(profile?.role==="admin"||profile?.work_role==="manager"||profile?.work_role==="warehouse"))loadIntakes();
-      },30000);
+      partsRequestRefreshInterval=setInterval(refreshCurrentWorkspace,30000);
     }
   }
   $("listHeading").textContent=profile.role==="admin"?"Tất cả công việc":"Công việc của tôi";
@@ -649,18 +647,29 @@ async function setupTaskAlerts(userId){
 
 // Revalidate every live work view after returning to the app or reconnecting.
 // Realtime delivery may be interrupted while a mobile device is suspended/offline.
+let workspaceSyncRunning=false,workspaceSyncPending=false;
 function refreshCurrentWorkspace(){
-  // Global focus/online listeners also fire on the temporary-password screen.
-  // Do not fetch any operational data until the forced password change is complete.
-  if(!currentUser||!profile||profile.must_change_password)return;
-  const isRoleSpecificEmployee=profile.role!=="admin"&&["intake","technician","parts_clerk","manager","warehouse"].includes(profile.work_role);
-  if(!isRoleSpecificEmployee)loadTasks();
-  if(profile.role==="admin"||profile.work_role==="intake"||profile.work_role==="manager"||profile.work_role==="warehouse")loadIntakes();
-  if(profile.work_role==="intake")loadAdvisorTechnicians();
-  if(profile.work_role==="intake")loadAdvisorNotifications();
-  if(profile.work_role==="technician")loadTechVehicles();
-  if(profile.work_role==="parts_clerk")loadPartsRequests();
+  // Background sync never replaces a form while a user is editing it.
+  if(!currentUser||!profile||profile.must_change_password||document.visibilityState==="hidden")return;
+  workspaceSyncPending=true;
+  if(workspaceSyncRunning)return;
+  const active=document.activeElement;
+  if(active&&active.matches("input,textarea,select,[contenteditable=true]"))return;
+  workspaceSyncPending=false;
+  workspaceSyncRunning=true;
+  const specific=profile.role!=="admin"&&["intake","technician","parts_clerk","manager","warehouse"].includes(profile.work_role);
+  const jobs=[];
+  if(!specific)jobs.push(loadTasks());
+  if(profile.role==="admin"||["intake","manager","warehouse"].includes(profile.work_role))jobs.push(loadIntakes());
+  if(profile.work_role==="intake")jobs.push(loadAdvisorTechnicians(),loadAdvisorNotifications());
+  if(profile.work_role==="technician")jobs.push(loadTechVehicles());
+  if(profile.work_role==="parts_clerk")jobs.push(loadPartsRequests());
+  Promise.allSettled(jobs).finally(()=>{
+    workspaceSyncRunning=false;
+    if(workspaceSyncPending)setTimeout(refreshCurrentWorkspace,1000);
+  });
 }
+document.addEventListener("focusout",()=>{if(workspaceSyncPending)setTimeout(refreshCurrentWorkspace,500);});
 window.addEventListener("focus",refreshCurrentWorkspace);
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible")refreshCurrentWorkspace();
@@ -725,12 +734,8 @@ async function setupVehicleIntakeRealtime(userId){
     vehicleIntakeRefreshTimeout=setTimeout(()=>{
       vehicleIntakeRefreshTimeout=null;
       if(currentUser?.id!==userId)return;
-      if(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager"||profile?.work_role==="warehouse")loadIntakes();
-      if(profile?.work_role==="intake")loadAdvisorTechnicians();
-      if(profile?.work_role==="technician")loadTechVehicles();
-      if(profile?.work_role==="parts_clerk")loadPartsRequests();
-      if(typeof window.refreshRoleDashboard==="function")window.refreshRoleDashboard();
-    },180);
+      refreshCurrentWorkspace();
+        },180);
   };
   vehicleIntakeChannel=supabaseClient.channel("vehicle-intake-progress-"+userId)
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intakes"},refreshVehicleViews)
