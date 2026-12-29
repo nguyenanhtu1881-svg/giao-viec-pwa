@@ -1,4 +1,4 @@
-const CACHE="giao-viec-pwa-v60";
+const CACHE="giao-viec-pwa-v61";
 const CORE=["./","./index.html","./styles.css","./app.js","./role-workspaces.js","./warehouse-screen-overrides.js","./retail-quotes.js","./manifest.webmanifest","./icon.svg"];
 
 self.addEventListener("install",event=>{
@@ -21,7 +21,8 @@ self.addEventListener("fetch",event=>{
   const scope=new URL(self.registration.scope);
   // Cache only the app shell, never arbitrary same-origin responses.
   const shellUrls=CORE.map(path=>new URL(path,scope).href);
-  if(request.method!=="GET"||url.origin!==scope.origin||!shellUrls.includes(url.href))return;
+  const shellUrl=new URL(url); shellUrl.search="";
+  if(request.method!=="GET"||url.origin!==scope.origin||!shellUrls.includes(shellUrl.href))return;
   event.respondWith((async()=>{
     try{
       const response=await fetch(request,{cache:"no-cache"});
@@ -31,7 +32,7 @@ self.addEventListener("fetch",event=>{
       }
       return response;
     }catch(error){
-      const cached=await caches.match(request);
+      const cached=await caches.match(request)||await caches.match(shellUrl.href);
       if(cached)return cached;
       if(request.mode==="navigate"){
         const fallback=await caches.match("./index.html");
