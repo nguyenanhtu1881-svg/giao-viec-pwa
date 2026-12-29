@@ -1,3 +1,33 @@
+// Browsers require a user gesture before audio can play. Background notifications
+// use the operating system's notification sound settings instead.
+let notificationAudio=null;
+function unlockNotificationAudio(){
+  try{
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContextClass)return;
+    if(!notificationAudio)notificationAudio=new AudioContextClass();
+    if(notificationAudio.state==="suspended")notificationAudio.resume().catch(()=>{});
+  }catch(error){console.warn("Notification audio unavailable",error);}
+}
+document.addEventListener("pointerdown",unlockNotificationAudio,{passive:true});
+document.addEventListener("keydown",unlockNotificationAudio);
+function playNotificationChime(){
+  if(document.visibilityState!=="visible"||!notificationAudio||notificationAudio.state!=="running")return;
+  try{
+    const ctx=notificationAudio, start=ctx.currentTime;
+    [880,1174].forEach((frequency,i)=>{
+      const oscillator=ctx.createOscillator(), gain=ctx.createGain(), t=start+i*0.16;
+      oscillator.type="sine";oscillator.frequency.value=frequency;
+      gain.gain.setValueAtTime(0,t);
+      gain.gain.linearRampToValueAtTime(0.18,t+0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001,t+0.22);
+      oscillator.connect(gain);gain.connect(ctx.destination);
+      oscillator.start(t);oscillator.stop(t+0.23);
+      oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};
+    });
+  }catch(error){console.warn("Notification chime failed",error);}
+}
+
 // Normalize common Vietnamese plate layouts, preserving letter/digit positions.
 function extractOcrPlate(value){
   const raw=String(value||"").toUpperCase();
@@ -574,6 +604,7 @@ async function setupTaskAlerts(userId){
     .on("postgres_changes",assignmentChanges,async payload=>{
       await loadTasks();
       if(profile?.role!=="admin"&&payload.eventType==="INSERT"){
+        playNotificationChime();
         toast("Bạn vừa được giao công việc mới.");
       }
     })
@@ -761,6 +792,7 @@ async function setupVehicleIntakeRealtime(userId){
       if(profile?.work_role!=="intake"||currentUser?.id!==userId)return;
       await loadAdvisorNotifications();
       const type=payload?.new?.notification_type;
+      playNotificationChime();
       toast(type==="external_part_order_pending"
         ?"Có yêu cầu xác nhận đặt hàng phụ tùng mới."
         :"Bạn có thông báo xe chưa có báo giá.");
