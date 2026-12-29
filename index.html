@@ -190,6 +190,24 @@ body.advisor-future.advisor-workspace #passwordSection .btn-light{background:#ed
 #retailQuoteDialog #advisorRetailSection .retail-photo-button {background:#eaf3fb!important;color:#123e69!important;border:1px solid #9bb4cb!important}
 #retailQuoteDialog #advisorRetailSection .task-card {background:#fff;color:#172b43;border:1px solid #c8d9e8;border-radius:12px}
 </style>
+<style>
+#intakeForm .urgent-row{grid-column:1/-1;display:flex;justify-content:flex-start}
+#intakeForm .urgent-toggle{display:inline-flex;align-items:center;gap:9px;width:auto;cursor:pointer;border:1px solid #e1e6ed;border-radius:24px;padding:6px 12px 6px 7px;background:#f8fafc;color:#475569;font-size:13px;min-height:36px}
+#intakeForm .urgent-toggle input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+#intakeForm .urgent-track{width:32px;height:18px;border-radius:20px;background:#a8b3c1;position:relative}
+#intakeForm .urgent-track:after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;background:white;border-radius:50%;transition:transform .2s}
+#intakeForm .urgent-toggle input:checked+.urgent-track{background:#d97706}
+#intakeForm .urgent-toggle input:checked+.urgent-track:after{transform:translateX(14px)}
+#intakeForm .urgent-toggle:has(input:checked){background:#fff7e6;border-color:#f0c36a;color:#995700}
+#intakeForm .urgent-toggle:has(input:focus-visible){outline:2px solid #1769e0;outline-offset:2px}
+#intakePhotoFrame{position:relative;isolation:isolate}
+#intakePhotoFrame.ocr-reading:before{content:"";position:absolute;inset:-3px;border-radius:16px;padding:3px;background:conic-gradient(from var(--ocr-angle,0deg),transparent 0deg,#1685ff 75deg,#69c7ff 120deg,transparent 190deg,transparent 360deg);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;pointer-events:none;animation:ocr-spin 1.4s linear infinite}
+@property --ocr-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
+@keyframes ocr-spin{to{--ocr-angle:360deg}}
+#intakePhotoFrame .ocr-status{display:none;color:#1769e0;font-size:12px;font-weight:700}
+#intakePhotoFrame.ocr-reading .ocr-status{display:block}
+@media(prefers-reduced-motion:reduce){#intakePhotoFrame.ocr-reading:before{animation:none;background:#1685ff}}
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -336,7 +354,7 @@ body.advisor-future.advisor-workspace #passwordSection .btn-light{background:#ed
         
         <form id="intakeForm" class="task-form">
           <label hidden>Loại ảnh hồ sơ *<select id="intakeDocumentType" required><option value="quotation">Báo giá</option><option value="inspection">Phiếu kiểm tra</option></select></label>
-          <div class="intake-camera">Ảnh hồ sơ *<span class="camera-symbol" aria-hidden="true">📷</span><label style="cursor:pointer;position:relative">Chụp ảnh<input id="intakeImage" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label><label style="align-self:flex-start;cursor:pointer;position:relative">▧ Chọn ảnh từ thư viện<input id="intakeGallery" type="file" accept="image/jpeg,image/png,image/webp"></label><small class="muted">JPG, PNG hoặc WebP · tối đa 8 MB</small></div>
+          <div class="intake-camera" id="intakePhotoFrame" aria-busy="false">Ảnh hồ sơ *<span class="ocr-status" role="status" aria-live="polite">Đang đọc biển số…</span><span class="camera-symbol" aria-hidden="true">📷</span><label style="cursor:pointer;position:relative">Chụp ảnh<input id="intakeImage" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label><label style="align-self:flex-start;cursor:pointer;position:relative">▧ Chọn ảnh từ thư viện<input id="intakeGallery" type="file" accept="image/jpeg,image/png,image/webp"></label><small class="muted">JPG, PNG hoặc WebP · tối đa 8 MB</small></div>
           <div class="two-col">
             <label>Biển số xe *<input id="intakePlate" maxlength="12" placeholder="VD: 50H-00123" required></label>
             <label hidden>Khách hàng<input id="intakeCustomer" maxlength="120" placeholder="Tên khách hàng"></label>
@@ -345,7 +363,7 @@ body.advisor-future.advisor-workspace #passwordSection .btn-light{background:#ed
             <label hidden>Dòng xe<input id="intakeModel" maxlength="120" placeholder="Hãng và dòng xe"></label>
             <label hidden>Số khung<input id="intakeChassis" maxlength="80" placeholder="Không bắt buộc"></label>
           </div>
-          <label class="urgent-toggle"><input type="checkbox" id="intakeUrgent"> <strong>Đánh dấu xe gấp</strong></label>
+          <div class="urgent-row"><label class="urgent-toggle"><input type="checkbox" id="intakeUrgent"> <span class="urgent-track" aria-hidden="true"></span><strong>Xe gấp</strong></label></div>
           <label>Thời gian dự kiến giao xe<input type="datetime-local" id="intakeDelivery"></label>
           <label>Ghi chú yêu cầu của CVDV<textarea id="intakeNotes" rows="3" maxlength="1000" placeholder="Nhập yêu cầu của khách hàng, ghi chú khi tiếp nhận..."></textarea></label>
           <label>Phụ tùng còn thiếu cần mua ngoài<textarea id="intakeExternalParts" rows="3" maxlength="2000" placeholder="Mỗi dòng một loại phụ tùng, kèm số lượng nếu có..."></textarea></label>
@@ -437,7 +455,7 @@ body.advisor-future.advisor-workspace #passwordSection .btn-light{background:#ed
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <script src="./app.js?v=quote-details-2"></script>
+  <script src="./app.js?v=intake-ocr-1"></script>
   <script src="./warehouse-screen-overrides.js"></script>
   <script src="./retail-quotes.js?v=fullpage2"></script>
 <script>
