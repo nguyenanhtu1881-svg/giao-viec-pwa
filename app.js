@@ -788,7 +788,13 @@ async function setupVehicleIntakeRealtime(userId){
     .on("postgres_changes",{event:"*",schema:"public",table:"vehicle_intake_warehouse_status"},refreshVehicleViews)
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"vehicle_intake_warehouse_status_events"},refreshVehicleViews)
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"profile_notifications",filter:"recipient_id=eq."+userId},async payload=>{
-      if(profile?.work_role!=="intake"||currentUser?.id!==userId)return;
+      if(currentUser?.id!==userId)return;
+      if(profile?.role==="admin"||profile?.work_role==="manager"){
+        playNotificationChime();
+        toast(payload?.new?.title||"Bạn có thông báo mới.");
+        return;
+      }
+      if(profile?.work_role!=="intake")return;
       await loadAdvisorNotifications();
       const type=payload?.new?.notification_type;
       playNotificationChime();
