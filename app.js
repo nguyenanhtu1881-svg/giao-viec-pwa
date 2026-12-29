@@ -648,7 +648,14 @@ async function setupTaskAlerts(userId){
 
 // Revalidate every live work view after returning to the app or reconnecting.
 // Realtime delivery may be interrupted while a mobile device is suspended/offline.
-let workspaceSyncRunning=false,workspaceSyncPending=false;
+let workspaceSyncRunning=false,workspaceSyncPending=false,workspaceSyncRetryTimer=null;
+function scheduleWorkspaceSyncRetry(){
+  if(workspaceSyncRetryTimer!==null)return;
+  workspaceSyncRetryTimer=setTimeout(()=>{
+    workspaceSyncRetryTimer=null;
+    if(workspaceSyncPending)refreshCurrentWorkspace();
+  },1000);
+}
 function refreshCurrentWorkspace(){
   // Background sync never replaces a form while a user is editing it.
   if(!currentUser||!profile||profile.must_change_password||document.visibilityState==="hidden")return;
@@ -667,10 +674,10 @@ function refreshCurrentWorkspace(){
   if(profile.work_role==="parts_clerk")jobs.push(loadPartsRequests());
   Promise.allSettled(jobs).finally(()=>{
     workspaceSyncRunning=false;
-    if(workspaceSyncPending)setTimeout(refreshCurrentWorkspace,1000);
+    if(workspaceSyncPending)scheduleWorkspaceSyncRetry();
   });
 }
-document.addEventListener("focusout",()=>{if(workspaceSyncPending)setTimeout(refreshCurrentWorkspace,500);});
+document.addEventListener("focusout",()=>{if(workspaceSyncPending)scheduleWorkspaceSyncRetry();});
 window.addEventListener("focus",refreshCurrentWorkspace);
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible")refreshCurrentWorkspace();
