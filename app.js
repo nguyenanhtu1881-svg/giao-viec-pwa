@@ -2070,7 +2070,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
     ).join("");
     const attachmentControls=isAdvisor&&r.status!=="closed"
       ?'<details class="advisor-repair-fields attachment-upload-fields"><summary>▸ Cập nhật báo giá</summary>'+
-        '<label>Loại ảnh cần bổ sung<select data-attachment-type="'+r.id+'"><option value="plate">Ảnh biển số</option><option value="quotation">Báo giá</option><option value="repair_order">Phiếu sửa chữa</option><option value="inspection">Phiếu kiểm tra</option></select></label>'+
+        '<label>Loại ảnh cần bổ sung<select data-attachment-type="'+r.id+'"><option value="plate">Ảnh biển số</option><option value="quotation" selected>Báo giá</option><option value="repair_order">Phiếu sửa chữa</option><option value="inspection">Phiếu kiểm tra</option></select></label>'+
         '<div class="attachment-source-row">'+
         '<label>Chụp ảnh trực tiếp<input type="file" accept="image/*" capture="environment" data-attachment-camera="'+r.id+'"></label>'+
         '<label>Chèn ảnh từ thiết bị<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-attachment-files="'+r.id+'"></label></div>'+
