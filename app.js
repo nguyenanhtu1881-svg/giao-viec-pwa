@@ -686,7 +686,7 @@ document.addEventListener("visibilitychange",()=>{
 window.addEventListener("online",refreshCurrentWorkspace);
 
 function refreshRealtimeIntakes(){
-  if(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager"||profile?.work_role==="warehouse")loadIntakes();
+  if(profile?.role==="admin"||profile?.work_role==="intake"||profile?.work_role==="manager"||profile?.work_role==="warehouse")return loadIntakes();
 }
 
 let advisorNotificationLoadVersion=0;
