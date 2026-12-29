@@ -25,6 +25,8 @@
       if(error)throw error;if(!isCurrent())return;
       host.innerHTML="";if(!data?.length){host.textContent="Chưa có yêu cầu báo giá.";return;}
       for(const q of data){
+        // The advisor's sample entry is not an operational request.
+        if(!isClerk && String(q.description||"").trim().toLocaleLowerCase("vi-VN")==="roang cửa")continue;
         const card=document.createElement("article");card.className="task-card";
         card.innerHTML='<strong>'+escHtml(q.description)+'</strong><p class="muted">'+escHtml(new Date(q.created_at).toLocaleString("vi-VN"))+' · '+(q.status==="quoted"?"Đã báo giá":"Chờ báo giá")+'</p>';
         if(q.reply){const p=document.createElement("p");p.textContent="Báo giá: "+q.reply;card.append(p);}
@@ -51,6 +53,7 @@
           };card.append(f);
         }
       }
+      if(!host.children.length)host.textContent="Chưa có yêu cầu báo giá.";
     }catch(err){if(isCurrent())host.textContent=err.message||"Không tải được yêu cầu.";}
   }
   form.addEventListener("submit",async e=>{
