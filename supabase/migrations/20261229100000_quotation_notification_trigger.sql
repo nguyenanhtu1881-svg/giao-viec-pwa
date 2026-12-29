@@ -2,6 +2,9 @@
 do $migration$
 begin
  if to_regclass('public.vehicle_intake_attachments') is not null then
+ execute $constraints$alter table public.profile_notifications drop constraint if exists profile_notifications_notification_type_check;
+alter table public.profile_notifications add constraint profile_notifications_notification_type_check check (notification_type in ('quotation_missing','external_part_order_pending','quotation_updated'));
+$constraints$;
  execute $definition$create or replace function public.notify_managers_quotation_upload()
 returns trigger language plpgsql security definer set search_path = '' as $body$
 declare
