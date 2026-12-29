@@ -2106,6 +2106,10 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
         '<label>Chụp ảnh trực tiếp<input type="file" accept="image/*" capture="environment" data-attachment-camera="'+r.id+'"></label>'+
         '<label>Chèn ảnh từ thiết bị<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-attachment-files="'+r.id+'"></label></div>'+
         '<small class="muted">Mỗi ảnh tối đa 8 MB; JPG, PNG hoặc WebP. Trên điện thoại có thể mở camera; trên máy tính tùy trình duyệt.</small>'+
+        '<input type="checkbox" hidden data-advisor-urgent="'+r.id+'" '+(r.is_urgent?'checked':"")+'>'+
+        '<label>Cập nhập thời gian giao xe<input type="datetime-local" data-advisor-delivery="'+r.id+'" value="'+esc(toLocalDateTimeInput(r.expected_delivery_at))+'"></label>'+
+        '<label>Cập nhập phụ tùng<textarea rows="2" maxlength="2000" data-advisor-parts="'+r.id+'" placeholder="Mỗi dòng một loại phụ tùng...">'+esc(r.external_parts||"")+'</textarea></label>'+
+        '<button class="btn btn-light" type="button" data-save-advisor-details="'+r.id+'" data-advisor-updated-at="'+esc(r.updated_at||"")+'">Lưu thông tin xe</button>'+
         '<button class="btn btn-light" type="button" data-upload-attachments="'+r.id+'" data-intake-plate="'+esc(r.plate_number||"")+'" data-intake-version="'+esc(r.updated_at)+'">Lưu ảnh hồ sơ xe</button></details>'
       :"";
 
@@ -2126,14 +2130,6 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
           return '<div class="task-meta external-part-row"><span>'+esc(part)+'</span>'+status+'</div>'+orderInfo;
         }).join("")
       :"";
-    const advisorControls=isAdvisor&&r.status!=="closed"
-      ?'<div class="advisor-repair-fields">'+
-        '<label class="urgent-toggle"><input type="checkbox" data-advisor-urgent="'+r.id+'" '+(r.is_urgent?'checked':"")+'> <strong>Xe gấp</strong></label>'+
-        '<label>Thời gian dự kiến giao xe<input type="datetime-local" data-advisor-delivery="'+r.id+'" value="'+esc(toLocalDateTimeInput(r.expected_delivery_at))+'"></label>'+
-        '<label>Phụ tùng còn thiếu cần mua ngoài<textarea rows="2" maxlength="2000" data-advisor-parts="'+r.id+'" placeholder="Mỗi dòng một loại phụ tùng...">'+esc(r.external_parts||"")+'</textarea></label>'+
-        '<button class="btn btn-light" type="button" data-save-advisor-details="'+r.id+'" data-advisor-updated-at="'+esc(r.updated_at||"")+'">Lưu thông tin xe</button>'+
-      '</div>'
-      :"";
     const options=(techRes.data||[]).map(t=>{
       const selected=currentAssignments.some(a=>a.technician_id===t.id);
       const disabled=!t.active&&!selected;
@@ -2151,7 +2147,7 @@ async function loadIntakes(savedAdvisorId=null,savedWarehouseId=null){
       (signed[i]?'<a href="'+esc(signed[i])+'" target="_blank" rel="noopener">Xem ảnh hồ sơ</a>':'<small>Ảnh tạm thời không khả dụng.</small>')+
       '<div class="task-meta">Tiến độ kỹ thuật viên: '+techLine+'</div>'+
       (isAdmin&&r.admin_close_reason?'<div class="task-notes"><strong>Lý do Admin đóng:</strong> '+esc(r.admin_close_reason)+'</div>':"")+
-      advisorControls+history+assignmentControls;
+      history+assignmentControls;
     // All vehicle information and role-specific controls are already composed in cardHead.
     // Keep the legacy body slot defined so rendering cannot fail with ReferenceError.
     const cardBody="";
